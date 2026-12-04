@@ -138,14 +138,17 @@ Threshold separation covers guiding, star count, sky brightening, measured stell
 
 ## Session summary values
 
-The Web Dashboard and N.I.N.A. dock use these definitions:
+The dock panel, the Web Dashboard and the HTML report show the same figures:
 
-- **Captured** — number of QSM frame results in the current session, including provisional and unassessed frames.
-- **Accepted** — `ACCEPTED + WARNING`.
-- **Rejected** — number of `REJECTED` frames.
-- **Acceptance rate** — `Accepted / (Accepted + Rejected) × 100`. Provisional and unassessed frames are excluded until they have a verdict.
-- **Mean quality** — mean Quality of accepted frames.
-- **Mean evidence** — mean finite evidence strength of accepted frames.
+- **Captured**: every frame of the session, provisional and not assessed ones included.
+- **Accepted**: frames that passed every check (`ACCEPTED`).
+- **To review**: frames kept with a finding worth a look (`ACCEPTED (REVIEW)`, status `WARNING` in the exports).
+- **Rejected**: `REJECTED` frames.
+- **Provisional**: frames waiting for enough frames to compare them with. Shown in the panel and the report.
+- **Frames kept**: `(Accepted + To review) / (Accepted + To review + Rejected) × 100`. Provisional and not assessed frames are left out until they have a verdict. The exports call it `acceptanceRate`.
+- **Mean quality**: mean Quality of the frames kept.
+
+The exports also carry `usable` (Accepted + To review) and the mean evidence strength of the frames kept.
 
 ## Failed rules and channels
 

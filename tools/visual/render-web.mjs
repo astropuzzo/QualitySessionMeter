@@ -47,6 +47,10 @@ function makeFrames() {
       probableCause: { GUIDE_RMS: 'Guiding', HARD_GUIDE_EXCURSION: 'Guiding', STAR_COUNT_DROP: 'Transparency', BACKGROUND_HIGH: 'Brighter sky background', GUIDE_DATA_UNAVAILABLE: 'Analysis data unavailable' }[cause] || '',
       reason: status === 'REJECTED' || status === 'ERROR' ? cause : '',
       reasonText: { GUIDE_RMS: 'Guide RMS above limit', HARD_GUIDE_EXCURSION: 'Guide excursion peak', STAR_COUNT_DROP: 'Fewer stars than reference', BACKGROUND_HIGH: 'Brighter sky background', GUIDE_DATA_UNAVAILABLE: 'No guiding data' }[cause] || '',
+      starFwhmPixels: i <= 4 || i === 30 ? null : 3.1 + (i % 5) * 0.12,
+      starSizeRatio: i <= 4 || i === 30 ? null : 1.02 + (i % 5) * 0.04,
+      haloMeasured: i !== 30,
+      haloRatio: i <= 4 || i === 30 ? null : 1.0 + (i % 4) * 0.1,
       markerCodes: status === 'ERROR' ? '!' : status !== 'REJECTED' ? '' : ({ GUIDE_RMS: 'G', HARD_GUIDE_EXCURSION: 'G', STAR_COUNT_DROP: 'T', BACKGROUND_HIGH: 'B' }[cause] || '?')
     });
   }
@@ -87,7 +91,7 @@ const usable=frames.filter(f=>['ACCEPTED','WARNING'].includes(f.status));
 const rejected=frames.filter(f=>f.status.includes('REJECT')).length;
 const snapshot = {
   mode: { enabled: true, monitorOnly: false },
-  summary: { captured: frames.length, usable: usable.length, rejected, acceptanceRate: usable.length/(usable.length+rejected)*100, sessionQuality: usable.reduce((s,f)=>s+f.quality,0)/usable.length, sessionConfidence: usable.reduce((s,f)=>s+f.confidence,0)/usable.length },
+  summary: { captured: frames.length, accepted: frames.filter(f=>f.status==='ACCEPTED').length, warning: frames.filter(f=>f.status==='WARNING').length, usable: usable.length, rejected, acceptanceRate: usable.length/(usable.length+rejected)*100, sessionQuality: usable.reduce((s,f)=>s+f.quality,0)/usable.length, sessionConfidence: usable.reduce((s,f)=>s+f.confidence,0)/usable.length },
   currentFrame: current,
   frames,
   guidingLive: makeGuide(),

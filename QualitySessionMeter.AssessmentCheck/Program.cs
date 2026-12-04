@@ -9,7 +9,7 @@ using System.IO;
 
 if(args.FirstOrDefault()=="--field") { await FieldReplay.Run(args.Skip(1).ToArray()); return; }
 
-if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressions" or "--reference-regressions" or "--guardrail-regressions" or "--runtime-regressions" or "--review-regressions" or "--accuracy-regressions" or "--halo-regressions" or "--star-size-regressions" or "--session-review-regressions") {
+if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressions" or "--reference-regressions" or "--guardrail-regressions" or "--runtime-regressions" or "--review-regressions" or "--accuracy-regressions" or "--halo-regressions" or "--star-size-regressions" or "--session-review-regressions" or "--report-regressions") {
     int passed = 0;
     void Verify(bool ok, string message) { if (!ok) throw new Exception(message); passed++; Console.WriteLine("PASS " + message); }
     try {
@@ -22,6 +22,7 @@ if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressio
         else if (args[0] == "--halo-regressions") HaloRegressionCheck.Run(Verify);
         else if (args[0] == "--star-size-regressions") StarSizeRegressionCheck.Run(Verify);
         else if (args[0] == "--session-review-regressions") await SessionReviewRegressionCheck.Run(Verify);
+        else if (args[0] == "--report-regressions") await ReportRegressionCheck.Run(Verify);
         else GuardrailRegressionCheck.Run(Verify);
         Console.WriteLine($"Completed: {passed} checks.");
     } catch (Exception ex) { Console.Error.WriteLine(ex); Environment.ExitCode = 1; }
@@ -276,6 +277,7 @@ HaloRegressionCheck.Run(Check);
 StarSizeRegressionCheck.Run(Check);
 await SessionStorageCheck.Run(Check);
 await SessionReviewRegressionCheck.Run(Check);
+await ReportRegressionCheck.Run(Check);
 
 var wideClean=Field(1.4,1.4) with {ArcsecPerSample=1,OuterFields=Enumerable.Range(0,4).Select(_=>Field(1.4,1.4)).ToArray()};
 var cleanProof=ExtendedStarAnalyzer.Verify(wideClean,ImageEvidenceAnalyzer.Analyze(wideClean),40);
