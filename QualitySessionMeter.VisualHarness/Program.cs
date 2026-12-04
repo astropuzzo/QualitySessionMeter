@@ -455,7 +455,7 @@ internal sealed class PreviewSettings {
 
 internal sealed class OptionsPreviewVm {
     public string SessionReportStatus { get; set; } = "Session reports saved.";
-    public string SessionReportFolder { get; set; } = @"E:\Images\Night\QSM\2026-09-21_20-00-00";
+    public string SessionReportFolder { get; set; } = @"E:\Images\Night\QualitySessionMeter\2026-09-21_20-00-00";
     public PreviewSettings Settings { get; set; }
     public string WebDashboardAddress { get; set; }
     public string WebDashboardStatus { get; set; }

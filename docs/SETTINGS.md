@@ -12,6 +12,47 @@ The displayed 0–100 Quality score is diagnostic. A frame is rejected when an e
 
 All configurable QSM settings live in **N.I.N.A. Plugin Options**. The Imaging dock is operational only: it shows session state, metrics, history/review tools and, when Suggest Only has a proposal ready, compact **Apply / Ignore** actions. There is no second QSM settings/control-center panel.
 
+## Setting names
+
+Plugin Options was rewritten in 1.4.4.1. Each check is a block with a heading, one sentence on what it does and rows named after the action. The settings and their stored values are unchanged; only the labels moved. Older posts and screenshots use the names on the left.
+
+| Before 1.4.4.1 | Now |
+| --- | --- |
+| Frames to Monitor | Frames to check |
+| Monitor Only | Monitor only |
+| Reference Window | Frames kept as reference |
+| Frames to Validate Reference | Frames needed to start |
+| Reject on Exposure RMS | Reject on guide RMS |
+| Max Exposure Guide RMS | Guide RMS: Reject above |
+| Reject Sustained Excursion | Reject long excursions |
+| Excursion Threshold | Long excursion: Counts as an excursion above |
+| Minimum Excursion Duration | Long excursion: Reject when it lasts |
+| Reject Hard Excursion | Reject large jumps |
+| Hard Excursion | Large jump: Reject from |
+| Reject Relative Star Loss | Reject when stars go missing |
+| Maximum Star Loss | Star count: Reject from a loss of |
+| Monitor Sky Background | Watch the sky background |
+| Background Review Threshold | Sky background: Mark for review from |
+| Calibration Mode | Suggestions |
+| Stable Calibration Window | Good frames needed |
+| Auto Safety caps | Highest values a suggestion may set |
+| Rejected File Action | Rejected files |
+| Predictive Warnings | Early warnings |
+| Use environmental data for hints | Use weather data |
+| Dashboard Address | Address |
+| Require Password | Require a password |
+| Enable Stellar Analysis | Enable star analysis |
+| Maximum Eccentricity | Star shape: Reject from an elongation of |
+| Maximum Asymmetric Tail | Star shape: Reject from a tail of |
+| Maximum Repeated Secondary Peak | Star shape: Reject from a second peak of |
+| Maximum Distant Stellar Image | Star shape: Reject from a distant copy of |
+| Reject Stellar Signal Loss | Reject loss of star brightness |
+| Maximum Sudden Signal Loss | Star brightness: Reject from a sudden loss of |
+| Sudden Signal and Star Loss | Star brightness: Reject from a loss of |
+| Minimum Session Signal | Star brightness: Reject below |
+| Verify Star-count Flags | Star count: Confirm with star brightness |
+| Save Location | Save reports |
+
 ## General
 
 ### Enable QualitySessionMeter
@@ -23,7 +64,7 @@ Master switch for frame assessment and QSM sequencer helpers.
 
 The optional Web Dashboard and the separate OpenAstro companion API have their own enable/configuration rules.
 
-### Frames to Monitor
+### Frames to check
 
 QSM intentionally exposes only two analysis scopes:
 
@@ -32,18 +73,18 @@ QSM intentionally exposes only two analysis scopes:
 
 The former controlled-block-only monitoring mode has been removed. Profiles that stored that legacy value are automatically migrated to **Advanced Sequencer LIGHTs**.
 
-This setting controls which LIGHTs QSM assesses. File rename/move safety remains independently protected by acquisition provenance and the **Monitor Only** setting.
+This setting controls which LIGHTs QSM assesses. File rename/move safety remains independently protected by acquisition provenance and the **Monitor only** setting.
 
-### Monitor Only
+### Monitor only
 
 Safety switch for file handling.
 
 - **ON:** QSM still evaluates, classifies, counts and reports frames, but never performs its rename/move action.
-- **OFF:** the configured **Rejected File Action** may be performed on an eligible rejected frame.
+- **OFF:** the configured **Rejected files** may be performed on an eligible rejected frame.
 
 Recommended during first real-sky testing.
 
-### Reference Window
+### Frames kept as reference
 
 Maximum number of recent accepted frames kept in the star/background reference of each independent imaging context:
 
@@ -53,7 +94,7 @@ target + filter + exposure + gain + offset + binning + readout mode + camera + i
 
 A larger window is more stable but follows genuine long-term changes more slowly.
 
-### Frames to Validate Reference
+### Frames needed to start
 
 Number of frames needed to validate the star/background reference of a new target and setup (default 4).
 
@@ -61,13 +102,13 @@ Until then frames are **PROVISIONAL**. When enough of them agree, they are accep
 
 ## Guiding
 
-### Reject on Exposure RMS
+### Reject on guide RMS
 
 Enables the exposure-RMS hard rejection rule.
 
 QSM uses guide samples whose timestamps fall inside the actual camera exposure. This is different from the Web Dashboard's rolling 20-second live RMS display.
 
-### Max Exposure Guide RMS
+### Guide RMS: Reject above
 
 Maximum allowed total guide RMS for the completed exposure.
 
@@ -81,45 +122,45 @@ Result: GUIDE_RMS hard rule fails -> REJECTED
 
 Lower values are stricter. There is no universal correct value: image scale, seeing, guider cadence and mount behaviour matter.
 
-### Reject Sustained Excursion
+### Reject long excursions
 
 Catches guiding disturbances that remain too far from the lock position for too long.
 
 A single short spike is not enough to satisfy the sustained-duration rule.
 
-### Excursion Threshold
+### Long excursion: Counts as an excursion above
 
 Total guide-error magnitude above which the sustained-excursion timer starts.
 
-Crossing this threshold alone does not reject a frame. The condition must also persist for **Minimum Excursion Duration**.
+Crossing this threshold alone does not reject a frame. The condition must also persist for **Long excursion: Reject when it lasts**.
 
-### Minimum Excursion Duration
+### Long excursion: Reject when it lasts
 
-Continuous time above **Excursion Threshold** required before the sustained-excursion hard rule fails.
+Continuous time above **Long excursion: Counts as an excursion above** required before the sustained-excursion hard rule fails.
 
 Higher values ignore short disturbances more aggressively.
 
-### Reject Hard Excursion
+### Reject large jumps
 
 Emergency peak-error rule.
 
 A sufficiently severe instantaneous guide excursion can reject a frame even when it is too brief to satisfy the sustained-duration rule.
 
-### Hard Excursion
+### Large jump: Reject from
 
 Peak total guide-error magnitude used by the hard-excursion rule.
 
 It is intentionally separate from RMS: RMS describes the exposure-wide spread, while Hard Excursion catches a severe individual departure.
 
-## Image Signal
+## Stars and sky
 
-### Reject Relative Star Loss
+### Reject when stars go missing
 
 Compares detected star count against the mature rolling clean baseline for the same imaging context.
 
 Star count, stellar signal and shape have separate limits. FWHM contributes to the quality score; it has no independent rejection rule.
 
-### Maximum Star Loss
+### Star count: Reject from a loss of
 
 Maximum allowed percentage drop in detected stars relative to the mature baseline.
 
@@ -131,7 +172,7 @@ Measured star delta: -40%
 Result: STAR_COUNT_DROP hard rule fails
 ```
 
-### Monitor Sky Background
+### Watch the sky background
 
 Compares image-background median with the mature same-context baseline.
 
@@ -139,7 +180,7 @@ Background changes are diagnostic. A brighter background may require review and 
 
 With this option off, QSM raises no background review and leaves the sky level out of the Quality score. While signal rejection is enabled it still measures the change, because a brighter sky corroborates stellar signal loss.
 
-### Background Review Threshold
+### Sky background: Mark for review from
 
 Positive background change that marks a frame for review. Default: 30% above its expected level.
 
@@ -147,13 +188,13 @@ Large positive changes can accompany illuminated cloud, haze or moonlight. Stell
 
 The former background-decrease setting remains in stored profiles for compatibility and is no longer shown as a rejection limit.
 
-## Adaptive Calibration
+## Suggested limits
 
 Adaptive Calibration is optional threshold assistance. It learns only from stable, high-quality **ACCEPTED** frames in the same imaging context.
 
 Rejected, warning and error frames do not train it.
 
-### Calibration Mode
+### Suggestions
 
 #### Off
 
@@ -173,13 +214,13 @@ When a stable calibration window is available, QSM applies a bounded recommendat
 
 Automatic calibration is constrained by the **Auto Safety** caps below. Those caps are limits on what the calibrator may set; they are not rejection thresholds by themselves.
 
-### Stable Calibration Window
+### Good frames needed
 
 Number of stable accepted same-context frames required before a calibration proposal becomes available.
 
 Calibration samples must be high quality and sufficiently confident; unstable/rejected data is excluded.
 
-### Auto Safety caps
+### Highest values a suggestion may set
 
 These values define the loosest limits Automatic calibration is permitted to generate/apply:
 
@@ -192,21 +233,21 @@ These values define the loosest limits Automatic calibration is permitted to gen
 They exist to prevent automatic learning from silently creating excessively permissive rejection thresholds.
 
 <a id="stellar-second-pass"></a>
-## Stellar Analysis
+## Star analysis
 
-**Enable Stellar Analysis** measures shapes and stellar signal in the central raw field and four outer regions of every monitored LIGHT. Confirmed stellar damage can reject a frame even with normal guiding. Disabling it leaves guide and count rules active; background remains diagnostic.
+**Enable star analysis** measures shapes and stellar signal in the central raw field and four outer regions of every monitored LIGHT. Confirmed stellar damage can reject a frame even with normal guiding. Disabling it leaves guide and count rules active; background remains diagnostic.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| Maximum eccentricity | 0.60 | Reject when the shape limit is reached in at least 60% of measured stars. Rescue requires eccentricity below 0.55 (a 0.05 margin). |
-| Maximum tail | 2% | Asymmetric median-profile wings relative to the central peak. |
-| Maximum secondary peak | 8% | Repeated close secondary peak. |
-| Maximum distant image | 0.5% | Repeated asymmetric signal in the extended profile, supported by at least 60% of sampled stars and above the measured noise threshold. |
+| Star shape: Reject from an elongation of | 0.60 | Reject when the shape limit is reached in at least 60% of measured stars. Rescue requires eccentricity below 0.55 (a 0.05 margin). |
+| Star shape: Reject from a tail of | 2% | Asymmetric median-profile wings relative to the central peak. |
+| Star shape: Reject from a second peak of | 8% | Repeated close secondary peak. |
+| Star shape: Reject from a distant copy of | 0.5% | Repeated asymmetric signal in the extended profile, supported by at least 60% of sampled stars and above the measured noise threshold. |
 | Minimum reliable stars (fixed) | 20 | Minimum count; distribution and valid-measurement fraction must also pass. |
-| Target stars | 100 | Upper target for the central sample. |
-| Verify Star-count Flags | On | Match stellar identities to previous clean references before clearing or confirming a count-loss flag. |
-| Maximum Sudden Signal Loss | 50% | Rejects loss beyond this limit relative to the recent expected signal; also confirms an existing count flag when count verification is enabled. |
-| Minimum Session Signal | 35% | Minimum relative to the first three eligible matched references in the same context and pier side. Configurable from 5–80%; this is not an absolute SNR limit. |
+| Stars to measure | 100 | Upper target for the central sample. |
+| Star count: Confirm with star brightness | On | Match stellar identities to previous clean references before clearing or confirming a count-loss flag. |
+| Star brightness: Reject from a sudden loss of | 50% | Rejects loss beyond this limit relative to the recent expected signal; also confirms an existing count flag when count verification is enabled. |
+| Star brightness: Reject below | 35% | Minimum relative to the first three eligible matched references in the same context and pier side. Configurable from 5–80%; this is not an absolute SNR limit. |
 | Wide stars: Mark for review from | 1.5 | Times the width of the sharpest stars of the same session and context. The frame is kept. Allowed 1.1 to 4; never above the rejection limit. |
 | Wide stars: Reject wide stars | On | Off: no frame is rejected for star width, wide stars are only marked for review. |
 | Wide stars: Reject from | 1.8 | Times the width of the sharpest stars. Allowed 1.2 to 4. With sharpest stars at 3.0 px, review starts at 4.5 px and rejection at 5.4 px; Options shows this example for the values entered. See [METRICS.md](METRICS.md#star-size). |
@@ -214,7 +255,7 @@ They exist to prevent automatic learning from silently creating excessively perm
 | Halo: Reject halo | On | Off: no frame is rejected for a halo, it is only marked for review. |
 | Halo: Reject from | 4 | Times the normal glow of that star. Allowed 2 to 20. See [METRICS.md](METRICS.md#bright-star-halo). |
 
-**Reject Stellar Signal Loss** (default On) enables direct measured loss, combined sudden loss and the session minimum. **Sudden Signal and Star Loss** defaults to 35% below the recent expected level, with star-count loss of at least `max(10%, half the configured star-count loss limit)`. The sky may brighten, darken or stay unchanged. The direct loss limit defaults to 50%. Both rules require at least 20 matched stars against two prior clean references. A robust scatter allowance must still cross the threshold before rejection.
+**Reject loss of star brightness** (default On) enables direct measured loss, combined sudden loss and the session minimum. **Star brightness: Reject from a loss of** defaults to 35% below the recent expected level, with star-count loss of at least `max(10%, half the configured star-count loss limit)`. The sky may brighten, darken or stay unchanged. The direct loss limit defaults to 50%. Both rules require at least 20 matched stars against two prior clean references. A robust scatter allowance must still cross the threshold before rejection.
 
 With timestamps, each reference follows recent eligible samples or a coherent fitted trend. Matched photometry follows a log-linear trend in past clean frames when sufficiently consistent; otherwise it uses their rolling median. Fits require R² at least 0.85, log scatter at most 0.025, and bounded rates. Extrapolation through a rejected gap stops after two usual frame intervals (at least five minutes for photometry). Unexpected signal loss of at least 10%, together with at least 10% fewer stars or 3% higher background, protects reference learning. Uneven attenuation and a failed comparison against a mature reference also require review. These review conditions do not lower the configured rejection limits.
 
@@ -242,9 +283,9 @@ Moderate signal can retain a star-count drop as ACCEPTED (REVIEW) when shape cla
 
 The verdict is finalized before a file action. QSM does not rename historical files during replay. JSON, CSV and reports retain the measurements, applied limits and cleared flags. Native and browser inspectors show central and extended proof; display contrast enhances faint wings without altering measurements. Missing measurements display as unavailable. FWHM is reported in original pixels and relative to matched prior references; its change contributes to the diagnostic score, not an independent reject rule.
 
-## Session & File Handling
+## Rejected files and extras
 
-### Rejected File Action
+### Rejected files
 
 Used only when:
 
@@ -260,7 +301,7 @@ Choices:
 
 QSM does not delete rejected images.
 
-### Predictive Warnings
+### Early warnings
 
 Enables advisory early-warning diagnostics derived from recent trends.
 
@@ -268,7 +309,7 @@ Predictive warnings do not reject a frame by themselves.
 
 QSM forecasts star-count loss toward its limit, sky brightening toward the review limit and a rapid drop in Quality. Each forecast uses recent frames from the same acquisition context, so it does not continue across a meridian flip or a camera change. A darkening sky produces no warning.
 
-### Use environmental data for hints
+### Use weather data
 
 Internal setting name: `EnvironmentalCorrelationEnabled`.
 
@@ -294,7 +335,7 @@ QSM can then add explanatory hints, for example:
 
 QSM 1.4 removes Smart Recovery controls and the toolbox item. It never inserts recovery waits between exposures. Old saved sequences can deserialize the existing item type; it completes immediately and can be removed from the sequence.
 
-## Web Dashboard
+## Web dashboard
 
 ### Enable Web Dashboard
 
@@ -306,13 +347,13 @@ QSM does not configure UPnP, port forwarding, DNS or an outbound tunnel.
 
 TCP port used by the local Web Dashboard. Default: `18974`.
 
-### Dashboard Address
+### Address
 
 Convenience LAN address detected for the N.I.N.A. computer.
 
 QSM prefers active physical Ethernet/Wi-Fi RFC1918 addresses and excludes common VPN/virtual adapters when selecting the displayed address.
 
-### Require Password
+### Require a password
 
 Optional browser authentication.
 

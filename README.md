@@ -47,7 +47,7 @@ The current hard-rule channels are:
 - a halo around the brightest saturated star, compared with its clean level in the same session;
 - star width compared with the sharpest frames of the same session.
 
-Stellar analysis measures eccentricity, asymmetric tails and repeated secondary images. Stellar damage can reject a frame without a guiding alarm. Guide and star-count flags require sufficient measured evidence to be cleared. Background changes require review and cannot reject a frame alone. Signal comparison samples the center and four outer regions; its coverage is shown separately from shape coverage. Exact bounds are listed in [SETTINGS.md](docs/SETTINGS.md#stellar-second-pass).
+Stellar analysis measures eccentricity, asymmetric tails and repeated secondary images. Stellar damage can reject a frame without a guiding alarm. Guide and star-count flags require sufficient measured evidence to be cleared. Background changes require review and cannot reject a frame alone. Signal comparison samples the center and four outer regions; its coverage is shown separately from shape coverage. Exact bounds are listed in [SETTINGS.md](docs/SETTINGS.md#star-analysis).
 
 Baselines are isolated by:
 
@@ -76,7 +76,7 @@ The normal Imaging dock is operational/observational and provides:
 - session report/folder controls;
 - an Apply/Ignore action only when **Adaptive Calibration → Suggest Only** has a real proposal ready.
 
-### Frames to Monitor
+### Frames to check
 
 The public setting intentionally has only two scopes:
 

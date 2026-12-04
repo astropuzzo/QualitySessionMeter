@@ -192,12 +192,12 @@ A frame is marked for review from 1.5× and rejected from 1.8× by default. Both
 
 ## Stellar shape, tails and repeated peaks
 
-Optional stellar analysis measures raw stars on every monitored LIGHT. Signal comparison samples the center and four outer regions, with local background and noise. Guide, shape and star-count suspects also receive an extended profile. Eccentricity alone can miss a round core with a faint distant image. Stable peripheral elongation requires three distinct earlier accepted references within six hours, MAD ≤ 0.02 and range ≤ 0.06; the central rescue margin and tail/secondary-peak limits remain mandatory. See [SETTINGS.md](SETTINGS.md#stellar-second-pass) for thresholds and computational bounds.
+Optional stellar analysis measures raw stars on every monitored LIGHT. Signal comparison samples the center and four outer regions, with local background and noise. Guide, shape and star-count suspects also receive an extended profile. Eccentricity alone can miss a round core with a faint distant image. Stable peripheral elongation requires three distinct earlier accepted references within six hours, MAD ≤ 0.02 and range ≤ 0.06; the central rescue margin and tail/secondary-peak limits remain mandatory. See [SETTINGS.md](SETTINGS.md#star-analysis) for thresholds and computational bounds.
 
 Matched flux normally uses prior clean references in the same context. Retrospective startup review can compare signal with later validated references; these later frames cannot prove that peripheral elongation was already present at the time of an earlier exposure. Missing alignment, stars or regional coverage is displayed explicitly and cannot certify a clear sky.
 
 ## Measured sky and signal loss (1.4.1.1)
 
-Matched stellar flux is also an enabled hard-rule input. A loss above 35% (default) can reject independently of the star-count rule. A loss of at least 20% together with brighter sky (+3%) and fewer stars (at least half the star-loss limit, minimum 10%) triggers the combined rule. All thresholds and switches are described in [SETTINGS.md](SETTINGS.md#stellar-second-pass).
+Matched stellar flux is also an enabled hard-rule input. A loss above 35% (default) can reject independently of the star-count rule. A loss of at least 20% together with brighter sky (+3%) and fewer stars (at least half the star-loss limit, minimum 10%) triggers the combined rule. All thresholds and switches are described in [SETTINGS.md](SETTINGS.md#star-analysis).
 
 This is an image-degradation diagnosis; it is not proof of a particular weather condition. The intensity is measured above local background in matched stellar apertures, not inferred from a stretched preview. Moderately degraded usable frames are excluded from reference training. The reference age limit is 120 minutes in this candidate; context and pier-side isolation remain enforced.
