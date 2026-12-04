@@ -16,7 +16,7 @@ internal static class StarSizeRegressionCheck {
         var learning = Enumerable.Range(0, 4).Select(i => Compare(engine, east, i * 10, 3.0)).ToArray();
         check(learning.All(e => !e.StarSizeComparable) && learning[3].StarSizeReferenceFrames == 3, "the first four frames only establish the session's sharpness");
         var sharp = Compare(engine, east, 40, 3.1);
-        check(sharp.StarSizeComparable && Math.Abs(sharp.StarSizeRatio - 3.1 / 3.0) < 1e-9 && sharp.Detail.Contains($"Star width {1.0:0.0}× the session's sharpest"),
+        check(sharp.StarSizeComparable && Math.Abs(sharp.StarSizeRatio - 3.1 / 3.0) < 1e-9 && sharp.Detail.Contains($"Star width {3.1 / 3.0:0.00} times the session's sharpest"),
             "a sharp frame compares at about one times the session's sharpest");
         check(Math.Abs(Compare(engine, east, 50, 5.4).StarSizeRatio - 1.8) < 1e-9, "wide stars are measured against the sharpest frames");
         check(!Compare(engine, east, 60, 9, available: false).StarSizeComparable && Math.Abs(Compare(engine, east, 70, 3.0).StarSizeRatio - 1) < 1e-9,
@@ -67,19 +67,19 @@ internal static class StarSizeRegressionCheck {
         check(fine.Status == FrameStatus.Accepted && fine.OverallQuality > 90, "stars a little wider than the sharpest leave the verdict alone");
         var review = Assess(1.6, 34);
         check(review.Status == FrameStatus.Warning && review.ReviewReasons.SequenceEqual(new[] { "STAR_SIZE_INCREASE" })
-            && review.DecisionSummary == $"Accepted for review: stars {1.6:0.0}× wider than the sharpest frames of this session, with the target at 34° altitude."
+            && review.DecisionSummary == $"Accepted for review: stars {1.6:0.00} times as wide as the sharpest frames of this session, with the target at 34° altitude."
             && review.ProbableCause == "Star shape" && review.OverallQuality < fine.OverallQuality,
             "wide stars are kept for review, with the target's altitude stated");
         check(ExposureAssessment.CanTrainBaseline(review) && ExposureAssessment.CanTrainPhotometry(review), "wide stars do not freeze the session references");
-        check(Assess(1.6).DecisionSummary == $"Accepted for review: stars {1.6:0.0}× wider than the sharpest frames of this session.", "without a mount altitude the verdict states only the width");
+        check(Assess(1.6).DecisionSummary == $"Accepted for review: stars {1.6:0.00} times as wide as the sharpest frames of this session.", "without a mount altitude the verdict states only the width");
         var rejected2 = Assess(2.3, 22);
         check(rejected2.Status == FrameStatus.Rejected && rejected2.RejectReasons.SequenceEqual(new[] { "STAR_SIZE_INCREASE" })
-            && rejected2.DecisionSummary == $"Rejected: stars {2.3:0.0}× wider than the sharpest frames of this session (limit {1.8:0.0}×), with the target at 22° altitude."
+            && rejected2.DecisionSummary == $"Rejected: stars {2.3:0.00} times as wide as the sharpest frames of this session (limit {1.8:0.0#}), with the target at 22° altitude."
             && rejected2.ConfidenceAgreement == 75 && rejected2.AltitudeDegrees == 22,
             "stars beyond the limit reject the frame and name the measurement");
         check(Assess(1.85).ConfidenceThresholdSeparation < rejected2.ConfidenceThresholdSeparation, "stars just over the limit are weaker evidence than stars far beyond it");
         var cleared = Assess(1.7, 40, new GuideExposureMetrics { HasData = true, Samples = 60, RmsArcsec = .8, MaxExcursionArcsec = 5.5 });
-        check(cleared.Status == FrameStatus.Warning && cleared.ReviewReasons.Contains("STAR_SIZE_INCREASE") && cleared.DecisionSummary.Contains("wider than the sharpest"),
+        check(cleared.Status == FrameStatus.Warning && cleared.ReviewReasons.Contains("STAR_SIZE_INCREASE") && cleared.DecisionSummary.Contains("as wide as the sharpest"),
             "round but wide stars report their width rather than only a cleared guiding flag");
         settings.MaxStarSizeRatio = 3; settings.StarSizeReviewRatio = 2;
         check(Assess(2.3).Status == FrameStatus.Warning && Assess(1.6).Status == FrameStatus.Accepted, "both limits are configurable");

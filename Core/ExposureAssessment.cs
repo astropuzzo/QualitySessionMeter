@@ -197,7 +197,7 @@ public static class ExposureAssessment {
             if (reasons.Contains("SKY_SIGNAL_LOSS")) return "Rejected: sudden loss of stellar signal with fewer stars.";
             if (reasons.Contains("STELLAR_FLUX_LOSS")) return $"Rejected: sudden stellar signal loss above {settings.MaxMeasuredFluxLossPercent:0}%.";
             if (reasons.Contains("STAR_SIZE_INCREASE") && reasons.Count == 1)
-                return $"Rejected: stars {image.StarSizeRatio:0.0}× wider than the sharpest frames of this session (limit {settings.MaxStarSizeRatio:0.0}×){AltitudeNote(result)}.";
+                return $"Rejected: stars {image.StarSizeRatio:0.00} times as wide as the sharpest frames of this session (limit {settings.MaxStarSizeRatio:0.0#}){AltitudeNote(result)}.";
             if (reasons.Contains("STELLAR_HALO")) return $"Rejected: halo around bright stars, {image.HaloRatio:0.0}× the clean level (limit {settings.MaxHaloRatio:0.0}×).";
             if (guideRule && !result.GuideFalsePositive) {
                 if (settings.ImageEvidenceEnabled && image.Available && !image.HasRescueMargin)
@@ -215,7 +215,7 @@ public static class ExposureAssessment {
         if (result.Status == FrameStatus.Learning) return "Provisional: waiting for enough frames to validate the star-count and background reference.";
         if (result.ReviewReasons.Contains("STELLAR_HALO")) return $"Accepted for review: halo around bright stars, {image.HaloRatio:0.0}× the clean level. Not used as reference.";
         // Round but wide stars clear a guiding flag on shape alone; their width is the finding to report.
-        if (result.ReviewReasons.Contains("STAR_SIZE_INCREASE")) return $"Accepted for review: stars {image.StarSizeRatio:0.0}× wider than the sharpest frames of this session{AltitudeNote(result)}.";
+        if (result.ReviewReasons.Contains("STAR_SIZE_INCREASE")) return $"Accepted for review: stars {image.StarSizeRatio:0.00} times as wide as the sharpest frames of this session{AltitudeNote(result)}.";
         if (result.GuideFalsePositive) return "Accepted for review: guiding flag cleared by star analysis.";
         if (result.StarCountFalsePositive) return "Accepted for review: fewer stars detected, but matched stellar signal is within limits.";
         var review = result.ReviewReasons;

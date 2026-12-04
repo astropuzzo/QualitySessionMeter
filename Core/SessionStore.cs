@@ -51,6 +51,26 @@ public sealed class SessionStore {
         eventGrouping.Reset();
     }
 
+    /// <summary>Writes a finished set of results in one pass. A review knows all its frames before it saves any.</summary>
+    public async Task ImportAsync(IReadOnlyList<FrameQualityResult> frames) {
+        if (frames == null || frames.Count == 0) return;
+        lock (sync) { results.Clear(); results.AddRange(frames); }
+        eventGrouping.Reset();
+        foreach (var frame in frames) eventGrouping.Add(frame);
+
+        await ioLock.WaitAsync();
+        try {
+            EnsureSession(frames[0]);
+            await RewriteCsvAsync(frames);
+            await WriteSummaryAsync();
+            await WriteEventsCsvAsync();
+            await WriteSvgAsync();
+            await WriteHtmlReportAsync();
+        } finally {
+            ioLock.Release();
+        }
+    }
+
     public async Task AppendAsync(FrameQualityResult result) {
         lock (sync) results.Add(result);
         eventGrouping.Add(result);

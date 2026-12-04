@@ -131,7 +131,7 @@ public sealed record ImageEvidence {
     public ImageEvidence WithStarSizeDetail() {
         const string marker = " Star width ";
         if (!StarSizeComparable || Detail.Contains(marker, StringComparison.Ordinal)) return this;
-        return this with { Detail = Detail + $"{marker}{StarSizeRatio:0.0}× the session's sharpest." };
+        return this with { Detail = Detail + $"{marker}{StarSizeRatio:0.00} times the session's sharpest." };
     }
 
     public double Quality => !Available ? double.NaN : Math.Clamp(100 - Math.Max(

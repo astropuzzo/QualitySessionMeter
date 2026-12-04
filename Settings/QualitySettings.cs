@@ -380,6 +380,9 @@ public sealed class QualitySettings : INotifyPropertyChanged {
 
     public void NotifyProfileChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     public event PropertyChangedEventHandler PropertyChanged;
+    /// <summary>The current limits for a session review: same values, no file action, and nothing written back.</summary>
+    public QualitySettings CreateReviewCopy() => new(new OverlayOptionsAccessor(accessor)) { Enabled = true, MonitorOnly = true };
+
     private void Raise([CallerMemberName] string name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
     private static double Clamp(double value, double min, double max) => value < min ? min : value > max ? max : value;
