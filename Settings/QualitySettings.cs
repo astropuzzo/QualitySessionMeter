@@ -159,8 +159,13 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         set { accessor.SetValueBoolean(nameof(RejectWideStars), value); Raise(); }
     }
     public double MaxStarSizeRatio {
-        get => SafeShapeValue(nameof(MaxStarSizeRatio),2,1.2,4);
-        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):2);Raise(); }
+        get => SafeShapeValue(nameof(MaxStarSizeRatio),1.8,1.2,4);
+        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):1.8);Raise();Raise(nameof(StarSizeReviewRatio)); }
+    }
+    // Review can never start above the rejection limit.
+    public double StarSizeReviewRatio {
+        get => Math.Min(SafeShapeValue(nameof(StarSizeReviewRatio),1.5,1.1,4), MaxStarSizeRatio);
+        set { accessor.SetValueDouble(nameof(StarSizeReviewRatio),double.IsFinite(value)?Clamp(value,1.1,4):1.5);Raise(); }
     }
     public bool RejectStellarHalo {
         get => accessor.GetValueBoolean(nameof(RejectStellarHalo), true);

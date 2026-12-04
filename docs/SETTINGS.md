@@ -207,8 +207,9 @@ They exist to prevent automatic learning from silently creating excessively perm
 | Verify Star-count Flags | On | Match stellar identities to previous clean references before clearing or confirming a count-loss flag. |
 | Maximum Sudden Signal Loss | 50% | Rejects loss beyond this limit relative to the recent expected signal; also confirms an existing count flag when count verification is enabled. |
 | Minimum Session Signal | 35% | Minimum relative to the first three eligible matched references in the same context and pier side. Configurable from 5–80%; this is not an absolute SNR limit. |
-| Reject Wide Stars | On | Rejects a frame whose stars reach Maximum Star Size. Off: wide stars are still reported for review. |
-| Maximum Star Size | 2× | Star width relative to the sharpest frames of the same session and context. Configurable from 1.2–4×; review starts halfway to the limit (1.5× by default). See [METRICS.md](METRICS.md#star-size). |
+| Reject Wide Stars | On | Rejects a frame whose stars reach Wide Stars: Reject From. Off: wide stars are still marked for review. |
+| Wide Stars: Review From | 1.5× | Star width relative to the sharpest frames of the same session and context. The frame is kept and marked for review. Configurable from 1.1–4×; never above the rejection limit. |
+| Wide Stars: Reject From | 1.8× | The frame is rejected. Configurable from 1.2–4×. Example: with sharpest frames at 3.0 px, review starts at 4.5 px and rejection at 5.4 px. See [METRICS.md](METRICS.md#star-size). |
 | Reject Bright-star Halo | On | Rejects a frame whose glow around the brightest saturated star reaches Maximum Halo. Off: a halo is still reported for review. |
 | Maximum Halo | 4× | Glow relative to the clean level of the same star in the same context. Configurable from 2–20×; review starts at 2×. See [METRICS.md](METRICS.md#bright-star-halo). |
 

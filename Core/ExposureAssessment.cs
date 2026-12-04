@@ -28,8 +28,7 @@ public static class ExposureAssessment {
     /// <summary>Glow this many times the clean level marks a frame for review; the rejection limit is a setting.</summary>
     public const double HaloReviewRatio = 2.0;
 
-    /// <summary>Stars wider than this fraction of the way from the sharpest frames to the limit are marked for review.</summary>
-    public static double StarSizeReviewRatio(QualitySettings settings) => 1 + (settings.MaxStarSizeRatio - 1) / 2;
+    public static double StarSizeReviewRatio(QualitySettings settings) => settings.StarSizeReviewRatio;
 
     public static bool IsGuideRejectCandidate(GuideExposureMetrics guide, QualitySettings settings) => guide?.HasData == true && (
         (settings.EnableGuideRms && guide.RmsArcsec > settings.MaxGuideRms)

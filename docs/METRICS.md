@@ -188,7 +188,7 @@ A frame is flagged when the ratio reaches 2× and the extra glow also exceeds th
 
 The rolling references follow slow change, so a target that sinks all night never looks wider than the frames just before it. This check compares the median star width (FWHM) of a frame with the **sharpest frames of the same session**: the 15th percentile of the widths measured so far in the same context, on either side of the meridian. At least four earlier frames with a complete shape measurement are needed, and a pause of six hours starts a new session.
 
-A frame is marked for review halfway to the limit (1.5× by default) and rejected at `Maximum Star Size` (default 2×) when `Reject Wide Stars` is on. A low target, worse seeing and focus drift all widen the stars; QSM reports the ratio and, when the mount supplies it, the altitude of the target, and does not choose between causes. Wide stars do not freeze the references: star count, background and signal keep following the session.
+A frame is marked for review from `Wide Stars: Review From` (default 1.5×) and rejected from `Wide Stars: Reject From` (default 1.8×) when `Reject Wide Stars` is on. With sharpest frames at 3.0 px that is 4.5 px and 5.4 px. A low target, worse seeing and focus drift all widen the stars; QSM reports the ratio and, when the mount supplies it, the altitude of the target, and does not choose between causes. Wide stars do not freeze the references: star count, background and signal keep following the session.
 
 ## Stellar shape, tails and repeated peaks
 

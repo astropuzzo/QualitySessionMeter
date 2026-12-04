@@ -280,14 +280,21 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Reject Wide Stars" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectWideStars}" HorizontalAlignment="Left"/>
-                    <TextBlock Grid.Column="2" Text="Stars wider than the sharpest frames of the session, as with a low target, poor seeing or focus drift" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                    <TextBlock Grid.Column="2" Text="Off: wide stars are only marked for review" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
                 </Grid>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Maximum Star Size" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxStarSizeRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left"/>
-                    <TextBlock Grid.Column="2" Text="× the sharpest frames · 1.2–4 · review starts halfway to the limit" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                    <TextBlock Text="Wide Stars: Review From" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.StarSizeReviewRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left"/>
+                    <TextBlock Grid.Column="2" Text="× the sharpest frames · 1.1–4 · the frame is kept and marked for review" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
                 </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Wide Stars: Reject From" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxStarSizeRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left"/>
+                    <TextBlock Grid.Column="2" Text="× the sharpest frames · 1.2–4 · the frame is rejected" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <TextBlock Margin="40,6,10,8" TextWrapping="Wrap" Opacity="0.8" Text="Star width (FWHM) is compared with the sharpest frames of the same session: 1.0× is as sharp as tonight gets. Example: if the sharpest frames have stars 3.0 px wide, a frame is marked for review from 4.5 px (1.5×) and rejected from 5.4 px (1.8×). A low target, poor seeing and focus drift all widen the stars. The first four frames of a session only set the comparison."/>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Reject Bright-star Halo" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -300,6 +307,7 @@
                     <TextBox Grid.Column="1" Text="{Binding Settings.MaxHaloRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left"/>
                     <TextBlock Grid.Column="2" Text="× the clean level of the same star · 2–20 · review starts at 2×" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
                 </Grid>
+                <TextBlock Margin="40,6,10,8" TextWrapping="Wrap" Opacity="0.8" Text="The glow around the brightest saturated star is compared with its clean level in the same session: 1.0× is clean. Thin cloud, fog and dew spread starlight into this glow. A frame is marked for review from 2× and rejected from Maximum Halo. A frame with no saturated star reports no halo."/>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Minimum Session Signal" VerticalAlignment="Center" TextWrapping="Wrap"/>

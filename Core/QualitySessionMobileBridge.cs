@@ -130,7 +130,8 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
                 ["rejectStellarHalo"] = settings.RejectStellarHalo,
                 ["maxHaloRatio"] = settings.MaxHaloRatio,
                 ["rejectWideStars"] = settings.RejectWideStars,
-                ["maxStarSizeRatio"] = settings.MaxStarSizeRatio
+                ["maxStarSizeRatio"] = settings.MaxStarSizeRatio,
+                ["starSizeReviewRatio"] = settings.StarSizeReviewRatio
             },
             ["series"] = new Dictionary<string, object> {
                 ["quality"] = Series("Quality", "#8AB4F8", "score", "0–100; higher is better"),
