@@ -128,7 +128,9 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
                 ["minimumSessionSignalPercent"] = settings.MinimumSessionSignalPercent,
                 ["maxMeasuredFluxLossPercent"] = settings.MaxMeasuredFluxLossPercent,
                 ["rejectStellarHalo"] = settings.RejectStellarHalo,
-                ["maxHaloRatio"] = settings.MaxHaloRatio
+                ["maxHaloRatio"] = settings.MaxHaloRatio,
+                ["rejectWideStars"] = settings.RejectWideStars,
+                ["maxStarSizeRatio"] = settings.MaxStarSizeRatio
             },
             ["series"] = new Dictionary<string, object> {
                 ["quality"] = Series("Quality", "#8AB4F8", "score", "0–100; higher is better"),
@@ -208,6 +210,9 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         ["haloRatio"] = JsonNumber(frame.ImageEvidence.HaloRatio),
         ["haloIndex"] = JsonNumber(frame.ImageEvidence.HaloIndex),
         ["haloReferenceFrames"] = frame.ImageEvidence.HaloReferenceFrames,
+        ["starSizeRatio"] = JsonNumber(frame.ImageEvidence.StarSizeRatio),
+        ["starSizeReference"] = JsonNumber(frame.ImageEvidence.StarSizeReference),
+        ["altitudeDegrees"] = JsonNumber(frame.AltitudeDegrees),
         ["stellarRegions"] = frame.ImageEvidence.Regions.Select(r => new Dictionary<string, object> {
             ["regionId"] = r.RegionId, ["background"] = JsonNumber(r.Background), ["noise"] = JsonNumber(r.Noise),
             ["photometryState"] = r.PhotometryState.ToString(), ["relativeFlux"] = JsonNumber(r.RelativeFlux),

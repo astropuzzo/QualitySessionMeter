@@ -6,7 +6,7 @@ using System.Linq;
 namespace NINA.Plugin.QualitySessionMeter.Core;
 
 public static class ExposureAssessment {
-    public const string Version = "1.4.4.0";
+    public const string Version = "1.4.4.1";
 
     public static bool CanTrainBaseline(FrameQualityResult result) => CanTrainStarCount(result) && CanTrainBackground(result);
 
@@ -27,6 +27,9 @@ public static class ExposureAssessment {
 
     /// <summary>Glow this many times the clean level marks a frame for review; the rejection limit is a setting.</summary>
     public const double HaloReviewRatio = 2.0;
+
+    /// <summary>Stars wider than this fraction of the way from the sharpest frames to the limit are marked for review.</summary>
+    public static double StarSizeReviewRatio(QualitySettings settings) => 1 + (settings.MaxStarSizeRatio - 1) / 2;
 
     public static bool IsGuideRejectCandidate(GuideExposureMetrics guide, QualitySettings settings) => guide?.HasData == true && (
         (settings.EnableGuideRms && guide.RmsArcsec > settings.MaxGuideRms)
@@ -133,6 +136,13 @@ public static class ExposureAssessment {
             if (settings.RejectStellarHalo && image.HaloRatio >= settings.MaxHaloRatio) result.RejectReasons.Add("STELLAR_HALO");
             else result.ReviewReasons.Add("STELLAR_HALO");
         }
+        // The session's sharpest frames show what the optics and the sky can do tonight. A low target,
+        // worse seeing or a focus drift all widen the stars against that level.
+        bool wide = settings.ImageEvidenceEnabled && image.StarSizeComparable && image.StarSizeRatio >= StarSizeReviewRatio(settings);
+        if (wide) {
+            if (settings.RejectWideStars && image.StarSizeRatio >= settings.MaxStarSizeRatio) result.RejectReasons.Add("STAR_SIZE_INCREASE");
+            else result.ReviewReasons.Add("STAR_SIZE_INCREASE");
+        }
         if(settings.ImageEvidenceEnabled && !image.Available) result.ReviewReasons.Add("STELLAR_CHECK_UNAVAILABLE");
         if(settings.ImageEvidenceEnabled && settings.RejectSignalDegradation && !image.PhotometryAvailable) {
             if (image.PhotometryState is PhotometryState.InsufficientMatches or PhotometryState.SpatiallyVariable)
@@ -155,6 +165,9 @@ public static class ExposureAssessment {
             if(double.IsFinite(image.FwhmRatio))scores=scores.Append(Math.Clamp(100-Math.Max(0,image.FwhmRatio-1.1)*100,0,100)).ToArray();
         }
         if (halo) scores = scores.Append(Math.Clamp(100 - (image.HaloRatio - 1.25) * 40, 0, 100)).ToArray();
+        // 100 up to 15% wider, 50 at the limit: the same shape as the other limit-based scores.
+        if (settings.ImageEvidenceEnabled && image.StarSizeComparable)
+            scores = scores.Append(Math.Clamp(100 - (image.StarSizeRatio - 1.15) / Math.Max(.05, settings.MaxStarSizeRatio - 1.15) * 50, 0, 100)).ToArray();
         scores = scores.Where(double.IsFinite).ToArray();
         result.OverallQuality = scores.Length > 0
             ? scores.Average() * (1-settings.WorstMetricWeight) + scores.Min() * settings.WorstMetricWeight : 100;
@@ -167,12 +180,17 @@ public static class ExposureAssessment {
             || (settings.EnableBackground && input.Baseline?.BackgroundReady != true))) result.Status = FrameStatus.Learning;
 
         result.DecisionSummary = Summarize(result, image, settings, guideRule, extreme, confirmedShape);
+        result.ThresholdsUsed += $"; starSizeReview>={StarSizeReviewRatio(settings):R}x sharpest; starSizeReject={settings.RejectWideStars} at >={settings.MaxStarSizeRatio:R}x";
         result.ThresholdsUsed += $"; secondPass={settings.ImageEvidenceEnabled}; eccentricity>={image.Limits.MaxEccentricity:R} in >={image.Limits.DeformedFraction:P0} stars; tail>={image.Limits.MaxTailPercent:R}%; doublePeak>={image.Limits.MaxDoublePeakPercent:R}%; minStars={image.Limits.MinimumStars}; targetStars={image.Limits.TargetStars}; rescue requires RMS<={settings.MaxGuideRms:R} when enabled, peak<{Math.Max(6, settings.HardExcursionThreshold*2):R} when enabled, sustained<{Math.Max(settings.ExcursionMinimumDuration,input.ExposureSeconds*.1):R}s when enabled";
         result.ThresholdsUsed += $"; rescueEccentricity<{image.Limits.RescueMaxEccentricity:R} (0.05 margin)";
         result.ThresholdsUsed += $"; signalReject={settings.RejectSignalDegradation}; unexpectedFluxLoss>{settings.MaxMeasuredFluxLossPercent:R}%; combinedUnexpectedLoss>={settings.MaxCloudSignalLossPercent:R}% with starLoss>={Math.Max(10,settings.MaxStarLossPercent/2):R}%; minimumSessionSignal={settings.MinimumSessionSignalPercent:R}%; unexpected loss >={Math.Min(10,settings.MaxCloudSignalLossPercent*.5):R}% with count loss>=10% or sky rise>=3% protects references; background changes alone never reject; confirmed count rescue requires reliable regional coverage; moderate measured signal with partial coverage retains a count-drop frame for review without training; referenceAge<=360min for loss; <=120min for confirmed count rescue";
         result.ThresholdsUsed += $"; haloReview>={HaloReviewRatio:R}x clean level; haloReject={settings.RejectStellarHalo} at >={settings.MaxHaloRatio:R}x";
         result.ThresholdsUsed += $"; extendedRecovery requires >=4/5 regions, covered guide peak, RMS<=3x limit, sustained<25% exposure, tail<half limit; remotePeak>={image.Limits.MaxRemotePeakPercent:R}% in >=60% stars; measuredFluxEnabled={settings.VerifyStarCountWithFlux}; measuredFluxLoss>{settings.MaxMeasuredFluxLossPercent:R}%; countRescueFluxLoss<={Math.Min(20,settings.MaxMeasuredFluxLossPercent-5):R}%";
     }
+
+    // The altitude is a measured fact that often explains wide stars; it is stated, not blamed.
+    private static string AltitudeNote(FrameQualityResult result) =>
+        double.IsFinite(result.AltitudeDegrees) ? $", with the target at {result.AltitudeDegrees:0}° altitude" : "";
 
     private static string Summarize(FrameQualityResult result, ImageEvidence image, QualitySettings settings, bool guideRule, bool extreme, bool confirmedShape) {
         var reasons = result.RejectReasons;
@@ -181,6 +199,8 @@ public static class ExposureAssessment {
             if (reasons.Contains("LOW_SESSION_SIGNAL")) return $"Rejected: stellar signal below {settings.MinimumSessionSignalPercent:0}% of the session reference.";
             if (reasons.Contains("SKY_SIGNAL_LOSS")) return "Rejected: sudden loss of stellar signal with fewer stars.";
             if (reasons.Contains("STELLAR_FLUX_LOSS")) return $"Rejected: sudden stellar signal loss above {settings.MaxMeasuredFluxLossPercent:0}%.";
+            if (reasons.Contains("STAR_SIZE_INCREASE") && reasons.Count == 1)
+                return $"Rejected: stars {image.StarSizeRatio:0.0}× wider than the sharpest frames of this session (limit {settings.MaxStarSizeRatio:0.0}×){AltitudeNote(result)}.";
             if (reasons.Contains("STELLAR_HALO")) return $"Rejected: halo around bright stars, {image.HaloRatio:0.0}× the clean level (limit {settings.MaxHaloRatio:0.0}×).";
             if (guideRule && !result.GuideFalsePositive) {
                 if (settings.ImageEvidenceEnabled && image.Available && !image.HasRescueMargin)
@@ -197,6 +217,8 @@ public static class ExposureAssessment {
         }
         if (result.Status == FrameStatus.Learning) return "Provisional: waiting for enough frames to validate the star-count and background reference.";
         if (result.ReviewReasons.Contains("STELLAR_HALO")) return $"Accepted for review: halo around bright stars, {image.HaloRatio:0.0}× the clean level. Not used as reference.";
+        // Round but wide stars clear a guiding flag on shape alone; their width is the finding to report.
+        if (result.ReviewReasons.Contains("STAR_SIZE_INCREASE")) return $"Accepted for review: stars {image.StarSizeRatio:0.0}× wider than the sharpest frames of this session{AltitudeNote(result)}.";
         if (result.GuideFalsePositive) return "Accepted for review: guiding flag cleared by star analysis.";
         if (result.StarCountFalsePositive) return "Accepted for review: fewer stars detected, but matched stellar signal is within limits.";
         var review = result.ReviewReasons;

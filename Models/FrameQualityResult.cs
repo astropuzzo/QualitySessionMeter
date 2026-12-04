@@ -31,6 +31,7 @@ public sealed class FrameQualityResult {
     public int CameraOffset { get; set; } = -1;
     public int ReadoutModeIndex { get; set; } = -1;
     public string PierSide { get; set; } = "";
+    public double AltitudeDegrees { get; set; } = double.NaN;
     public int ImageWidth { get; set; }
     public int ImageHeight { get; set; }
 

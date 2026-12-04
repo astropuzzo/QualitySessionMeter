@@ -438,6 +438,8 @@ internal sealed class PreviewSettings {
     public bool VerifyStarCountWithFlux { get; set; } = true;
     public bool RejectSignalDegradation { get; set; } = true;
     public double MaxMeasuredFluxLossPercent { get; set; } = 50;
+    public bool RejectWideStars { get; set; } = true;
+    public double MaxStarSizeRatio { get; set; } = 2;
     public bool RejectStellarHalo { get; set; } = true;
     public double MaxHaloRatio { get; set; } = 4;
     public double MaxCloudSignalLossPercent { get; set; } = 35;

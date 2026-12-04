@@ -77,7 +77,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     }
 
     public int SessionStorageModeIndex {
-        get => Clamp(accessor.GetValueInt32(nameof(SessionStorageModeIndex), 0), 0, 2);
+        get => Clamp(accessor.GetValueInt32(nameof(SessionStorageModeIndex), 2), 0, 2);
         set { accessor.SetValueInt32(nameof(SessionStorageModeIndex), Clamp(value, 0, 2)); Raise(); }
     }
     public string SessionOutputDirectory {
@@ -153,6 +153,14 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     public double MaxCloudSignalLossPercent {
         get => SafeShapeValue(nameof(MaxCloudSignalLossPercent),35,10,50);
         set { accessor.SetValueDouble(nameof(MaxCloudSignalLossPercent),double.IsFinite(value)?Clamp(value,10,50):35);Raise(); }
+    }
+    public bool RejectWideStars {
+        get => accessor.GetValueBoolean(nameof(RejectWideStars), true);
+        set { accessor.SetValueBoolean(nameof(RejectWideStars), value); Raise(); }
+    }
+    public double MaxStarSizeRatio {
+        get => SafeShapeValue(nameof(MaxStarSizeRatio),2,1.2,4);
+        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):2);Raise(); }
     }
     public bool RejectStellarHalo {
         get => accessor.GetValueBoolean(nameof(RejectStellarHalo), true);

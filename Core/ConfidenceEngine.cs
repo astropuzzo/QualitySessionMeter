@@ -38,6 +38,7 @@ public sealed class ConfidenceEngine {
         AddSignalEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
         AddShapeEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
         AddHaloEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
+        AddStarSizeEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
 
         double thresholdSeparation;
         if (result.Status == FrameStatus.Rejected && failedBoundaryStrengths.Count > 0) {
@@ -244,6 +245,21 @@ public sealed class ConfidenceEngine {
         }
     }
 
+    private static void AddStarSizeEvidence(
+        FrameQualityResult result,
+        QualitySettings settings,
+        List<double> all,
+        List<double> failed) {
+
+        var image = result.ImageEvidence;
+        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.StarSizeComparable != true) return;
+
+        double limit = settings.RejectWideStars ? settings.MaxStarSizeRatio : ExposureAssessment.StarSizeReviewRatio(settings);
+        double strength = BoundarySeparation(image.StarSizeRatio - 1, limit - 1);
+        all.Add(strength);
+        if (result.RejectReasons.Contains("STAR_SIZE_INCREASE", StringComparer.Ordinal)) failed.Add(strength);
+    }
+
     private static void AddHaloEvidence(
         FrameQualityResult result,
         QualitySettings settings,
@@ -317,7 +333,7 @@ public sealed class ConfidenceEngine {
         bool background = result.RejectReasons.Contains("BACKGROUND_HIGH", StringComparer.Ordinal) ||
                           result.RejectReasons.Contains("BACKGROUND_LOW", StringComparer.Ordinal);
         bool signal = result.RejectReasons.Any(x => x is "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "STELLAR_HALO");
-        bool shape = result.RejectReasons.Contains("STAR_SHAPE_CONFIRMED", StringComparer.Ordinal);
+        bool shape = result.RejectReasons.Any(x => x is "STAR_SHAPE_CONFIRMED" or "STAR_SIZE_INCREASE");
         return (guide ? 1 : 0) + (stars ? 1 : 0) + (background ? 1 : 0) + (signal ? 1 : 0) + (shape ? 1 : 0);
     }
 

@@ -207,6 +207,8 @@ They exist to prevent automatic learning from silently creating excessively perm
 | Verify Star-count Flags | On | Match stellar identities to previous clean references before clearing or confirming a count-loss flag. |
 | Maximum Sudden Signal Loss | 50% | Rejects loss beyond this limit relative to the recent expected signal; also confirms an existing count flag when count verification is enabled. |
 | Minimum Session Signal | 35% | Minimum relative to the first three eligible matched references in the same context and pier side. Configurable from 5–80%; this is not an absolute SNR limit. |
+| Reject Wide Stars | On | Rejects a frame whose stars reach Maximum Star Size. Off: wide stars are still reported for review. |
+| Maximum Star Size | 2× | Star width relative to the sharpest frames of the same session and context. Configurable from 1.2–4×; review starts halfway to the limit (1.5× by default). See [METRICS.md](METRICS.md#star-size). |
 | Reject Bright-star Halo | On | Rejects a frame whose glow around the brightest saturated star reaches Maximum Halo. Off: a halo is still reported for review. |
 | Maximum Halo | 4× | Glow relative to the clean level of the same star in the same context. Configurable from 2–20×; review starts at 2×. See [METRICS.md](METRICS.md#bright-star-halo). |
 
@@ -325,6 +327,6 @@ The OpenAstro integration is separate from the normal Web Dashboard. It keeps it
 
 ## Session reports (1.4.2)
 
-**Save Location** defaults to the existing local NINA/QualitySessionMeter/Sessions directory. **Custom folder** creates QSM/session-date below the selected folder. **Beside the LIGHT folder** uses the parent of a LIGHT or LIGHTS directory in the first saved image's path; without such a directory it uses the image directory. Choose the custom location when a naming layout differs.
+**Save Location** defaults to **Beside the images**: the parent of a LIGHT or LIGHTS directory in the first saved image's path, or the image directory when there is none. Reports go to `QualitySessionMeter/<session date and time>` there, so they travel with the night they describe. **Custom folder** creates the same structure below the selected folder. **N.I.N.A. local data folder** uses the local `NINA/QualitySessionMeter/Sessions` directory. Before 1.4.4.1 the local folder was the default and the subfolder was named `QSM`; existing reports are not moved.
 
 The destination is fixed for the active QSM session. Changes apply after Reset Session or the next N.I.N.A. run. Options shows the actual path. If the selected folder is unavailable when the session starts, reports fall back to the default local folder with a visible warning. A later write failure is shown without changing an image verdict. Existing reports are not moved.
