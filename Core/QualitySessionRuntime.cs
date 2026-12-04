@@ -186,6 +186,8 @@ public sealed class QualitySessionRuntime : IDisposable {
         }
     }
 
+    public bool IsSequenceRunning => HasAdvancedSequenceEvidence();
+
     private bool HasAdvancedSequenceEvidence() {
         try {
             if (!sequenceMediator.IsAdvancedSequenceRunning()) return false;

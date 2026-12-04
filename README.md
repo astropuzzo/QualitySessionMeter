@@ -80,7 +80,9 @@ The Imaging dock panel shows, from top to bottom:
 - If QSM wrote a report that night, in a `QualitySessionMeter` or `QSM` folder beside the images or up to three folders above, star count, sky background and guiding come from it. The panel then lists each frame whose verdict changed, with the verdict before and now.
 - Without a report, stars and sky are measured again through N.I.N.A. and the night gets a first assessment.
 - Guiding is judged only when an earlier report holds guide data for every frame, because guide data is not stored in image files. Otherwise the guiding checks are left out for the whole night and the summary says so.
-- The result goes to `QualitySessionMeter/Reviews/<date and time>` beside the images: the usual report files plus `comparison.csv`.
+- The result goes to `QualitySessionMeter/Reviews/<date and time>` beside the images: the usual report files plus `comparison.csv`. If the image folder cannot be written to, the report goes to the plugin's local data folder and the summary gives the path.
+- A review does not start while a sequence is running. It keeps the processor and the disk busy, and the checks on the frames being taken have a fixed time to finish.
+- Choose the folder that holds the frames as the camera saved them. Calibrated or registered copies in a subfolder would be read as more frames of the same night.
 
 A review never renames or moves an image, and it does not change Plugin Options or the live session.
 

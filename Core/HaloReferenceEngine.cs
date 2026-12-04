@@ -12,6 +12,8 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// </summary>
 public sealed class HaloReferenceEngine {
     public const int MinimumReferenceFrames = 4;
+    // With fewer earlier frames the low quantile is the single cleanest one, too little to reject a frame on.
+    public const int MinimumRejectFrames = 7;
     private const int Retained = 2400;
     private const double CleanQuantile = .15;
     private sealed record Entry(DateTime Time, string Side, double X, double Y, double Index);

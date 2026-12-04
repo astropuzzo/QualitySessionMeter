@@ -250,10 +250,10 @@ They exist to prevent automatic learning from silently creating excessively perm
 | Star brightness: Reject below | 35% | Minimum relative to the first three eligible matched references in the same context and pier side. Configurable from 5–80%; this is not an absolute SNR limit. |
 | Wide stars: Mark for review from | 1.5 | Times the width of the sharpest stars of the same session and context. The frame is kept. Allowed 1.1 to 4; never above the rejection limit. |
 | Wide stars: Reject wide stars | On | Off: no frame is rejected for star width, wide stars are only marked for review. |
-| Wide stars: Reject from | 1.8 | Times the width of the sharpest stars. Allowed 1.2 to 4. With sharpest stars at 3.0 px, review starts at 4.5 px and rejection at 5.4 px; Options shows this example for the values entered. See [METRICS.md](METRICS.md#star-size). |
+| Wide stars: Reject from | 1.8 | Times the width of the sharpest stars. Allowed 1.2 to 4. With sharpest stars at 3.0 px, review starts at 4.5 px and rejection at 5.4 px; Options shows this example for the values entered. A frame is rejected only once seven earlier frames of the session have been measured; before that it is marked for review. See [METRICS.md](METRICS.md#star-size). |
 | Halo: Mark for review from | 2 | Times the normal glow of the brightest saturated star in the same session and context. The frame is kept. Allowed 1.5 to 20; never above the rejection limit. |
 | Halo: Reject halo | On | Off: no frame is rejected for a halo, it is only marked for review. |
-| Halo: Reject from | 4 | Times the normal glow of that star. Allowed 2 to 20. See [METRICS.md](METRICS.md#bright-star-halo). |
+| Halo: Reject from | 4 | Times the normal glow of that star. Allowed 2 to 20. A frame is rejected only once seven earlier frames have measured that star; before that it is marked for review. See [METRICS.md](METRICS.md#bright-star-halo). |
 
 **Reject loss of star brightness** (default On) enables direct measured loss, combined sudden loss and the session minimum. **Star brightness: Reject from a loss of** defaults to 35% below the recent expected level, with star-count loss of at least `max(10%, half the configured star-count loss limit)`. The sky may brighten, darken or stay unchanged. The direct loss limit defaults to 50%. Both rules require at least 20 matched stars against two prior clean references. A robust scatter allowance must still cross the threshold before rejection.
 

@@ -77,6 +77,16 @@ internal static class StarSizeRegressionCheck {
             && rejected2.DecisionSummary == $"Rejected: stars {2.3:0.00} times as wide as the sharpest frames of this session (limit {1.8:0.0#}), with the target at 22° altitude."
             && rejected2.ConfidenceAgreement == 75 && rejected2.AltitudeDegrees == 22,
             "stars beyond the limit reject the frame and name the measurement");
+        FrameQualityResult Young(int frames) => new QualityEngine().Evaluate(new FrameQualityInput {
+            StarCount = 1000, BackgroundMedian = 1000, ExposureSeconds = 600, Baseline = baseline, ImageEvidence = Evidence(2.3) with { StarSizeReferenceFrames = frames },
+            Guide = new GuideExposureMetrics { HasData = true, Samples = 60, RmsArcsec = .5, MaxExcursionArcsec = 1 } }, settings);
+        check(new[] { 4, 5, 6 }.All(n => Young(n).Status == FrameStatus.Warning && Young(n).ReviewReasons.SequenceEqual(new[] { "STAR_SIZE_INCREASE" }))
+            && Young(StarSizeReferenceEngine.MinimumRejectFrames).Status == FrameStatus.Rejected,
+            "a reference of fewer than seven frames marks wide stars for review and never rejects");
+        var lucky = new StarSizeReferenceEngine(); ImageEvidence fifth = null;
+        foreach (var (width, i) in new[] { 3.0, 3.0, 1.5, 3.0, 3.0 }.Select((width, i) => (width, i))) fifth = Compare(lucky, east, i * 10, width);
+        check(fifth.StarSizeRatio >= settings.MaxStarSizeRatio && fifth.StarSizeReferenceFrames < StarSizeReferenceEngine.MinimumRejectFrames,
+            "one falsely sharp frame among the first four is exactly the case the seven-frame rule covers");
         check(Assess(1.85).ConfidenceThresholdSeparation < rejected2.ConfidenceThresholdSeparation, "stars just over the limit are weaker evidence than stars far beyond it");
         var cleared = Assess(1.7, 40, new GuideExposureMetrics { HasData = true, Samples = 60, RmsArcsec = .8, MaxExcursionArcsec = 5.5 });
         check(cleared.Status == FrameStatus.Warning && cleared.ReviewReasons.Contains("STAR_SIZE_INCREASE") && cleared.DecisionSummary.Contains("as wide as the sharpest"),

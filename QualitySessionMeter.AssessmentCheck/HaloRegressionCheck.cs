@@ -99,6 +99,9 @@ internal static class HaloRegressionCheck {
             && review.OverallQuality < none.OverallQuality && review.ProbableCause == "Transparency",
             "a halo above twice the clean level is kept for review and lowers the quality score");
         check(!ExposureAssessment.CanTrainBaseline(review) && !ExposureAssessment.CanTrainPhotometry(review), "a halo frame never trains a reference");
+        var young = Assess(Evidence(6.5) with { HaloReferenceFrames = HaloReferenceEngine.MinimumRejectFrames - 1 });
+        check(young.Status == FrameStatus.Warning && young.ReviewReasons.Contains("STELLAR_HALO") && young.RejectReasons.Count == 0,
+            "a clean level of fewer than seven frames marks a halo for review and never rejects");
         var rejected = Assess(Evidence(6.5));
         check(rejected.Status == FrameStatus.Rejected && rejected.RejectReasons.SequenceEqual(new[] { "STELLAR_HALO" })
             && rejected.DecisionSummary == $"Rejected: halo around bright stars, {6.5:0.0}× the clean level (limit {4.0:0.0}×)." && rejected.ConfidenceAgreement == 75,

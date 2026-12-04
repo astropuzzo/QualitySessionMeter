@@ -130,14 +130,14 @@ public static class ExposureAssessment {
         // Scattered starlight shows thin cloud, fog or dew before matched field stars lose measurable signal.
         bool halo = settings.ImageEvidenceEnabled && image.HaloComparable && image.HaloSignificant && image.HaloRatio >= settings.HaloReviewRatio;
         if (halo) {
-            if (settings.RejectStellarHalo && image.HaloRatio >= settings.MaxHaloRatio) result.RejectReasons.Add("STELLAR_HALO");
+            if (settings.RejectStellarHalo && image.HaloRatio >= settings.MaxHaloRatio && image.HaloReferenceFrames >= HaloReferenceEngine.MinimumRejectFrames) result.RejectReasons.Add("STELLAR_HALO");
             else result.ReviewReasons.Add("STELLAR_HALO");
         }
         // The session's sharpest frames show what the optics and the sky can do tonight. A low target,
         // worse seeing or a focus drift all widen the stars against that level.
         bool wide = settings.ImageEvidenceEnabled && image.StarSizeComparable && image.StarSizeRatio >= StarSizeReviewRatio(settings);
         if (wide) {
-            if (settings.RejectWideStars && image.StarSizeRatio >= settings.MaxStarSizeRatio) result.RejectReasons.Add("STAR_SIZE_INCREASE");
+            if (settings.RejectWideStars && image.StarSizeRatio >= settings.MaxStarSizeRatio && image.StarSizeReferenceFrames >= StarSizeReferenceEngine.MinimumRejectFrames) result.RejectReasons.Add("STAR_SIZE_INCREASE");
             else result.ReviewReasons.Add("STAR_SIZE_INCREASE");
         }
         if(settings.ImageEvidenceEnabled && !image.Available) result.ReviewReasons.Add("STELLAR_CHECK_UNAVAILABLE");

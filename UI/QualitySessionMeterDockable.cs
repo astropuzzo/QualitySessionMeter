@@ -177,8 +177,16 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 
     private async Task ReviewPastSessionAsync() {
         if (PastSessionRunning) return;
+        // A review keeps processor and disk busy, and the live star checks give up after a fixed time.
+        if (runtime.IsSequenceRunning) {
+            pastSessionResult = new SessionReviewResult { Problem = "A sequence is running. Review a past night when no sequence is capturing, so the frames being taken now are checked at full speed." };
+            PastSessionChanges.Clear();
+            RaisePastSession();
+            return;
+        }
         var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Folder with the LIGHT frames of a past night", Multiselect = false };
         if (dialog.ShowDialog() != true) return;
+        string folder = dialog.FolderName;
 
         pastSessionCancel = new CancellationTokenSource();
         pastSessionResult = null;
@@ -193,7 +201,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
                 PastSessionProgressText = p.Done >= p.Total ? "Writing the report…" : $"Frame {p.Done + 1} of {p.Total}: {p.File}";
             });
             var source = new NinaReviewPixelSource(imageDataFactory, profileService);
-            pastSessionResult = await Task.Run(() => new SessionReviewer().RunAsync(dialog.FolderName, source, Settings, progress, pastSessionCancel.Token));
+            pastSessionResult = await Task.Run(() => new SessionReviewer().RunAsync(folder, source, Settings, progress, pastSessionCancel.Token));
             foreach (var change in pastSessionResult.Changes) PastSessionChanges.Add(change);
         } catch (Exception ex) {
             pastSessionResult = new SessionReviewResult { Problem = "The review could not be completed: " + ex.Message };

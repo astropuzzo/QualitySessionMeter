@@ -35,6 +35,7 @@ public sealed class SessionReviewResult {
     public IReadOnlyList<ReviewedFrame> Frames { get; init; } = Array.Empty<ReviewedFrame>();
     public IReadOnlyList<string> Skipped { get; init; } = Array.Empty<string>();
     public string ReportFolder { get; init; } = "";
+    public string ReportNote { get; init; } = "";
     public string PreviousVersions { get; init; } = "";
     public bool GuidingAssessed { get; init; }
     public bool Cancelled { get; init; }
@@ -64,6 +65,7 @@ public sealed class SessionReviewResult {
             if (Compared < Frames.Count) lines.Add($"{Frames.Count - Compared} frames were not in the earlier report.");
         } else lines.Add("No earlier QSM report was found for these frames, so this is a first assessment.");
         if (!GuidingAssessed) lines.Add("Guiding was not assessed: guide data is not stored in the image files and no earlier report covers every frame.");
+        if (ReportNote.Length > 0) lines.Add(ReportNote);
         if (Skipped.Count > 0) lines.Add($"{Skipped.Count} files were skipped: {string.Join("; ", Skipped.Take(3))}{(Skipped.Count > 3 ? "; …" : "")}");
         return lines;
     }
@@ -78,7 +80,8 @@ public sealed class SessionReviewer {
 
     public static IReadOnlyList<string> FindImages(string folder) {
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return Array.Empty<string>();
-        return Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+        // A protected subfolder, as on a drive root, is passed over instead of ending the search.
+        return Directory.EnumerateFiles(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
             .Where(p => ImageHeaderReader.Extensions.Contains(Path.GetExtension(p), StringComparer.OrdinalIgnoreCase))
             // The plugin's own folders hold reports, not frames.
             .Where(p => !p.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part =>
@@ -125,7 +128,9 @@ public sealed class SessionReviewer {
             catch (Exception ex) { skipped.Add($"{Path.GetFileName(path)} ({ex.Message})"); continue; }
             if (data?.Pixels == null) { skipped.Add($"{Path.GetFileName(path)} (no pixel data)"); continue; }
 
-            var result = await Task.Run(() => {
+            FrameQualityResult result;
+            try {
+            result = await Task.Run(() => {
                 var sample = ImageEvidenceAnalyzer.Capture(data.Pixels, data.Width, data.Height, header.Bayer, header.ArcsecPerPixel);
                 int stars = row?.Stars ?? data.StarCount;
                 double sky = row != null && double.IsFinite(row.Background) ? row.Background : data.BackgroundMedian;
@@ -155,6 +160,7 @@ public sealed class SessionReviewer {
                 }
                 return verdict;
             });
+            } catch (Exception ex) { skipped.Add($"{Path.GetFileName(path)} (not analysed: {ex.Message})"); continue; }
             if (row != null) before[result.FrameIndex] = row;
         }
         progress?.Report(new ReviewProgress(results.Count, frames.Count, ""));
@@ -162,15 +168,18 @@ public sealed class SessionReviewer {
         var reviewed = results.Select(r => before.TryGetValue(r.FrameIndex, out var row)
             ? new ReviewedFrame(r, row.Status, row.Version) : new ReviewedFrame(r, "", "")).ToArray();
         string versions = string.Join(", ", before.Values.Select(r => r.Version).Where(v => v.Length > 0).Distinct());
-        string folderOut = "";
+        string folderOut = "", note = "";
         if (!cancelled && reviewed.Length > 0) {
             string root = reportRoot ?? Path.Combine(SessionPathResolver.Resolve(2, "", reviewed[0].Result.OriginalPath), ReviewFolder);
-            var store = new SessionStore(baseDirectoryOverride: root);
+            // A read-only archive disk still gets its report, in the plugin's own local folder.
+            var store = new SessionStore(directoryResolver: _ => root, fallbackDirectoryOverride: Path.Combine(SessionPathResolver.DefaultDirectory, ReviewFolder));
             await store.ImportAsync(results);
             folderOut = store.SessionFolder;
-            await File.WriteAllTextAsync(Path.Combine(folderOut, "comparison.csv"), Comparison(reviewed), new UTF8Encoding(false), token);
+            if (store.StorageWarning.Length > 0) note = "The image folder cannot be written to, so the report is in " + folderOut + ".";
+            // Stop no longer applies here: the frames are done and a half-written report helps nobody.
+            await File.WriteAllTextAsync(Path.Combine(folderOut, "comparison.csv"), Comparison(reviewed), new UTF8Encoding(false));
         }
-        return new SessionReviewResult { Frames = reviewed, Skipped = skipped, ReportFolder = folderOut, PreviousVersions = versions, GuidingAssessed = guiding, Cancelled = cancelled };
+        return new SessionReviewResult { Frames = reviewed, Skipped = skipped, ReportFolder = folderOut, ReportNote = note, PreviousVersions = versions, GuidingAssessed = guiding, Cancelled = cancelled };
     }
 
     private static string Comparison(IEnumerable<ReviewedFrame> frames) {
