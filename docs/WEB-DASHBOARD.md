@@ -4,9 +4,9 @@ QualitySessionMeter includes an optional self-contained, read-only browser dashb
 
 The dashboard is independent from the existing OpenAstro integration bridge.
 
-## Stellar analysis
+## Star analysis
 
-The stellar inspector lists checked frames from the recent snapshot, including
+The Star analysis card lists checked frames from the recent snapshot, including
 recovered, rejected and inconclusive results. It shows the median profile, six
 sample stars, eccentricity and recovery threshold, tail/secondary-peak measurements,
 sample count, flux and recorded decision. Selection and expanded details survive
@@ -73,20 +73,19 @@ Because the built-in dashboard uses plain HTTP, password mode is intended for tr
 
 The browser view uses the same read-only QSM snapshot model as the companion integrations and currently shows:
 
-- captured / usable / rejected counters;
-- acceptance rate;
-- session Quality and Confidence;
-- current frame status and Quality;
-- target/filter;
-- exposure Guide RMS;
-- star-count deviation;
-- background deviation;
-- probable cause / rejection reason;
-- current filename;
+- counters for Captured, Accepted, To review and Rejected frames;
+- Frames kept (accepted or to review) and the Mean quality of those frames;
+- the last frame: verdict, Quality, target and filter;
+- Guide RMS in the exposure;
+- stars and sky background against the reference frames;
+- star width against the sharpest frames of the session, and the halo around bright stars;
+- why the frame was rejected or marked for review;
+- file name;
 - latest saved LIGHT preview;
+- Star analysis of the checked frames;
 - live guiding summary and chart;
-- Quality timeline;
-- recent-frame table.
+- timeline;
+- recent frames table and metric definitions.
 
 The dashboard polls only local QSM endpoints:
 

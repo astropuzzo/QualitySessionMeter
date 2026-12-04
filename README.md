@@ -130,7 +130,7 @@ The dashboard includes:
 - current-frame diagnostics;
 - latest real saved LIGHT preview;
 - session summaries;
-- the multichannel timeline with Frame # references;
+- the timeline with Frame # references;
 - live guiding with signed RA/DEC error plus separate total error magnitude;
 - rolling RA/DEC/Total RMS and maximum excursion;
 - metric definitions and recent frame data.
