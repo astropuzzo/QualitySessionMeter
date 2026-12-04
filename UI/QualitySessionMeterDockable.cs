@@ -45,11 +45,13 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 
     public CalibrationSuggestion Calibration => runtime.CurrentCalibrationSuggestion;
     public bool CalibrationAvailable => Calibration?.Available == true;
-    public Visibility CalibrationSuggestionVisibility => CalibrationAvailable ? Visibility.Visible : Visibility.Collapsed;
+    private bool CalibrationApplied => Calibration?.Applied == true;
+    public Visibility CalibrationSuggestionVisibility => CalibrationAvailable || CalibrationApplied ? Visibility.Visible : Visibility.Collapsed;
     public string CalibrationStatus => CalibrationAvailable
         ? $"READY · {Calibration.SampleCount} stable accepted frames · {Calibration.Context}"
+        : CalibrationApplied ? $"APPLIED · thresholds in use match {Calibration.SampleCount} stable accepted frames · {Calibration.Context}"
         : Calibration?.Reason ?? "No calibration suggestion is currently available.";
-    public string CalibrationValues => CalibrationAvailable
+    public string CalibrationValues => CalibrationAvailable || CalibrationApplied
         ? $"RMS ≤ {Calibration.SuggestedMaxGuideRms:0.00}\" · excursion {Calibration.SuggestedExcursionThreshold:0.00}\" · hard {Calibration.SuggestedHardExcursionThreshold:0.00}\" · stars -{Calibration.SuggestedMaxStarLossPercent:0.0}% · sky review +{Calibration.SuggestedBackgroundIncreasePercent:0.0}%"
         : "";
 

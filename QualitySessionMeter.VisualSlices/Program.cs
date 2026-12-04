@@ -211,7 +211,9 @@ internal static class Program {
             var maxOffset = Math.Max(0, scrollViewer.ScrollableHeight);
             var positions = new[] {
                 (Name: "top", Offset: 0.0),
+                (Name: "upper", Offset: maxOffset / 4.0),
                 (Name: "middle", Offset: maxOffset / 2.0),
+                (Name: "lower", Offset: maxOffset * 3.0 / 4.0),
                 (Name: "bottom", Offset: maxOffset)
             };
 

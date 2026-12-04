@@ -162,8 +162,9 @@ public sealed class QualitySessionRuntime : IDisposable {
     public void ApplyCurrentCalibrationSuggestion() {
         var suggestion = currentCalibrationSuggestion;
         if (suggestion?.Available != true) return;
-        ApplySuggestion(suggestion);
+        CalibrationSuggestionEngine.Apply(suggestion, settings);
         appliedCalibrationContexts.Add(suggestion.Context ?? "");
+        currentCalibrationSuggestion = suggestion.AsApplied();
         Logger.Info($"QualitySessionMeter calibration applied for {suggestion.Context}: RMS {settings.MaxGuideRms:0.00}, excursion {settings.ExcursionThreshold:0.00}, hard {settings.HardExcursionThreshold:0.00}, star loss {settings.MaxStarLossPercent:0.0}%, bg +{settings.MaxBackgroundIncreasePercent:0.0}/-{settings.MaxBackgroundDecreasePercent:0.0}%.");
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -174,15 +175,6 @@ public sealed class QualitySessionRuntime : IDisposable {
         }
         currentCalibrationSuggestion = new CalibrationSuggestion();
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void ApplySuggestion(CalibrationSuggestion s) {
-        if (Finite(s.SuggestedMaxGuideRms)) settings.MaxGuideRms = Math.Min(s.SuggestedMaxGuideRms, settings.AutoSafetyMaxGuideRms);
-        if (Finite(s.SuggestedExcursionThreshold)) settings.ExcursionThreshold = Math.Min(s.SuggestedExcursionThreshold, settings.AutoSafetyMaxExcursion);
-        if (Finite(s.SuggestedHardExcursionThreshold)) settings.HardExcursionThreshold = Math.Min(s.SuggestedHardExcursionThreshold, settings.AutoSafetyMaxHardExcursion);
-        if (Finite(s.SuggestedMaxStarLossPercent)) settings.MaxStarLossPercent = Math.Min(s.SuggestedMaxStarLossPercent, settings.AutoSafetyMaxStarLossPercent);
-        if (Finite(s.SuggestedBackgroundIncreasePercent)) settings.MaxBackgroundIncreasePercent = Math.Min(s.SuggestedBackgroundIncreasePercent, settings.AutoSafetyMaxBackgroundPercent);
-        if (Finite(s.SuggestedBackgroundDecreasePercent)) settings.MaxBackgroundDecreasePercent = Math.Min(s.SuggestedBackgroundDecreasePercent, settings.AutoSafetyMaxBackgroundPercent);
     }
 
     private bool TryReserveControlToken(out string token) {
@@ -518,16 +510,17 @@ public sealed class QualitySessionRuntime : IDisposable {
 
         var suggestion = calibrationEngine.Evaluate(sessionStore.Results, settings);
         if (suggestion.Available && ignoredCalibrationContexts.Contains(suggestion.Context)) suggestion = new CalibrationSuggestion();
-        currentCalibrationSuggestion = suggestion;
-        CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
 
         if (settings.AdaptiveThresholdMode == AdaptiveThresholdMode.Automatic &&
             suggestion.Available &&
             !appliedCalibrationContexts.Contains(suggestion.Context)) {
-            ApplySuggestion(suggestion);
+            CalibrationSuggestionEngine.Apply(suggestion, settings);
             appliedCalibrationContexts.Add(suggestion.Context);
             Logger.Info($"QualitySessionMeter automatically applied bounded calibration for {suggestion.Context}.");
         }
+        if (suggestion.Available && CalibrationSuggestionEngine.IsInEffect(suggestion, settings)) suggestion = suggestion.AsApplied();
+        currentCalibrationSuggestion = suggestion;
+        CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
     }
 
 #if QSM_DEVELOPMENT

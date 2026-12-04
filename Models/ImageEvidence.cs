@@ -66,6 +66,14 @@ public sealed record ImageEvidence {
     public double RemotePeakDistancePixels { get; init; } = double.NaN;
     public string ExtendedPreviewPngBase64 { get; init; } = "";
     [JsonIgnore] public StarObservation[] Catalog { get; init; } = Array.Empty<StarObservation>();
+    // Glow around the brightest saturated star, as outer-ring over inner-ring light.
+    public bool HaloMeasured { get; init; }
+    public double HaloIndex { get; init; } = double.NaN;
+    public double HaloReferenceIndex { get; init; } = double.NaN;
+    public double HaloRatio { get; init; } = double.NaN;
+    public int HaloReferenceFrames { get; init; }
+    public bool HaloSignificant { get; init; }
+    public bool HaloComparable => HaloMeasured && double.IsFinite(HaloRatio);
     public bool RemotePeakConfirmed => ExtendedAvailable && RemotePeakStrength >= Limits.MaxRemotePeakPercent / 100 && RemotePeakSupport >= Limits.DeformedFraction;
     public bool PhotometryAvailable => ReferenceFrames >= 2 && MatchedStars >= 20 && double.IsFinite(RelativeFlux) && RelativeFlux >= 0;
     public double Eccentricity => AxisRatio >= 1 ? Math.Sqrt(1 - 1 / (AxisRatio * AxisRatio)) : double.NaN;
@@ -108,6 +116,13 @@ public sealed record ImageEvidence {
         };
     }
 
+    /// <summary>The glow sentence of the detail text. A repeated signal comparison rebuilds the text without it.</summary>
+    public ImageEvidence WithHaloDetail() {
+        const string marker = " Bright-star glow ";
+        if (!HaloComparable || Detail.Contains(marker, StringComparison.Ordinal)) return this;
+        return this with { Detail = Detail + $"{marker}{HaloRatio:0.0}× clean level." };
+    }
+
     public double Quality => !Available ? double.NaN : Math.Clamp(100 - Math.Max(
         Math.Max(0, AxisRatio - 1.10) * 180, Math.Max(0, TailStrength - 0.003) * 2200), 0, 100);
 }
@@ -119,6 +134,12 @@ public sealed record ImageSample(float[] Pixels, int Width, int Height) {
     public int SourceWidth { get; init; }
     public int SourceHeight { get; init; }
     public BackgroundTileEvidence[] BackgroundGrid { get; init; } = Array.Empty<BackgroundTileEvidence>();
+    public BrightStarGlow[] BrightStars { get; init; } = Array.Empty<BrightStarGlow>();
+}
+
+/// <summary>Light above the far sky in two rings around one saturated star, in source-pixel coordinates.</summary>
+public sealed record BrightStarGlow(double X, double Y, int SaturatedSamples, double InnerGlow, double OuterGlow, double Sky) {
+    public double Index => InnerGlow > 0 ? OuterGlow / InnerGlow : double.NaN;
 }
 
 public sealed record StarObservation(double X, double Y, double Flux, double Peak, double Fwhm,

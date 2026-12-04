@@ -69,6 +69,35 @@ public sealed class CalibrationSuggestionEngine {
         };
     }
 
+    public static void Apply(CalibrationSuggestion s, QualitySettings settings) {
+        if (Finite(s.SuggestedMaxGuideRms)) settings.MaxGuideRms = Math.Min(s.SuggestedMaxGuideRms, settings.AutoSafetyMaxGuideRms);
+        if (Finite(s.SuggestedExcursionThreshold)) settings.ExcursionThreshold = Math.Min(s.SuggestedExcursionThreshold, settings.AutoSafetyMaxExcursion);
+        if (Finite(s.SuggestedHardExcursionThreshold)) settings.HardExcursionThreshold = Math.Min(s.SuggestedHardExcursionThreshold, settings.AutoSafetyMaxHardExcursion);
+        if (Finite(s.SuggestedMaxStarLossPercent)) settings.MaxStarLossPercent = Math.Min(s.SuggestedMaxStarLossPercent, settings.AutoSafetyMaxStarLossPercent);
+        if (Finite(s.SuggestedBackgroundIncreasePercent)) settings.MaxBackgroundIncreasePercent = Math.Min(s.SuggestedBackgroundIncreasePercent, settings.AutoSafetyMaxBackgroundPercent);
+        if (Finite(s.SuggestedBackgroundDecreasePercent)) settings.MaxBackgroundDecreasePercent = Math.Min(s.SuggestedBackgroundDecreasePercent, settings.AutoSafetyMaxBackgroundPercent);
+    }
+
+    /// <summary>
+    /// True when the thresholds in use are within 15% of every suggested value. The suggestion moves a
+    /// little with each new frame, and a change that small is not worth offering again.
+    /// </summary>
+    public static bool IsInEffect(CalibrationSuggestion s, QualitySettings settings) {
+        if (s == null) return false;
+        static bool Close(double suggested, double cap, double current) {
+            if (!Finite(suggested)) return true;
+            double target = Math.Min(suggested, cap);
+            return Math.Abs(current - target) <= .15 * Math.Max(Math.Abs(target), 1e-9);
+        }
+        return Close(s.SuggestedMaxGuideRms, settings.AutoSafetyMaxGuideRms, settings.MaxGuideRms)
+            && Close(s.SuggestedExcursionThreshold, settings.AutoSafetyMaxExcursion, settings.ExcursionThreshold)
+            && Close(s.SuggestedHardExcursionThreshold, settings.AutoSafetyMaxHardExcursion, settings.HardExcursionThreshold)
+            && Close(s.SuggestedMaxStarLossPercent, settings.AutoSafetyMaxStarLossPercent, settings.MaxStarLossPercent)
+            && Close(s.SuggestedBackgroundIncreasePercent, settings.AutoSafetyMaxBackgroundPercent, settings.MaxBackgroundIncreasePercent);
+    }
+
+    private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
     private static double SuggestedPercent(double[] values, double floor, double cap) {
         double p95 = Percentile(values, 0.95);
         if (double.IsNaN(p95)) return floor;

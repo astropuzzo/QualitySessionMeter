@@ -126,7 +126,9 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
                 ["rejectSignalDegradation"] = settings.RejectSignalDegradation,
                 ["maxCloudSignalLossPercent"] = settings.MaxCloudSignalLossPercent,
                 ["minimumSessionSignalPercent"] = settings.MinimumSessionSignalPercent,
-                ["maxMeasuredFluxLossPercent"] = settings.MaxMeasuredFluxLossPercent
+                ["maxMeasuredFluxLossPercent"] = settings.MaxMeasuredFluxLossPercent,
+                ["rejectStellarHalo"] = settings.RejectStellarHalo,
+                ["maxHaloRatio"] = settings.MaxHaloRatio
             },
             ["series"] = new Dictionary<string, object> {
                 ["quality"] = Series("Quality", "#8AB4F8", "score", "0–100; higher is better"),
@@ -202,6 +204,10 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         ["spatialSignalInconsistent"] = frame.ImageEvidence.SpatialSignalInconsistent,
         ["regionalSignalMinimum"] = JsonNumber(frame.ImageEvidence.RegionalSignalMinimum),
         ["regionalSignalUpperMinimum"] = JsonNumber(frame.ImageEvidence.RegionalSignalUpperMinimum),
+        ["haloMeasured"] = frame.ImageEvidence.HaloMeasured,
+        ["haloRatio"] = JsonNumber(frame.ImageEvidence.HaloRatio),
+        ["haloIndex"] = JsonNumber(frame.ImageEvidence.HaloIndex),
+        ["haloReferenceFrames"] = frame.ImageEvidence.HaloReferenceFrames,
         ["stellarRegions"] = frame.ImageEvidence.Regions.Select(r => new Dictionary<string, object> {
             ["regionId"] = r.RegionId, ["background"] = JsonNumber(r.Background), ["noise"] = JsonNumber(r.Noise),
             ["photometryState"] = r.PhotometryState.ToString(), ["relativeFlux"] = JsonNumber(r.RelativeFlux),

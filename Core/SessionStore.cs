@@ -148,7 +148,7 @@ public sealed class SessionStore {
                 "PredictiveWarning,PredictiveConfidence,PredictiveChannel,PredictiveMessage,PredictiveFramesToThreshold," +
                 "EnvironmentAvailable,CloudCover,Humidity,WindSpeed,WindGust,SkyQuality,AmbientTemperature,DewPoint,EnvironmentalHint," +
                 "Status,RejectReasons,ProbableCause,ErrorMessage,MonitorOnly,AssessmentVersion,ReviewReasons,DecisionSummary,ImageEvidenceAvailable,ImageStars,StarAxisRatio,StarTailStrength,ThresholdsUsed,GuideFalsePositive,StarEccentricity,StarDoublePeak,StarMedianFlux,ShapeAnalysisMs,StarCountFalsePositive,ExtendedAvailable,VerifiedRegions,RemotePeakStrength,RemotePeakSupport,SearchRadiusArcsec,RelativeStellarFlux,MatchedStars,StellarReferenceFrames,StarFwhmPixels,StarFwhmRatio,StellarReferenceAgeMinutes,SessionRelativeStellarFlux,StellarSignalTrendUsed,StellarSignalTrendPercentPerHour,MinimumSessionSignalPercent," +
-                "CameraOffset,ReadoutModeIndex,PierSide,ImageWidth,ImageHeight,PhotometryState,ExpectedReferenceStars,MissingReferenceStars,AffectedStarFraction,LowerQuartileRelativeFlux,PhotometryRegionsMeasured,PhotometryRegionsExpected,PhotometryCoverageReliable,SpatialSignalInconsistent,RegionalSignalMinimum,RelativeFluxUpperBound,SessionFluxUpperBound,RegionalSignalUpperMinimum";
+                "CameraOffset,ReadoutModeIndex,PierSide,ImageWidth,ImageHeight,PhotometryState,ExpectedReferenceStars,MissingReferenceStars,AffectedStarFraction,LowerQuartileRelativeFlux,PhotometryRegionsMeasured,PhotometryRegionsExpected,PhotometryCoverageReliable,SpatialSignalInconsistent,RegionalSignalMinimum,RelativeFluxUpperBound,SessionFluxUpperBound,RegionalSignalUpperMinimum,HaloIndex,HaloReferenceIndex,HaloRatio,HaloReferenceFrames";
 
     private async Task AppendCsvAsync(FrameQualityResult r) {
         var path = Path.Combine(SessionFolder, "frames.csv");
@@ -199,7 +199,8 @@ public sealed class SessionStore {
             Num(r.CameraOffset),Num(r.ReadoutModeIndex),Csv(r.PierSide),Num(r.ImageWidth),Num(r.ImageHeight),r.ImageEvidence.PhotometryState.ToString(),
             Num(r.ImageEvidence.ExpectedReferenceStars),Num(r.ImageEvidence.MissingReferenceStars),Num(r.ImageEvidence.AffectedStarFraction),Num(r.ImageEvidence.LowerQuartileRelativeFlux),
             Num(r.ImageEvidence.PhotometryRegionsMeasured),Num(r.ImageEvidence.PhotometryRegionsExpected),Bool(r.ImageEvidence.PhotometryCoverageReliable),Bool(r.ImageEvidence.SpatialSignalInconsistent),
-            Num(r.ImageEvidence.RegionalSignalMinimum),Num(r.ImageEvidence.RelativeFluxUpperBound),Num(r.ImageEvidence.SessionFluxUpperBound),Num(r.ImageEvidence.RegionalSignalUpperMinimum)
+            Num(r.ImageEvidence.RegionalSignalMinimum),Num(r.ImageEvidence.RelativeFluxUpperBound),Num(r.ImageEvidence.SessionFluxUpperBound),Num(r.ImageEvidence.RegionalSignalUpperMinimum),
+            Num(r.ImageEvidence.HaloIndex),Num(r.ImageEvidence.HaloReferenceIndex),Num(r.ImageEvidence.HaloRatio),Num(r.ImageEvidence.HaloReferenceFrames)
         };
         return string.Join(",", fields);
     }

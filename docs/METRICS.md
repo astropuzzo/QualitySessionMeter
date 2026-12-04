@@ -161,12 +161,24 @@ Each rule has a stable code in exports and a name in the interface:
 | `STELLAR_FLUX_LOSS` | Stellar signal loss | Transparency (T) |
 | `SKY_SIGNAL_LOSS` | Signal and star loss | Transparency (T) |
 | `LOW_SESSION_SIGNAL` | Signal below session minimum | Transparency (T) |
+| `STELLAR_HALO` | Halo around bright stars | Transparency (T) |
 | `BACKGROUND_HIGH` | Brighter sky background (review) | Sky background (B) |
 | `COUNT_SIGNAL_MISMATCH` | Count flag retained for review with moderate measured signal | Transparency (T) |
 | `SIGNAL_COMPARISON_FAILED` | Established signal comparison unavailable | Transparency (T) |
 | `SPATIAL_SIGNAL_VARIATION` | Uneven stellar signal | Transparency (T) |
 
 The `ProbableCause` field holds the failed channels in words, for example "Guiding + Transparency". QSM names what it measured; it does not claim wind, cloud or haze. Only when a weather device is connected does the environmental hint relate a failure to measured wind, cloud cover or humidity. Session events group consecutive abnormal frames by the same channels.
+
+## Bright-star halo
+
+**Unit:** multiples of the clean level (×)
+**Direction:** lower is better; about 1× is clean.
+
+Thin cloud, fog and dew scatter starlight into a wide glow. Around a saturated star that glow is measurable while the matched field stars still look normal. QSM finds the brightest saturated stars of the whole frame and, for each, measures the light above the far sky in an inner ring (20–40 pixels from the star) and an outer ring (100–240 pixels). The **halo index** is outer over inner. Each ring uses its lower quartile, which ignores diffraction spikes, field stars and nebulosity. Radii shrink in proportion on sensors smaller than 4176 pixels on the short side.
+
+The **clean level** is the 15th percentile of the index of the same star in earlier frames of the same context, within six hours. At least four earlier frames are needed. A low quantile is used because a halo can only raise the index: frames with a halo do not move it, and a slow build-up is measured against the early clean frames. After a meridian flip the same star is found at its position turned by 180 degrees, so the clean level carries over.
+
+A frame is flagged when the ratio reaches 2× and the extra glow also exceeds the sky noise. It is rejected when the ratio reaches `Maximum Halo` (default 4×) and `Reject Bright-star Halo` is on. A flagged frame is not used as a reference for star count, background or signal. The check needs a saturated star whose inner ring stands clear of the sky; without one, no halo is reported and no other rule changes. QSM names the measurement and does not decide between cloud, fog and dew.
 
 ## Stellar shape, tails and repeated peaks
 

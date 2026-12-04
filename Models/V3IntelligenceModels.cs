@@ -6,8 +6,10 @@ public enum AdaptiveThresholdMode {
     Automatic = 2
 }
 
-public sealed class CalibrationSuggestion {
+public sealed record CalibrationSuggestion {
     public bool Available { get; init; }
+    // The thresholds in use already match this suggestion: nothing is left to apply.
+    public bool Applied { get; init; }
     public string Context { get; init; } = "";
     public int SampleCount { get; init; }
     public double SuggestedMaxGuideRms { get; init; } = double.NaN;
@@ -17,6 +19,8 @@ public sealed class CalibrationSuggestion {
     public double SuggestedBackgroundIncreasePercent { get; init; } = double.NaN;
     public double SuggestedBackgroundDecreasePercent { get; init; } = double.NaN;
     public string Reason { get; init; } = "";
+
+    public CalibrationSuggestion AsApplied() => this with { Available = false, Applied = true, Reason = "The thresholds in use match this suggestion." };
 }
 
 public sealed class PredictiveAssessment {

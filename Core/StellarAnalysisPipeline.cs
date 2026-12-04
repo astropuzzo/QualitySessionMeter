@@ -10,6 +10,7 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// <summary>One decision path shared by the live save callback and chronological field replays.</summary>
 public sealed class StellarAnalysisPipeline {
     private readonly StellarReferenceEngine references = new();
+    private readonly HaloReferenceEngine halos = new();
 
     public ImageEvidence Analyze(BaselineKey context,ImageSample sample,GuideExposureMetrics guide,BaselineSnapshot baseline,int starCount,DateTime time,string side,QualitySettings settings) {
         if(!settings.ImageEvidenceEnabled)return new ImageEvidence {Detail="Stellar analysis disabled."};
@@ -30,6 +31,7 @@ public sealed class StellarAnalysisPipeline {
             evidence=ExtendedStarAnalyzer.Verify(sample,evidence,guide?.HasData==true?guide.MaxExcursionArcsec:double.NaN);
         if(settings.VerifyStarCountWithFlux || settings.RejectSignalDegradation)evidence=references.Compare(context,sample,evidence,time,side);
         else evidence=references.CompareShapes(context,evidence,time,side);
+        evidence=halos.Compare(context,sample,evidence,time);
         return evidence with {ElapsedMilliseconds=clock.Elapsed.TotalMilliseconds};
     }
     public void AddReference(BaselineKey context,ImageSample sample,ImageEvidence evidence,FrameStatus status,DateTime time,string side,int window)
@@ -39,5 +41,5 @@ public sealed class StellarAnalysisPipeline {
         =>references.CompareReference(context,evidence,time,side);
     public void AddEvidenceReference(BaselineKey context,ImageEvidence evidence,FrameStatus status,DateTime time,string side,int window)
         =>references.AddEvidenceReference(context,evidence,status,time,side,window);
-    public void Clear()=>references.Clear();
+    public void Clear(){references.Clear();halos.Clear();}
 }

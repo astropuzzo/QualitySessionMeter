@@ -207,6 +207,8 @@ They exist to prevent automatic learning from silently creating excessively perm
 | Verify Star-count Flags | On | Match stellar identities to previous clean references before clearing or confirming a count-loss flag. |
 | Maximum Sudden Signal Loss | 50% | Rejects loss beyond this limit relative to the recent expected signal; also confirms an existing count flag when count verification is enabled. |
 | Minimum Session Signal | 35% | Minimum relative to the first three eligible matched references in the same context and pier side. Configurable from 5–80%; this is not an absolute SNR limit. |
+| Reject Bright-star Halo | On | Rejects a frame whose glow around the brightest saturated star reaches Maximum Halo. Off: a halo is still reported for review. |
+| Maximum Halo | 4× | Glow relative to the clean level of the same star in the same context. Configurable from 2–20×; review starts at 2×. See [METRICS.md](METRICS.md#bright-star-halo). |
 
 **Reject Stellar Signal Loss** (default On) enables direct measured loss, combined sudden loss and the session minimum. **Sudden Signal and Star Loss** defaults to 35% below the recent expected level, with star-count loss of at least `max(10%, half the configured star-count loss limit)`. The sky may brighten, darken or stay unchanged. The direct loss limit defaults to 50%. Both rules require at least 20 matched stars against two prior clean references. A robust scatter allowance must still cross the threshold before rejection.
 
