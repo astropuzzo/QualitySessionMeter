@@ -2,6 +2,15 @@
 
 All notable QualitySessionMeter changes are summarized here. Detailed pre-store development history is also available from the repository's GitHub Releases and merged pull requests.
 
+## [1.4.4.0] - 2026-12-04
+
+- Detect halos around bright stars. QSM measures the glow around the brightest saturated star of each frame and compares it with the clean level of the same star earlier in the session. Thin cloud, fog and dew raise this glow before the matched field stars lose measurable signal.
+- Mark a glow of at least 2× the clean level for review and reject it from 4× by default. `Reject Bright-star Halo` and `Maximum Halo` are in Plugin Options. A halo frame is not used as a reference. The check needs a saturated star in the frame.
+- Take the clean level from a low quantile of earlier frames and carry it across a meridian flip, so a slow build-up cannot raise its own reference.
+- Export the halo index, clean level, ratio and reference count in `frames.csv`, `session.json` and the mobile bridge.
+- Fix `Apply` on a calibration suggestion. The thresholds were written, but the panel kept offering the same suggestion. It now shows the suggestion as applied and offers a new one only when a threshold would move by more than 15%.
+- Label a session event as mixed when a guiding event is joined by a frame that also lost signal. Report a missing reference as a data event instead of unclassified.
+
 ## [1.4.3.2] - 2026-11-10
 
 - Fix the Valid Frame Target count when a rebuilt reference revises frames that were already accepted or rejected. The count followed only provisional frames, so a loop could end with fewer valid frames than requested.

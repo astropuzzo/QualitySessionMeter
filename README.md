@@ -8,7 +8,7 @@ QualitySessionMeter (QSM) evaluates LIGHT frames as they are acquired. It combin
 
 ## Release status
 
-**1.4.3.2** — [Download and changelog](https://github.com/astropuzzo/QualitySessionMeter/releases/tag/1.4.3.2).
+**1.4.4.0** — [Download and changelog](https://github.com/astropuzzo/QualitySessionMeter/releases/tag/1.4.4.0).
 
 QSM is listed in the N.I.N.A. plugin catalog; its first entry, 1.4.0.2, was accepted on September 16, 2026. New versions appear in the Plugin Manager after the corresponding catalog update is accepted and published.
 
@@ -43,7 +43,8 @@ The current hard-rule channels are:
 - hard peak total guide-error excursion;
 - relative star-count loss versus the mature same-context clean baseline;
 - measured stellar signal loss against matched prior clean frames;
-- combined sudden signal loss and fewer stars.
+- combined sudden signal loss and fewer stars;
+- a halo around the brightest saturated star, compared with its clean level in the same session.
 
 Stellar analysis measures eccentricity, asymmetric tails and repeated secondary images. Stellar damage can reject a frame without a guiding alarm. Guide and star-count flags require sufficient measured evidence to be cleared. Background changes require review and cannot reject a frame alone. Signal comparison samples the center and four outer regions; its coverage is shown separately from shape coverage. Exact bounds are listed in [SETTINGS.md](docs/SETTINGS.md#stellar-second-pass).
 

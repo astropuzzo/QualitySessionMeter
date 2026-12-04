@@ -28,6 +28,7 @@ public static class QualityVocabulary {
         "STELLAR_FLUX_LOSS" => "Stellar signal loss",
         "SKY_SIGNAL_LOSS" => "Signal and star loss",
         "LOW_SESSION_SIGNAL" => "Signal below session minimum",
+        "STELLAR_HALO" => "Halo around bright stars",
         "BACKGROUND_HIGH" => "Brighter sky background",
         "BACKGROUND_LOW" => "Darker sky background",
         "TRANSPARENCY_CHANGE" => "Sudden transparency change",
@@ -46,7 +47,7 @@ public static class QualityVocabulary {
     public static QualityChannel? ChannelOf(string code) => code switch {
         "GUIDE_RMS" or "SUSTAINED_GUIDE_EXCURSION" or "HARD_GUIDE_EXCURSION" => QualityChannel.Guiding,
         "STAR_SHAPE_CONFIRMED" or "BORDERLINE_STAR_SHAPE" => QualityChannel.StarShape,
-        "STAR_COUNT_DROP" or "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "TRANSPARENCY_CHANGE" or "SPATIAL_SIGNAL_VARIATION" or "COUNT_SIGNAL_MISMATCH" => QualityChannel.Transparency,
+        "STAR_COUNT_DROP" or "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "STELLAR_HALO" or "TRANSPARENCY_CHANGE" or "SPATIAL_SIGNAL_VARIATION" or "COUNT_SIGNAL_MISMATCH" => QualityChannel.Transparency,
         "BACKGROUND_HIGH" or "BACKGROUND_LOW" => QualityChannel.SkyBackground,
         "GUIDE_DATA_UNAVAILABLE" or "STAR_COUNT_UNAVAILABLE" or "BACKGROUND_UNAVAILABLE" or "SIGNAL_COMPARISON_FAILED" or "SIGNAL_REFERENCE_UNAVAILABLE" => QualityChannel.Data,
         _ => null

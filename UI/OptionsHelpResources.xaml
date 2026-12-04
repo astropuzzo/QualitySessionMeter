@@ -278,6 +278,18 @@
                 </Grid>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Reject Bright-star Halo" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectStellarHalo}" HorizontalAlignment="Left"/>
+                    <TextBlock Grid.Column="2" Text="Glow around a saturated star, as produced by thin cloud, fog or dew · needs such a star in the frame" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Maximum Halo" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxHaloRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left"/>
+                    <TextBlock Grid.Column="2" Text="× the clean level of the same star · 2–20 · review starts at 2×" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Minimum Session Signal" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     <TextBox Grid.Column="1" Text="{Binding Settings.MinimumSessionSignalPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left"/>
                     <TextBlock Grid.Column="2" Text="% of initial matched signal · 5–80 · default 35" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>

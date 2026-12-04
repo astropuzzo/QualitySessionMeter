@@ -49,7 +49,7 @@ public static class ImageEvidenceAnalyzer {
             grid.Add(new BackgroundTileEvidence(gy*5+gx,(gx+.5)/5,(gy+.5)/5,Median(values),1.04836*Median(differences),values.Count));
         }
         return new ImageSample(copy, w, h) { PixelsPerSample = step, ArcsecPerSample = arcsecPerPixel * step, OuterFields = outer.ToArray(),
-            SourceWidth=width,SourceHeight=height,BackgroundGrid=grid.ToArray() };
+            SourceWidth=width,SourceHeight=height,BackgroundGrid=grid.ToArray(),BrightStars=BrightStarGlowMeter.Measure(pixels,width,height,bayer) };
     }
 
     public static ImageEvidence Analyze(ImageSample sample, StarShapeLimits limits = null, double timeBudgetMilliseconds = 1500, bool includePreview = true) {

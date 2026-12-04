@@ -154,6 +154,14 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         get => SafeShapeValue(nameof(MaxCloudSignalLossPercent),35,10,50);
         set { accessor.SetValueDouble(nameof(MaxCloudSignalLossPercent),double.IsFinite(value)?Clamp(value,10,50):35);Raise(); }
     }
+    public bool RejectStellarHalo {
+        get => accessor.GetValueBoolean(nameof(RejectStellarHalo), true);
+        set { accessor.SetValueBoolean(nameof(RejectStellarHalo), value); Raise(); }
+    }
+    public double MaxHaloRatio {
+        get => SafeShapeValue(nameof(MaxHaloRatio),4,2,20);
+        set { accessor.SetValueDouble(nameof(MaxHaloRatio),double.IsFinite(value)?Clamp(value,2,20):4);Raise(); }
+    }
     public double MinimumSessionSignalPercent {
         get => SafeShapeValue(nameof(MinimumSessionSignalPercent),35,5,80);
         set { accessor.SetValueDouble(nameof(MinimumSessionSignalPercent),double.IsFinite(value)?Clamp(value,5,80):35);Raise(); }

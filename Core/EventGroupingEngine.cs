@@ -56,7 +56,7 @@ public sealed class EventGroupingEngine {
             if (withinTemporalWindow && healthyGap == 0) {
                 // Contiguous abnormal frames are one episode. If evidence changes family during the
                 // episode, preserve that information by promoting the event to MixedConditions.
-                if (!sameFamily) active.Type = SessionEventType.MixedConditions;
+                if (!sameFamily || type == SessionEventType.MixedConditions) active.Type = SessionEventType.MixedConditions;
                 active.Add(frame);
                 healthyGap = 0;
                 return;
@@ -65,6 +65,7 @@ public sealed class EventGroupingEngine {
             if (withinTemporalWindow && healthyGap == 1 && sameFamily) {
                 // One apparently healthy exposure inside the same anomaly family is treated as a
                 // brief recovery, not as a hard event boundary.
+                if (type == SessionEventType.MixedConditions) active.Type = SessionEventType.MixedConditions;
                 active.Add(frame);
                 healthyGap = 0;
                 return;
@@ -118,6 +119,8 @@ public sealed class EventGroupingEngine {
         if (stars && bright) return SessionEventType.BrightCloudBackground;
         if (stars) return SessionEventType.CloudTransparency;
         if (bright || dark) return SessionEventType.BackgroundHaze;
+        // Only a missing measurement or reference was reported: that is a data gap, not an unknown event.
+        if (channels.Contains(QualityChannel.Data)) return SessionEventType.AnalysisDataLoss;
         return SessionEventType.Unknown;
     }
 

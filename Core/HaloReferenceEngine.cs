@@ -1,0 +1,62 @@
+using NINA.Plugin.QualitySessionMeter.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace NINA.Plugin.QualitySessionMeter.Core;
+
+/// <summary>
+/// Compares each frame's bright-star glow with the clean level of the same star in the same context.
+/// The clean level is a low quantile of earlier frames: a halo only ever raises the index, so a
+/// slow build-up cannot drag the reference along the way a rolling median would.
+/// </summary>
+public sealed class HaloReferenceEngine {
+    public const int MinimumReferenceFrames = 4;
+    private const int Retained = 240;
+    private const double CleanQuantile = .15;
+    private sealed record Entry(DateTime Time, string Side, double X, double Y, double Index);
+    private readonly Dictionary<BaselineKey, List<Entry>> history = new();
+
+    public ImageEvidence Compare(BaselineKey context, ImageSample sample, ImageEvidence evidence, DateTime time) {
+        if (sample == null || sample.BrightStars.Length == 0) return evidence;
+        double noise = LocalPixelBackground.MedianOf(sample.BackgroundGrid.Select(t => t.Noise).Where(v => v > 0));
+        if (!double.IsFinite(noise)) noise = evidence.Regions.FirstOrDefault(r => r.RegionId == 0)?.Noise ?? double.NaN;
+        if (!double.IsFinite(noise)) noise = 0;
+        // The inner glow must stand clear of the sky, or the index is a ratio of noise.
+        var usable = sample.BrightStars.Where(s => double.IsFinite(s.Index) && s.InnerGlow >= Math.Max(100, 4 * noise)).ToArray();
+        if (usable.Length == 0) return evidence;
+
+        // A meridian flip keeps the star and its glow; only its place on the sensor turns by 180 degrees.
+        string side = context.PierSide ?? "";
+        var key = context with { PierSide = "" };
+        if (!history.TryGetValue(key, out var entries)) history[key] = entries = new List<Entry>();
+        entries.RemoveAll(e => time - e.Time > TimeSpan.FromHours(6));
+        // Dither moves the star a few pixels; a different star is far away.
+        double tolerance = Math.Max(60, .04 * Math.Min(sample.SourceWidth, sample.SourceHeight));
+        double[] Prior(BrightStarGlow star) => entries.Where(e => {
+            if (e.Time >= time) return false;
+            bool flipped = !string.Equals(e.Side, side, StringComparison.OrdinalIgnoreCase);
+            double x = flipped ? sample.SourceWidth - e.X : e.X, y = flipped ? sample.SourceHeight - e.Y : e.Y;
+            return Math.Abs(x - star.X) <= tolerance && Math.Abs(y - star.Y) <= tolerance;
+        }).Select(e => e.Index).Order().ToArray();
+        var chosen = usable.OrderByDescending(s => Math.Min(Prior(s).Length, MinimumReferenceFrames)).ThenByDescending(s => s.InnerGlow).First();
+        var prior = Prior(chosen);
+
+        foreach (var star in usable) entries.Add(new Entry(time, side, star.X, star.Y, Math.Max(0, star.Index)));
+        if (entries.Count > Retained) entries.RemoveRange(0, entries.Count - Retained);
+
+        double index = Math.Max(0, chosen.Index);
+        if (prior.Length < MinimumReferenceFrames)
+            return evidence with { HaloMeasured = true, HaloIndex = index, HaloReferenceFrames = prior.Length };
+        double reference = Math.Max(1e-4, prior[(int)(prior.Length * CleanQuantile)]);
+        double excess = chosen.OuterGlow - reference * chosen.InnerGlow;
+        // A faint star yields a noisy ratio. The glow itself must also exceed the sky noise.
+        bool significant = excess >= Math.Max(8, .4 * noise);
+        return (evidence with {
+            HaloMeasured = true, HaloIndex = index, HaloReferenceIndex = reference, HaloRatio = index / reference,
+            HaloReferenceFrames = prior.Length, HaloSignificant = significant
+        }).WithHaloDetail();
+    }
+
+    public void Clear() => history.Clear();
+}
