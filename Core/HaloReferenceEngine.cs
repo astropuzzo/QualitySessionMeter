@@ -12,7 +12,9 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// </summary>
 public sealed class HaloReferenceEngine {
     public const int MinimumReferenceFrames = 4;
-    private const int Retained = 240;
+    // With fewer earlier frames the low quantile is the single cleanest one, too little to reject a frame on.
+    public const int MinimumRejectFrames = 7;
+    private const int Retained = 2400;
     private const double CleanQuantile = .15;
     private sealed record Entry(DateTime Time, string Side, double X, double Y, double Index);
     private readonly Dictionary<BaselineKey, List<Entry>> history = new();
@@ -30,15 +32,22 @@ public sealed class HaloReferenceEngine {
         string side = context.PierSide ?? "";
         var key = context with { PierSide = "" };
         if (!history.TryGetValue(key, out var entries)) history[key] = entries = new List<Entry>();
-        entries.RemoveAll(e => time - e.Time > TimeSpan.FromHours(6));
+        // The reference belongs to the whole session, however long. A pause of six hours starts a new one.
+        if (entries.Count > 0 && time - entries[^1].Time > TimeSpan.FromHours(6)) entries.Clear();
         // Dither moves the star a few pixels; a different star is far away.
         double tolerance = Math.Max(60, .04 * Math.Min(sample.SourceWidth, sample.SourceHeight));
-        double[] Prior(BrightStarGlow star) => entries.Where(e => {
-            if (e.Time >= time) return false;
-            bool flipped = !string.Equals(e.Side, side, StringComparison.OrdinalIgnoreCase);
-            double x = flipped ? sample.SourceWidth - e.X : e.X, y = flipped ? sample.SourceHeight - e.Y : e.Y;
-            return Math.Abs(x - star.X) <= tolerance && Math.Abs(y - star.Y) <= tolerance;
-        }).Select(e => e.Index).Order().ToArray();
+        double[] Prior(BrightStarGlow star) {
+            bool Flipped(Entry e) => !string.Equals(e.Side, side, StringComparison.OrdinalIgnoreCase);
+            var same = entries.Where(e => {
+                if (e.Time >= time) return false;
+                double x = Flipped(e) ? sample.SourceWidth - e.X : e.X, y = Flipped(e) ? sample.SourceHeight - e.Y : e.Y;
+                return Math.Abs(x - star.X) <= tolerance && Math.Abs(y - star.Y) <= tolerance;
+            }).ToArray();
+            // The star sits elsewhere on the sensor after a flip and its clean index shifts a little.
+            // Frames from the other side only stand in until this side has enough of its own.
+            var thisSide = same.Where(e => !Flipped(e)).ToArray();
+            return (thisSide.Length >= MinimumReferenceFrames ? thisSide : same).Select(e => e.Index).Order().ToArray();
+        }
         var chosen = usable.OrderByDescending(s => Math.Min(Prior(s).Length, MinimumReferenceFrames)).ThenByDescending(s => s.InnerGlow).First();
         var prior = Prior(chosen);
 

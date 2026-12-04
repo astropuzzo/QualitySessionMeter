@@ -219,7 +219,7 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
             if (runtime != null) Reconcile(runtime.Store.Results);
         }
         LastStatus = result.StatusLabel;
-        LastCause = result.ReasonText == "—" ? "" : result.ReasonText;
+        LastCause = result.ReasonText;
         Logger.Info($"QualitySessionMeter valid-frame progress: {ProgressText}; {BreakdownText}; last={LastStatus} {LastCause}");
     }
 

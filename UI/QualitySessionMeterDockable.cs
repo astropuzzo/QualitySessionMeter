@@ -22,6 +22,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace NINA.Plugin.QualitySessionMeter.UI;
 
@@ -48,11 +49,11 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     private bool CalibrationApplied => Calibration?.Applied == true;
     public Visibility CalibrationSuggestionVisibility => CalibrationAvailable || CalibrationApplied ? Visibility.Visible : Visibility.Collapsed;
     public string CalibrationStatus => CalibrationAvailable
-        ? $"READY · {Calibration.SampleCount} stable accepted frames · {Calibration.Context}"
-        : CalibrationApplied ? $"APPLIED · thresholds in use match {Calibration.SampleCount} stable accepted frames · {Calibration.Context}"
-        : Calibration?.Reason ?? "No calibration suggestion is currently available.";
+        ? $"Worked out from {Calibration.SampleCount} stable accepted frames ({Calibration.Context})."
+        : CalibrationApplied ? $"In use. The limits match {Calibration.SampleCount} stable accepted frames ({Calibration.Context})."
+        : Calibration?.Reason ?? "No suggestion yet.";
     public string CalibrationValues => CalibrationAvailable || CalibrationApplied
-        ? $"RMS ≤ {Calibration.SuggestedMaxGuideRms:0.00}\" · excursion {Calibration.SuggestedExcursionThreshold:0.00}\" · hard {Calibration.SuggestedHardExcursionThreshold:0.00}\" · stars -{Calibration.SuggestedMaxStarLossPercent:0.0}% · sky review +{Calibration.SuggestedBackgroundIncreasePercent:0.0}%"
+        ? $"Guide RMS {Calibration.SuggestedMaxGuideRms:0.00}\", long excursion {Calibration.SuggestedExcursionThreshold:0.00}\", large jump {Calibration.SuggestedHardExcursionThreshold:0.00}\", star loss {Calibration.SuggestedMaxStarLossPercent:0.0}%, brighter sky reviewed from +{Calibration.SuggestedBackgroundIncreasePercent:0.0}%."
         : "";
 
     private FrameQualityResult selectedRejectedFrame;
@@ -80,7 +81,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     private FrameQualityResult currentFrame;
     public FrameQualityResult CurrentFrame {
         get => currentFrame;
-        private set { currentFrame = value; RaisePropertyChanged(); RaiseAllSummary(); }
+        private set { currentFrame = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(VerdictBrush)); RaisePropertyChanged(nameof(StarPreviewVisibility)); RaiseAllSummary(); }
     }
 
 #if QSM_DEVELOPMENT
@@ -118,17 +119,118 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 #if QSM_DEVELOPMENT
             if (runtime.IsSyntheticMode) return "SYNTHETIC LAB — NO CAMERA / NO REAL FILES";
 #endif
-            return !Settings.Enabled
-                ? "QSM OFF · NO ANALYSIS, NO FILE ACTIONS"
-                : Settings.MonitorOnly
-                    ? $"MONITOR ONLY · {ScopeText}"
-                    : $"FILE ACTIONS ON · {ScopeText}";
+            if (!Settings.Enabled) return "QSM is off. No frame is checked.";
+            if (Settings.MonitorOnly) return $"Checking {ScopeText}. Monitor only: no file is renamed or moved.";
+            return $"Checking {ScopeText}. A rejected file {RejectedFileText}.";
         }
     }
 
     private string ScopeText => Settings.MonitoringScope == MonitoringScope.AllLights
-        ? "ALL SAVED LIGHTS"
-        : "ADVANCED SEQUENCER LIGHTS";
+        ? "every saved LIGHT frame"
+        : "Advanced Sequencer LIGHT frames";
+
+    private string RejectedFileText => Settings.RejectedFileAction switch {
+        RejectedFileAction.PrefixBad => "gets BAD_ in front of its name",
+        RejectedFileAction.MoveToRejectedFolder => "is moved to a Rejected folder",
+        _ => "stays where it is"
+    };
+
+    // Frozen brushes are free-threaded, so the panel can bind to them from any dispatcher.
+    private static readonly Brush AcceptedBrush = Frozen(0x81, 0xC9, 0x95), ReviewBrush = Frozen(0xFD, 0xD6, 0x63),
+        RejectedBrush = Frozen(0xF2, 0x8B, 0x82), NeutralBrush = Frozen(0x9A, 0xA0, 0xA6);
+    private static Brush Frozen(byte r, byte g, byte b) { var brush = new SolidColorBrush(Color.FromRgb(r, g, b)); brush.Freeze(); return brush; }
+    public Brush VerdictBrush => CurrentFrame?.Status switch {
+        FrameStatus.Accepted => AcceptedBrush,
+        FrameStatus.Warning => ReviewBrush,
+        FrameStatus.Rejected => RejectedBrush,
+        _ => NeutralBrush
+    };
+
+    public Visibility StarPreviewVisibility => CurrentFrame?.ImageEvidence?.Available == true ? Visibility.Visible : Visibility.Collapsed;
+
+    // Review of a past night.
+    private CancellationTokenSource pastSessionCancel;
+    private SessionReviewResult pastSessionResult;
+    private bool pastSessionRunning;
+    private double pastSessionProgress;
+    private string pastSessionProgressText = "";
+    public ObservableCollection<ReviewedFrame> PastSessionChanges { get; } = new();
+    public bool PastSessionRunning { get => pastSessionRunning; private set { pastSessionRunning = value; RaisePastSession(); } }
+    public double PastSessionProgress { get => pastSessionProgress; private set { pastSessionProgress = value; RaisePropertyChanged(); } }
+    public string PastSessionProgressText { get => pastSessionProgressText; private set { pastSessionProgressText = value ?? ""; RaisePropertyChanged(); } }
+    public string PastSessionSummary => pastSessionResult == null ? "" : string.Join(Environment.NewLine, pastSessionResult.Summary());
+    public bool PastSessionHasReport => !PastSessionRunning && !string.IsNullOrEmpty(pastSessionResult?.ReportFolder);
+    public Visibility PastSessionIdleVisibility => PastSessionRunning ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility PastSessionRunningVisibility => PastSessionRunning ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PastSessionResultVisibility => !PastSessionRunning && pastSessionResult != null ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PastSessionChangesVisibility => !PastSessionRunning && PastSessionChanges.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void RaisePastSession() {
+        RaisePropertyChanged(nameof(PastSessionRunning));
+        RaisePropertyChanged(nameof(PastSessionSummary));
+        RaisePropertyChanged(nameof(PastSessionHasReport));
+        RaisePropertyChanged(nameof(PastSessionIdleVisibility));
+        RaisePropertyChanged(nameof(PastSessionRunningVisibility));
+        RaisePropertyChanged(nameof(PastSessionResultVisibility));
+        RaisePropertyChanged(nameof(PastSessionChangesVisibility));
+    }
+
+    private async Task ReviewPastSessionAsync() {
+        if (PastSessionRunning) return;
+        // A review keeps processor and disk busy, and the live star checks give up after a fixed time.
+        if (runtime.IsSequenceRunning) {
+            pastSessionResult = new SessionReviewResult { Problem = "A sequence is running. Review a past night when no sequence is capturing, so the frames being taken now are checked at full speed." };
+            PastSessionChanges.Clear();
+            RaisePastSession();
+            return;
+        }
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Folder with the LIGHT frames of a past night", Multiselect = false };
+        if (dialog.ShowDialog() != true) return;
+        string folder = dialog.FolderName;
+
+        pastSessionCancel = new CancellationTokenSource();
+        pastSessionResult = null;
+        PastSessionChanges.Clear();
+        PastSessionProgress = 0;
+        PastSessionProgressText = "Reading the frames in that folder…";
+        PastSessionRunning = true;
+        try {
+            // Created here, on the panel's thread, so progress arrives on it.
+            var progress = new Progress<ReviewProgress>(p => {
+                PastSessionProgress = p.Total > 0 ? 100.0 * p.Done / p.Total : 0;
+                PastSessionProgressText = p.Done >= p.Total ? "Writing the report…" : $"Frame {p.Done + 1} of {p.Total}: {p.File}";
+            });
+            var source = new NinaReviewPixelSource(imageDataFactory, profileService);
+            pastSessionResult = await Task.Run(() => new SessionReviewer().RunAsync(folder, source, Settings, progress, pastSessionCancel.Token));
+            foreach (var change in pastSessionResult.Changes) PastSessionChanges.Add(change);
+        } catch (Exception ex) {
+            pastSessionResult = new SessionReviewResult { Problem = "The review could not be completed: " + ex.Message };
+            NINA.Core.Utility.Logger.Error(ex);
+        } finally {
+            pastSessionCancel.Dispose();
+            pastSessionCancel = null;
+            PastSessionRunning = false;
+        }
+    }
+
+    private void CancelPastSession() => pastSessionCancel?.Cancel();
+
+    private void OpenPastSessionReport() {
+        string folder = pastSessionResult?.ReportFolder;
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        string report = Path.Combine(folder, "report.html");
+        if (File.Exists(report)) Process.Start(new ProcessStartInfo { FileName = report, UseShellExecute = true });
+    }
+
+    private void OpenPastSessionFolder() {
+        string folder = pastSessionResult?.ReportFolder;
+        if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder)) Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+    }
+
+    public ICommand ReviewPastSessionCommand { get; }
+    public ICommand CancelPastSessionCommand { get; }
+    public ICommand OpenPastSessionReportCommand { get; }
+    public ICommand OpenPastSessionFolderCommand { get; }
 
     public ICommand ResetSessionCommand { get; }
     public ICommand OpenSessionFolderCommand { get; }
@@ -181,6 +283,10 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
         OpenSelectedRejectedCommand = new AsyncRelayCommand(OpenSelectedRejectedAsync);
         RestoreSelectedRejectedCommand = new AsyncRelayCommand(RestoreSelectedRejectedAsync);
         ApplyCalibrationCommand = new RelayCommand(runtime.ApplyCurrentCalibrationSuggestion);
+        ReviewPastSessionCommand = new AsyncRelayCommand(ReviewPastSessionAsync);
+        CancelPastSessionCommand = new RelayCommand(CancelPastSession);
+        OpenPastSessionReportCommand = new RelayCommand(OpenPastSessionReport);
+        OpenPastSessionFolderCommand = new RelayCommand(OpenPastSessionFolder);
         IgnoreCalibrationCommand = new RelayCommand(runtime.IgnoreCurrentCalibrationSuggestion);
 #if QSM_DEVELOPMENT
         RunSyntheticSessionCommand = new AsyncRelayCommand(RunSyntheticSessionAsync);

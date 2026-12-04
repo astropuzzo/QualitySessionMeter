@@ -16,6 +16,7 @@ public sealed class FrameQualityInput {
     public int CameraOffset { get; init; } = -1;
     public int ReadoutModeIndex { get; init; } = -1;
     public string PierSide { get; init; } = "";
+    public double AltitudeDegrees { get; init; } = double.NaN;
     public int ImageWidth { get; init; }
     public int ImageHeight { get; init; }
     public int StarCount { get; init; } = -1;
@@ -27,7 +28,7 @@ public sealed class FrameQualityInput {
     public FrameQualityInput WithBaseline(BaselineSnapshot baseline, ImageEvidence evidence = null) => new() {
         FrameIndex = FrameIndex, TimestampUtc = TimestampUtc, OriginalPath = OriginalPath, Target = Target, Filter = Filter,
         ExposureSeconds = ExposureSeconds, Gain = Gain, BinX = BinX, BinY = BinY, Camera = Camera, StarCount = StarCount,
-        CameraOffset = CameraOffset, ReadoutModeIndex = ReadoutModeIndex, PierSide = PierSide,
+        CameraOffset = CameraOffset, ReadoutModeIndex = ReadoutModeIndex, PierSide = PierSide, AltitudeDegrees = AltitudeDegrees,
         ImageWidth = ImageWidth, ImageHeight = ImageHeight,
         BackgroundMedian = BackgroundMedian, Baseline = baseline, Guide = Guide, ImageEvidence = evidence ?? ImageEvidence
     };

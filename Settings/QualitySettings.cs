@@ -77,7 +77,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     }
 
     public int SessionStorageModeIndex {
-        get => Clamp(accessor.GetValueInt32(nameof(SessionStorageModeIndex), 0), 0, 2);
+        get => Clamp(accessor.GetValueInt32(nameof(SessionStorageModeIndex), 2), 0, 2);
         set { accessor.SetValueInt32(nameof(SessionStorageModeIndex), Clamp(value, 0, 2)); Raise(); }
     }
     public string SessionOutputDirectory {
@@ -154,13 +154,42 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         get => SafeShapeValue(nameof(MaxCloudSignalLossPercent),35,10,50);
         set { accessor.SetValueDouble(nameof(MaxCloudSignalLossPercent),double.IsFinite(value)?Clamp(value,10,50):35);Raise(); }
     }
+    public bool RejectWideStars {
+        get => accessor.GetValueBoolean(nameof(RejectWideStars), true);
+        set { accessor.SetValueBoolean(nameof(RejectWideStars), value); Raise(); Raise(nameof(StarSizeExample)); }
+    }
+    /// <summary>The two limits turned into pixels for a 3.0 px star, as shown under the fields.</summary>
+    public string StarSizeExample {
+        get {
+            const double sharpest = 3.0;
+            string review = $"Example with your values: if the sharpest stars of the night are {sharpest:0.0} px wide, a frame is marked for review from {sharpest * StarSizeReviewRatio:0.0} px";
+            return RejectWideStars && MaxStarSizeRatio > StarSizeReviewRatio
+                ? $"{review} and rejected from {sharpest * MaxStarSizeRatio:0.0} px."
+                : RejectWideStars ? $"Example with your values: if the sharpest stars of the night are {sharpest:0.0} px wide, a frame is rejected from {sharpest * MaxStarSizeRatio:0.0} px."
+                : $"{review}. No frame is rejected for star width.";
+        }
+    }
+    public double MaxStarSizeRatio {
+        get => SafeShapeValue(nameof(MaxStarSizeRatio),1.8,1.2,4);
+        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):1.8);Raise();Raise(nameof(StarSizeReviewRatio));Raise(nameof(StarSizeExample)); }
+    }
+    // Review can never start above the rejection limit.
+    public double StarSizeReviewRatio {
+        get => Math.Min(SafeShapeValue(nameof(StarSizeReviewRatio),1.5,1.1,4), MaxStarSizeRatio);
+        set { accessor.SetValueDouble(nameof(StarSizeReviewRatio),double.IsFinite(value)?Clamp(value,1.1,4):1.5);Raise();Raise(nameof(StarSizeExample)); }
+    }
     public bool RejectStellarHalo {
         get => accessor.GetValueBoolean(nameof(RejectStellarHalo), true);
         set { accessor.SetValueBoolean(nameof(RejectStellarHalo), value); Raise(); }
     }
     public double MaxHaloRatio {
         get => SafeShapeValue(nameof(MaxHaloRatio),4,2,20);
-        set { accessor.SetValueDouble(nameof(MaxHaloRatio),double.IsFinite(value)?Clamp(value,2,20):4);Raise(); }
+        set { accessor.SetValueDouble(nameof(MaxHaloRatio),double.IsFinite(value)?Clamp(value,2,20):4);Raise();Raise(nameof(HaloReviewRatio)); }
+    }
+    // Review can never start above the rejection limit.
+    public double HaloReviewRatio {
+        get => Math.Min(SafeShapeValue(nameof(HaloReviewRatio),2,1.5,20), MaxHaloRatio);
+        set { accessor.SetValueDouble(nameof(HaloReviewRatio),double.IsFinite(value)?Clamp(value,1.5,20):2);Raise(); }
     }
     public double MinimumSessionSignalPercent {
         get => SafeShapeValue(nameof(MinimumSessionSignalPercent),35,5,80);
@@ -351,6 +380,9 @@ public sealed class QualitySettings : INotifyPropertyChanged {
 
     public void NotifyProfileChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     public event PropertyChangedEventHandler PropertyChanged;
+    /// <summary>The current limits for a session review: same values, no file action, and nothing written back.</summary>
+    public QualitySettings CreateReviewCopy() => new(new OverlayOptionsAccessor(accessor)) { Enabled = true, MonitorOnly = true };
+
     private void Raise([CallerMemberName] string name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
     private static double Clamp(double value, double min, double max) => value < min ? min : value > max ? max : value;

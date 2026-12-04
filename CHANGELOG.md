@@ -2,6 +2,21 @@
 
 All notable QualitySessionMeter changes are summarized here. Detailed pre-store development history is also available from the repository's GitHub Releases and merged pull requests.
 
+## [1.4.4.1] - 2026-12-04
+
+- Compare star width with the sharpest frames of the same session. The rolling references follow slow change, so stars that widened all night as the target sank stayed accepted. A frame is marked for review from 1.5× and rejected from 1.8× by default. Both limits and a rejection switch are in Plugin Options, with an example in pixels that follows the values entered.
+- State the altitude of the target in the verdict of a wide-star frame when the mount supplies it, and export it with the star-size ratio in `frames.csv`, `session.json` and the mobile bridge.
+- Review a past night from the dock panel. Choose the folder with the LIGHT frames and QSM checks every FITS or XISF frame against the limits in use now, with a progress bar and a Stop button. When a report from that night exists, star count, sky background and guiding are taken from it and the panel lists every frame whose verdict changed. Without one, the night gets a first assessment. Guiding is judged only when the earlier report covers every frame, because guide data is not stored in image files. The result is saved in `QualitySessionMeter/Reviews/<date and time>` beside the earlier reports, with a `comparison.csv`. No image is renamed or moved and no setting is changed.
+- Rebuild the dock panel. The last frame and its verdict come first, then what was measured in it, including star width and halo, the session counts, the timeline and the tables. Status lines are sentences, and an empty cell stays empty instead of showing a dash.
+- Bring the Web Dashboard and the HTML session report in line with the panel. Both show the same counts (accepted, to review, rejected, frames kept, mean quality), add star width and halo for the last frame and for every frame in the tables, and use the names from Plugin Options for the guiding limits. Labels are sentence case, the decorative glow and gradients are gone, and a missing value reads `N/A`.
+- Fix the timeline of the HTML session report on systems that write decimals with a comma. The plotted points were split in two and the chart came out as crossing lines.
+- Rewrite Plugin Options. Each check is a block with a heading, one sentence on what it does and rows named after the action, with units and allowed ranges in words. Rejected-file handling moves to General. The settings and their stored values are unchanged; the old and new names are listed in `docs/SETTINGS.md`.
+- Reject a frame for wide stars or for a halo only once seven earlier frames of the session have been measured. With four to six, the comparison level is a single frame, so the frame is marked for review instead.
+- Refuse a review of a past night while a sequence is running, so the frames being taken keep the processor and the disk.
+- Make the halo review limit a setting.
+- Keep the halo clean level for the whole session. It used to forget frames older than six hours, so a halo that built up over a long night could raise its own reference.
+- Save session reports beside the images by default, in `QualitySessionMeter/<session date and time>` next to the LIGHT folder. The subfolder was named `QSM`, and the default was the local N.I.N.A. data folder; a location already chosen in Plugin Options is kept.
+
 ## [1.4.4.0] - 2026-12-04
 
 - Detect halos around bright stars. QSM measures the glow around the brightest saturated star of each frame and compares it with the clean level of the same star earlier in the session. Thin cloud, fog and dew raise this glow before the matched field stars lose measurable signal.

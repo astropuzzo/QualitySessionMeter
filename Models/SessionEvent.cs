@@ -34,8 +34,8 @@ public sealed class SessionEvent {
 
     public string Id => $"E{EventIndex:000}";
     public string TimeRangeText => StartUtc == default
-        ? "—"
-        : $"{StartUtc.ToLocalTime():HH:mm}–{EndUtc.ToLocalTime():HH:mm}";
+        ? ""
+        : $"{StartUtc.ToLocalTime():HH:mm} to {EndUtc.ToLocalTime():HH:mm}";
     // Enum names are kept for CSV compatibility; the text names the measured channel only.
     public string TypeText => Type switch {
         SessionEventType.CloudTransparency => "Transparency loss",

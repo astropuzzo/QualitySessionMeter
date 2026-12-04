@@ -51,6 +51,26 @@ public sealed class SessionStore {
         eventGrouping.Reset();
     }
 
+    /// <summary>Writes a finished set of results in one pass. A review knows all its frames before it saves any.</summary>
+    public async Task ImportAsync(IReadOnlyList<FrameQualityResult> frames) {
+        if (frames == null || frames.Count == 0) return;
+        lock (sync) { results.Clear(); results.AddRange(frames); }
+        eventGrouping.Reset();
+        foreach (var frame in frames) eventGrouping.Add(frame);
+
+        await ioLock.WaitAsync();
+        try {
+            EnsureSession(frames[0]);
+            await RewriteCsvAsync(frames);
+            await WriteSummaryAsync();
+            await WriteEventsCsvAsync();
+            await WriteSvgAsync();
+            await WriteHtmlReportAsync();
+        } finally {
+            ioLock.Release();
+        }
+    }
+
     public async Task AppendAsync(FrameQualityResult result) {
         lock (sync) results.Add(result);
         eventGrouping.Add(result);
@@ -148,7 +168,7 @@ public sealed class SessionStore {
                 "PredictiveWarning,PredictiveConfidence,PredictiveChannel,PredictiveMessage,PredictiveFramesToThreshold," +
                 "EnvironmentAvailable,CloudCover,Humidity,WindSpeed,WindGust,SkyQuality,AmbientTemperature,DewPoint,EnvironmentalHint," +
                 "Status,RejectReasons,ProbableCause,ErrorMessage,MonitorOnly,AssessmentVersion,ReviewReasons,DecisionSummary,ImageEvidenceAvailable,ImageStars,StarAxisRatio,StarTailStrength,ThresholdsUsed,GuideFalsePositive,StarEccentricity,StarDoublePeak,StarMedianFlux,ShapeAnalysisMs,StarCountFalsePositive,ExtendedAvailable,VerifiedRegions,RemotePeakStrength,RemotePeakSupport,SearchRadiusArcsec,RelativeStellarFlux,MatchedStars,StellarReferenceFrames,StarFwhmPixels,StarFwhmRatio,StellarReferenceAgeMinutes,SessionRelativeStellarFlux,StellarSignalTrendUsed,StellarSignalTrendPercentPerHour,MinimumSessionSignalPercent," +
-                "CameraOffset,ReadoutModeIndex,PierSide,ImageWidth,ImageHeight,PhotometryState,ExpectedReferenceStars,MissingReferenceStars,AffectedStarFraction,LowerQuartileRelativeFlux,PhotometryRegionsMeasured,PhotometryRegionsExpected,PhotometryCoverageReliable,SpatialSignalInconsistent,RegionalSignalMinimum,RelativeFluxUpperBound,SessionFluxUpperBound,RegionalSignalUpperMinimum,HaloIndex,HaloReferenceIndex,HaloRatio,HaloReferenceFrames";
+                "CameraOffset,ReadoutModeIndex,PierSide,ImageWidth,ImageHeight,PhotometryState,ExpectedReferenceStars,MissingReferenceStars,AffectedStarFraction,LowerQuartileRelativeFlux,PhotometryRegionsMeasured,PhotometryRegionsExpected,PhotometryCoverageReliable,SpatialSignalInconsistent,RegionalSignalMinimum,RelativeFluxUpperBound,SessionFluxUpperBound,RegionalSignalUpperMinimum,HaloIndex,HaloReferenceIndex,HaloRatio,HaloReferenceFrames,StarSizeReference,StarSizeRatio,AltitudeDegrees";
 
     private async Task AppendCsvAsync(FrameQualityResult r) {
         var path = Path.Combine(SessionFolder, "frames.csv");
@@ -200,7 +220,8 @@ public sealed class SessionStore {
             Num(r.ImageEvidence.ExpectedReferenceStars),Num(r.ImageEvidence.MissingReferenceStars),Num(r.ImageEvidence.AffectedStarFraction),Num(r.ImageEvidence.LowerQuartileRelativeFlux),
             Num(r.ImageEvidence.PhotometryRegionsMeasured),Num(r.ImageEvidence.PhotometryRegionsExpected),Bool(r.ImageEvidence.PhotometryCoverageReliable),Bool(r.ImageEvidence.SpatialSignalInconsistent),
             Num(r.ImageEvidence.RegionalSignalMinimum),Num(r.ImageEvidence.RelativeFluxUpperBound),Num(r.ImageEvidence.SessionFluxUpperBound),Num(r.ImageEvidence.RegionalSignalUpperMinimum),
-            Num(r.ImageEvidence.HaloIndex),Num(r.ImageEvidence.HaloReferenceIndex),Num(r.ImageEvidence.HaloRatio),Num(r.ImageEvidence.HaloReferenceFrames)
+            Num(r.ImageEvidence.HaloIndex),Num(r.ImageEvidence.HaloReferenceIndex),Num(r.ImageEvidence.HaloRatio),Num(r.ImageEvidence.HaloReferenceFrames),
+            Num(r.ImageEvidence.StarSizeReference),Num(r.ImageEvidence.StarSizeRatio),Num(r.AltitudeDegrees)
         };
         return string.Join(",", fields);
     }

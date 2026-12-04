@@ -31,6 +31,7 @@ public sealed class FrameQualityResult {
     public int CameraOffset { get; set; } = -1;
     public int ReadoutModeIndex { get; set; } = -1;
     public string PierSide { get; set; } = "";
+    public double AltitudeDegrees { get; set; } = double.NaN;
     public int ImageWidth { get; set; }
     public int ImageHeight { get; set; }
 
@@ -174,20 +175,20 @@ public sealed class FrameQualityResult {
 
     public string PredictionText => PredictiveWarning
         ? $"{PredictiveChannel}: {PredictiveMessage} ({PredictiveConfidence:0}% conf.)"
-        : "—";
+        : "";
 
-    /// <summary>Failed rules (REJECTED) or review findings (ACCEPTED (REVIEW)) in words; "—" when none.</summary>
+    /// <summary>Failed rules (REJECTED) or review findings (ACCEPTED (REVIEW)) in words; empty when none.</summary>
     public string ReasonText {
         get {
             var parts = new List<string>();
             var codes = Status == FrameStatus.Rejected ? RejectReasons : Status == FrameStatus.Warning ? ReviewReasons : new List<string>();
             if (codes.Count > 0) parts.Add(QualityVocabulary.Labels(codes));
             if (!string.IsNullOrWhiteSpace(ErrorMessage)) parts.Add(ErrorMessage);
-            return parts.Count == 0 ? "—" : string.Join(" · ", parts);
+            return string.Join(", ", parts);
         }
     }
 
-    public string DiagnosisText => string.IsNullOrWhiteSpace(ProbableCause) ? "—" : ProbableCause;
+    public string DiagnosisText => ProbableCause ?? "";
 
     public string FileName => string.IsNullOrWhiteSpace(FinalPath ?? OriginalPath)
         ? "(unknown)"
@@ -218,7 +219,7 @@ public sealed class FrameQualityResult {
     public string FileDispositionText {
         get {
             if (IsSyntheticFile) return "Synthetic";
-            if (Status != FrameStatus.Rejected) return "—";
+            if (Status != FrameStatus.Rejected) return "";
             var path = FinalPath ?? OriginalPath ?? "";
             if (System.IO.Path.GetFileName(path).StartsWith("BAD_", StringComparison.OrdinalIgnoreCase)) return "Renamed BAD_";
             if (string.Equals(System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path) ?? ""), "Rejected", StringComparison.OrdinalIgnoreCase)) return "Moved to Rejected";
@@ -227,8 +228,15 @@ public sealed class FrameQualityResult {
     }
 
     public string QualityText => Status is FrameStatus.Learning or FrameStatus.Error
-        ? "—"
+        ? ""
         : OverallQuality.ToString("0", CultureInfo.InvariantCulture);
+
+    public string QualityHeadlineText => QualityText.Length > 0 ? QualityText : "N/A";
+    public string QualityNoteText => Status switch {
+        FrameStatus.Learning => "not scored while provisional",
+        FrameStatus.Error => "frame not assessed",
+        _ => "out of 100"
+    };
 
     public string ConfidenceText => double.IsNaN(ConfidenceScore)
         ? "N/A"
@@ -269,6 +277,18 @@ public sealed class FrameQualityResult {
     public string BackgroundTrendResidualText => double.IsNaN(BackgroundTrendResidualPercent)
         ? ""
         : FormatPercent(BackgroundTrendResidualPercent) + " vs trend";
+
+    public string StarWidthText => ImageEvidence.FwhmPixels > 0 && double.IsFinite(ImageEvidence.FwhmPixels)
+        ? ImageEvidence.FwhmPixels.ToString("0.0", CultureInfo.InvariantCulture) + " px" : "N/A";
+    public string StarWidthRatioText => ImageEvidence.StarSizeComparable
+        ? ImageEvidence.StarSizeRatio.ToString("0.00", CultureInfo.InvariantCulture) + " × sharpest" : "";
+    public string HaloText => ImageEvidence.HaloComparable
+        ? ImageEvidence.HaloRatio.ToString("0.0", CultureInfo.InvariantCulture) + " × normal" : "N/A";
+    public string HaloNoteText => ImageEvidence.HaloComparable ? "" : ImageEvidence.HaloMeasured ? "learning the normal glow" : "no bright star in frame";
+    public string SignalText => ImageEvidence.PhotometryAvailable
+        ? (ImageEvidence.RelativeFlux * 100).ToString("0", CultureInfo.InvariantCulture) + "%" : "N/A";
+    public string SignalNoteText => ImageEvidence.PhotometryAvailable ? "of the expected star brightness" : "";
+    public string AltitudeText => double.IsFinite(AltitudeDegrees) ? AltitudeDegrees.ToString("0", CultureInfo.InvariantCulture) + "°" : "";
 
     private static string FormatArcsec(double value) => double.IsNaN(value) ? "N/A" : value.ToString("0.00", CultureInfo.InvariantCulture) + "\"";
     private static string FormatPercent(double value) => double.IsNaN(value) ? "N/A" : value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%";

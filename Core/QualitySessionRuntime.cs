@@ -186,6 +186,8 @@ public sealed class QualitySessionRuntime : IDisposable {
         }
     }
 
+    public bool IsSequenceRunning => HasAdvancedSequenceEvidence();
+
     private bool HasAdvancedSequenceEvidence() {
         try {
             if (!sequenceMediator.IsAdvancedSequenceRunning()) return false;
@@ -369,6 +371,7 @@ public sealed class QualitySessionRuntime : IDisposable {
                 CameraOffset = key.CameraOffset,
                 ReadoutModeIndex = key.ReadoutModeIndex,
                 PierSide = pierSide,
+                AltitudeDegrees = meta.Telescope?.Altitude ?? double.NaN,
                 ImageWidth = key.ImageWidth,
                 ImageHeight = key.ImageHeight,
                 StarCount = e.StarDetectionAnalysis?.DetectedStars ?? -1,

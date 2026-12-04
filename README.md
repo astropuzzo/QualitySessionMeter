@@ -8,7 +8,7 @@ QualitySessionMeter (QSM) evaluates LIGHT frames as they are acquired. It combin
 
 ## Release status
 
-**1.4.4.0** — [Download and changelog](https://github.com/astropuzzo/QualitySessionMeter/releases/tag/1.4.4.0).
+**1.4.4.1** — [Download and changelog](https://github.com/astropuzzo/QualitySessionMeter/releases/tag/1.4.4.1).
 
 QSM is listed in the N.I.N.A. plugin catalog; its first entry, 1.4.0.2, was accepted on September 16, 2026. New versions appear in the Plugin Manager after the corresponding catalog update is accepted and published.
 
@@ -44,9 +44,10 @@ The current hard-rule channels are:
 - relative star-count loss versus the mature same-context clean baseline;
 - measured stellar signal loss against matched prior clean frames;
 - combined sudden signal loss and fewer stars;
-- a halo around the brightest saturated star, compared with its clean level in the same session.
+- a halo around the brightest saturated star, compared with its clean level in the same session;
+- star width compared with the sharpest frames of the same session.
 
-Stellar analysis measures eccentricity, asymmetric tails and repeated secondary images. Stellar damage can reject a frame without a guiding alarm. Guide and star-count flags require sufficient measured evidence to be cleared. Background changes require review and cannot reject a frame alone. Signal comparison samples the center and four outer regions; its coverage is shown separately from shape coverage. Exact bounds are listed in [SETTINGS.md](docs/SETTINGS.md#stellar-second-pass).
+Stellar analysis measures eccentricity, asymmetric tails and repeated secondary images. Stellar damage can reject a frame without a guiding alarm. Guide and star-count flags require sufficient measured evidence to be cleared. Background changes require review and cannot reject a frame alone. Signal comparison samples the center and four outer regions; its coverage is shown separately from shape coverage. Exact bounds are listed in [SETTINGS.md](docs/SETTINGS.md#star-analysis).
 
 Baselines are isolated by:
 
@@ -60,22 +61,32 @@ Reference eligibility is checked independently for count, background and stellar
 
 QSM has one configuration surface: **Plugin Options**. The duplicate development-era Control Center was removed before the first catalog release.
 
-The normal Imaging dock is operational/observational and provides:
+The Imaging dock panel shows, from top to bottom:
 
-- last-frame Quality, Evidence strength and frame status;
-- explicit rejection reason and probable-cause diagnostics;
-- exposure Guide RMS and guide-pattern diagnostics;
-- Stars Δ and Background Δ versus rolling baselines;
-- captured / usable / rejected / acceptance summaries;
-- Usable frame quality and Mean evidence strength;
-- a three-band multichannel timeline with active limits, event markers and adaptive **Frame #** axis;
-- session events, frame history and stellar-proof hover/expand views;
-- rejected-frame review in N.I.N.A. Image, with color display when the file contains a supported Bayer pattern;
-- reversible QSM-applied `BAD_` / `Rejected` file actions;
-- session report/folder controls;
-- an Apply/Ignore action only when **Adaptive Calibration → Suggest Only** has a real proposal ready.
+- the last frame: its verdict in a sentence, Quality, Evidence strength and the measured star profile;
+- what was measured in that frame: Guide RMS, star count, sky background, star width, star brightness and halo;
+- the session counts: captured, accepted, to review, rejected, provisional, share of frames kept and their mean quality;
+- suggested limits with **Apply these limits** and **Ignore**, only while a suggestion is ready or in use;
+- a three-band timeline with the limits in use, event markers and an adaptive **Frame #** axis;
+- the rejected frames, with review in N.I.N.A.'s Image tab (in color when the file has a supported Bayer pattern) and an undo for a `BAD_` rename or a move to `Rejected`;
+- every frame of the session, the grouped events, and the best and weakest frames kept;
+- **Review a past night**, described below;
+- the session report and its folder.
 
-### Frames to Monitor
+### Review a past night
+
+**Choose the folder with the LIGHT frames…** checks a night that is already on disk against the limits in use now. It is meant for a night taken without QSM, or with an older version. QSM reads every FITS and XISF LIGHT frame in the folder and its subfolders, oldest first, and shows the progress frame by frame.
+
+- If QSM wrote a report that night, in a `QualitySessionMeter` or `QSM` folder beside the images or up to three folders above, star count, sky background and guiding come from it. The panel then lists each frame whose verdict changed, with the verdict before and now.
+- Without a report, stars and sky are measured again through N.I.N.A. and the night gets a first assessment.
+- Guiding is judged only when an earlier report holds guide data for every frame, because guide data is not stored in image files. Otherwise the guiding checks are left out for the whole night and the summary says so.
+- The result goes to `QualitySessionMeter/Reviews/<date and time>` beside the images: the usual report files plus `comparison.csv`. If the image folder cannot be written to, the report goes to the plugin's local data folder and the summary gives the path.
+- A review does not start while a sequence is running. It keeps the processor and the disk busy, and the checks on the frames being taken have a fixed time to finish.
+- Choose the folder that holds the frames as the camera saved them. Calibrated or registered copies in a subfolder would be read as more frames of the same night.
+
+A review never renames or moves an image, and it does not change Plugin Options or the live session.
+
+### Frames to check
 
 The public setting intentionally has only two scopes:
 
@@ -121,7 +132,7 @@ The dashboard includes:
 - current-frame diagnostics;
 - latest real saved LIGHT preview;
 - session summaries;
-- the multichannel timeline with Frame # references;
+- the timeline with Frame # references;
 - live guiding with signed RA/DEC error plus separate total error magnitude;
 - rolling RA/DEC/Total RMS and maximum excursion;
 - metric definitions and recent frame data.

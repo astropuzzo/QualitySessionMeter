@@ -128,7 +128,11 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
                 ["minimumSessionSignalPercent"] = settings.MinimumSessionSignalPercent,
                 ["maxMeasuredFluxLossPercent"] = settings.MaxMeasuredFluxLossPercent,
                 ["rejectStellarHalo"] = settings.RejectStellarHalo,
-                ["maxHaloRatio"] = settings.MaxHaloRatio
+                ["maxHaloRatio"] = settings.MaxHaloRatio,
+                ["haloReviewRatio"] = settings.HaloReviewRatio,
+                ["rejectWideStars"] = settings.RejectWideStars,
+                ["maxStarSizeRatio"] = settings.MaxStarSizeRatio,
+                ["starSizeReviewRatio"] = settings.StarSizeReviewRatio
             },
             ["series"] = new Dictionary<string, object> {
                 ["quality"] = Series("Quality", "#8AB4F8", "score", "0–100; higher is better"),
@@ -208,6 +212,9 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         ["haloRatio"] = JsonNumber(frame.ImageEvidence.HaloRatio),
         ["haloIndex"] = JsonNumber(frame.ImageEvidence.HaloIndex),
         ["haloReferenceFrames"] = frame.ImageEvidence.HaloReferenceFrames,
+        ["starSizeRatio"] = JsonNumber(frame.ImageEvidence.StarSizeRatio),
+        ["starSizeReference"] = JsonNumber(frame.ImageEvidence.StarSizeReference),
+        ["altitudeDegrees"] = JsonNumber(frame.AltitudeDegrees),
         ["stellarRegions"] = frame.ImageEvidence.Regions.Select(r => new Dictionary<string, object> {
             ["regionId"] = r.RegionId, ["background"] = JsonNumber(r.Background), ["noise"] = JsonNumber(r.Noise),
             ["photometryState"] = r.PhotometryState.ToString(), ["relativeFlux"] = JsonNumber(r.RelativeFlux),
@@ -289,7 +296,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         ["probableCause"] = frame.ProbableCause ?? "",
         // "reason" keeps the machine rule codes for API consumers; people read reasonText and statusLabel.
         ["reason"] = string.Join(" · ", new[] { string.Join(", ", frame.RejectReasons), frame.ErrorMessage ?? "" }.Where(x => !string.IsNullOrWhiteSpace(x))),
-        ["reasonText"] = frame.ReasonText == "—" ? "" : frame.ReasonText,
+        ["reasonText"] = frame.ReasonText,
         ["statusLabel"] = frame.StatusLabel,
         ["markerCodes"] = RejectionVisual.GetIcons(frame),
         ["referenceRevised"] = frame.ReferenceRevised,

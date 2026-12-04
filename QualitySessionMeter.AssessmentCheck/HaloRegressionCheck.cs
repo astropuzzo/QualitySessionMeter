@@ -76,7 +76,7 @@ internal static class HaloRegressionCheck {
         for (int i = 0; i < night.Length; i++) {
             bool flipped = i >= 7;
             var e = Compare(field, flipped ? east : west, i * 10, flipped ? Sample(night[i]) : Sample(night[i], x: 6248 - 1750, y: 4176 - 1600));
-            if (e.HaloComparable && e.HaloSignificant && e.HaloRatio >= ExposureAssessment.HaloReviewRatio) flagged.Add(63 + i);
+            if (e.HaloComparable && e.HaloSignificant && e.HaloRatio >= 2) flagged.Add(63 + i);
             if (e.HaloComparable && e.HaloSignificant && e.HaloRatio >= 4) severe.Add(63 + i);
         }
         check(flagged.SequenceEqual(new[] { 70, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84 }), "the recorded night flags exactly its eleven halo frames: " + string.Join(",", flagged));
@@ -99,6 +99,9 @@ internal static class HaloRegressionCheck {
             && review.OverallQuality < none.OverallQuality && review.ProbableCause == "Transparency",
             "a halo above twice the clean level is kept for review and lowers the quality score");
         check(!ExposureAssessment.CanTrainBaseline(review) && !ExposureAssessment.CanTrainPhotometry(review), "a halo frame never trains a reference");
+        var young = Assess(Evidence(6.5) with { HaloReferenceFrames = HaloReferenceEngine.MinimumRejectFrames - 1 });
+        check(young.Status == FrameStatus.Warning && young.ReviewReasons.Contains("STELLAR_HALO") && young.RejectReasons.Count == 0,
+            "a clean level of fewer than seven frames marks a halo for review and never rejects");
         var rejected = Assess(Evidence(6.5));
         check(rejected.Status == FrameStatus.Rejected && rejected.RejectReasons.SequenceEqual(new[] { "STELLAR_HALO" })
             && rejected.DecisionSummary == $"Rejected: halo around bright stars, {6.5:0.0}× the clean level (limit {4.0:0.0}×)." && rejected.ConfidenceAgreement == 75,
@@ -109,7 +112,13 @@ internal static class HaloRegressionCheck {
         check(Assess(Evidence(6.5)).Status == FrameStatus.Warning && settings.MaxHaloRatio == 8, "the halo rejection limit is configurable");
         settings.MaxHaloRatio = 1; settings.RejectStellarHalo = false;
         check(settings.MaxHaloRatio == 2 && Assess(Evidence(9)).Status == FrameStatus.Warning, "with halo rejection off a strong halo is still reported for review");
-        settings.RejectStellarHalo = true; settings.MaxHaloRatio = 4; settings.ImageEvidenceEnabled = false;
+        settings.RejectStellarHalo = true; settings.MaxHaloRatio = 4;
+        check(settings.HaloReviewRatio == 2, "by default a halo is reviewed from 2 times and rejected from 4 times the normal glow");
+        settings.HaloReviewRatio = 3.5;
+        check(Assess(Evidence(3.2)).Status == FrameStatus.Accepted && Assess(Evidence(3.7)).ReviewReasons.Contains("STELLAR_HALO"), "the halo review limit is configurable");
+        settings.HaloReviewRatio = 9;
+        check(settings.HaloReviewRatio == 4, "halo review can never start above the rejection limit");
+        settings.HaloReviewRatio = 2; settings.ImageEvidenceEnabled = false;
         check(Assess(Evidence(9)).Status == FrameStatus.Accepted, "disabled stellar analysis reports no halo");
         settings.ImageEvidenceEnabled = true;
         check(QualityVocabulary.ReasonLabel("STELLAR_HALO") == "Halo around bright stars" && QualityVocabulary.ChannelOf("STELLAR_HALO") == QualityChannel.Transparency,

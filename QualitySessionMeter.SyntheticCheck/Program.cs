@@ -201,7 +201,7 @@ static void ValidateArtifacts(SyntheticSessionDefinition scenario, SessionStore 
 
     if (File.Exists(html)) {
         var body = File.ReadAllText(html);
-        foreach (var marker in new[] { "Session events", "Highest-quality accepted frames", "Lowest-quality accepted frames", "Evidence", "Guide pattern", "Failed rules and review findings" }) {
+        foreach (var marker in new[] { "<h2>Events</h2>", "Best frames", "Weakest accepted frames", "Evidence", "Guide pattern", "Why frames were rejected or marked for review" }) {
             if (!body.Contains(marker, StringComparison.OrdinalIgnoreCase)) failures.Add($"{scenario.DisplayName}: report.html missing section/marker '{marker}'");
         }
     }

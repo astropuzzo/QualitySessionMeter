@@ -28,6 +28,7 @@ public sealed class QualityEngine {
             CameraOffset = input.CameraOffset,
             ReadoutModeIndex = input.ReadoutModeIndex,
             PierSide = input.PierSide,
+            AltitudeDegrees = input.AltitudeDegrees,
             ImageWidth = input.ImageWidth,
             ImageHeight = input.ImageHeight,
             StarCount = input.StarCount,

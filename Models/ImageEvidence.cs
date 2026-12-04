@@ -74,6 +74,11 @@ public sealed record ImageEvidence {
     public int HaloReferenceFrames { get; init; }
     public bool HaloSignificant { get; init; }
     public bool HaloComparable => HaloMeasured && double.IsFinite(HaloRatio);
+    // Star width against the sharpest frames of the same session.
+    public double StarSizeReference { get; init; } = double.NaN;
+    public double StarSizeRatio { get; init; } = double.NaN;
+    public int StarSizeReferenceFrames { get; init; }
+    public bool StarSizeComparable => double.IsFinite(StarSizeRatio) && StarSizeRatio > 0;
     public bool RemotePeakConfirmed => ExtendedAvailable && RemotePeakStrength >= Limits.MaxRemotePeakPercent / 100 && RemotePeakSupport >= Limits.DeformedFraction;
     public bool PhotometryAvailable => ReferenceFrames >= 2 && MatchedStars >= 20 && double.IsFinite(RelativeFlux) && RelativeFlux >= 0;
     public double Eccentricity => AxisRatio >= 1 ? Math.Sqrt(1 - 1 / (AxisRatio * AxisRatio)) : double.NaN;
@@ -121,6 +126,12 @@ public sealed record ImageEvidence {
         const string marker = " Bright-star glow ";
         if (!HaloComparable || Detail.Contains(marker, StringComparison.Ordinal)) return this;
         return this with { Detail = Detail + $"{marker}{HaloRatio:0.0}× clean level." };
+    }
+
+    public ImageEvidence WithStarSizeDetail() {
+        const string marker = " Star width ";
+        if (!StarSizeComparable || Detail.Contains(marker, StringComparison.Ordinal)) return this;
+        return this with { Detail = Detail + $"{marker}{StarSizeRatio:0.00} times the session's sharpest." };
     }
 
     public double Quality => !Available ? double.NaN : Math.Clamp(100 - Math.Max(
