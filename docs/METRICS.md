@@ -179,7 +179,7 @@ Thin cloud, fog and dew scatter starlight into a wide glow. Around a saturated s
 
 The **clean level** is the 15th percentile of the index of the same star in earlier frames of the same context, in the same session. At least four earlier frames are needed, and a pause of six hours starts a new session. A low quantile is used because a halo can only raise the index: frames with a halo do not move it, and a slow build-up is measured against the early clean frames. After a meridian flip the same star is found at its position turned by 180 degrees, so the clean level carries over.
 
-A frame is flagged when the ratio reaches 2× and the extra glow also exceeds the sky noise. It is rejected when the ratio reaches `Maximum Halo` (default 4×) and `Reject Bright-star Halo` is on. A flagged frame is not used as a reference for star count, background or signal. The check needs a saturated star whose inner ring stands clear of the sky; without one, no halo is reported and no other rule changes. QSM names the measurement and does not decide between cloud, fog and dew.
+A frame is marked for review when the ratio reaches 2× and the extra glow also exceeds the sky noise. It is rejected from 4×. Both limits and the rejection switch are in Plugin Options under Halo around bright stars. A flagged frame is not used as a reference for star count, background or signal. The check needs a saturated star whose inner ring stands clear of the sky; without one, no halo is reported and no other rule changes. QSM names the measurement and does not decide between cloud, fog and dew.
 
 ## Star size
 
@@ -188,7 +188,7 @@ A frame is flagged when the ratio reaches 2× and the extra glow also exceeds th
 
 The rolling references follow slow change, so a target that sinks all night never looks wider than the frames just before it. This check compares the median star width (FWHM) of a frame with the **sharpest frames of the same session**: the 15th percentile of the widths measured so far in the same context, on either side of the meridian. At least four earlier frames with a complete shape measurement are needed, and a pause of six hours starts a new session.
 
-A frame is marked for review from `Wide Stars: Review From` (default 1.5×) and rejected from `Wide Stars: Reject From` (default 1.8×) when `Reject Wide Stars` is on. With sharpest frames at 3.0 px that is 4.5 px and 5.4 px. A low target, worse seeing and focus drift all widen the stars; QSM reports the ratio and, when the mount supplies it, the altitude of the target, and does not choose between causes. Wide stars do not freeze the references: star count, background and signal keep following the session.
+A frame is marked for review from 1.5× and rejected from 1.8× by default. Both limits and the rejection switch are in Plugin Options under Wide stars. With sharpest frames at 3.0 px that is 4.5 px and 5.4 px. A low target, worse seeing and focus drift all widen the stars; QSM reports the ratio and, when the mount supplies it, the altitude of the target, and does not choose between causes. Wide stars do not freeze the references: star count, background and signal keep following the session.
 
 ## Stellar shape, tails and repeated peaks
 

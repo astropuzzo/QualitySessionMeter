@@ -441,6 +441,8 @@ internal sealed class PreviewSettings {
     public bool RejectWideStars { get; set; } = true;
     public double MaxStarSizeRatio { get; set; } = 1.8;
     public double StarSizeReviewRatio { get; set; } = 1.5;
+    public string StarSizeExample => "Example with your values: if the sharpest stars of the night are 3.0 px wide, a frame is marked for review from 4.5 px and rejected from 5.4 px.";
+    public double HaloReviewRatio { get; set; } = 2;
     public bool RejectStellarHalo { get; set; } = true;
     public double MaxHaloRatio { get; set; } = 4;
     public double MaxCloudSignalLossPercent { get; set; } = 35;

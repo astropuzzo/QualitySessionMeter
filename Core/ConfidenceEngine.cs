@@ -270,7 +270,7 @@ public sealed class ConfidenceEngine {
         if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.HaloComparable != true || !image.HaloSignificant) return;
 
         // Distance is taken on the excess over the clean level, which is where the limits apply.
-        double limit = settings.RejectStellarHalo ? settings.MaxHaloRatio : ExposureAssessment.HaloReviewRatio;
+        double limit = settings.RejectStellarHalo ? settings.MaxHaloRatio : settings.HaloReviewRatio;
         double strength = BoundarySeparation(image.HaloRatio - 1, limit - 1);
         all.Add(strength);
         if (result.RejectReasons.Contains("STELLAR_HALO", StringComparer.Ordinal)) failed.Add(strength);

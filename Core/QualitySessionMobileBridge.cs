@@ -129,6 +129,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
                 ["maxMeasuredFluxLossPercent"] = settings.MaxMeasuredFluxLossPercent,
                 ["rejectStellarHalo"] = settings.RejectStellarHalo,
                 ["maxHaloRatio"] = settings.MaxHaloRatio,
+                ["haloReviewRatio"] = settings.HaloReviewRatio,
                 ["rejectWideStars"] = settings.RejectWideStars,
                 ["maxStarSizeRatio"] = settings.MaxStarSizeRatio,
                 ["starSizeReviewRatio"] = settings.StarSizeReviewRatio

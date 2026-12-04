@@ -25,8 +25,6 @@ public static class ExposureAssessment {
         && result.ImageEvidence.HasRescueMargin && !result.ImageEvidence.SpatialSignalInconsistent
         && !result.RejectReasons.Any(r => r == "STAR_SHAPE_CONFIRMED" || r.Contains("GUIDE", StringComparison.Ordinal));
 
-    /// <summary>Glow this many times the clean level marks a frame for review; the rejection limit is a setting.</summary>
-    public const double HaloReviewRatio = 2.0;
 
     public static double StarSizeReviewRatio(QualitySettings settings) => settings.StarSizeReviewRatio;
 
@@ -130,7 +128,7 @@ public static class ExposureAssessment {
                 result.RejectReasons.Add("SKY_SIGNAL_LOSS");
         }
         // Scattered starlight shows thin cloud, fog or dew before matched field stars lose measurable signal.
-        bool halo = settings.ImageEvidenceEnabled && image.HaloComparable && image.HaloSignificant && image.HaloRatio >= HaloReviewRatio;
+        bool halo = settings.ImageEvidenceEnabled && image.HaloComparable && image.HaloSignificant && image.HaloRatio >= settings.HaloReviewRatio;
         if (halo) {
             if (settings.RejectStellarHalo && image.HaloRatio >= settings.MaxHaloRatio) result.RejectReasons.Add("STELLAR_HALO");
             else result.ReviewReasons.Add("STELLAR_HALO");
@@ -183,7 +181,7 @@ public static class ExposureAssessment {
         result.ThresholdsUsed += $"; secondPass={settings.ImageEvidenceEnabled}; eccentricity>={image.Limits.MaxEccentricity:R} in >={image.Limits.DeformedFraction:P0} stars; tail>={image.Limits.MaxTailPercent:R}%; doublePeak>={image.Limits.MaxDoublePeakPercent:R}%; minStars={image.Limits.MinimumStars}; targetStars={image.Limits.TargetStars}; rescue requires RMS<={settings.MaxGuideRms:R} when enabled, peak<{Math.Max(6, settings.HardExcursionThreshold*2):R} when enabled, sustained<{Math.Max(settings.ExcursionMinimumDuration,input.ExposureSeconds*.1):R}s when enabled";
         result.ThresholdsUsed += $"; rescueEccentricity<{image.Limits.RescueMaxEccentricity:R} (0.05 margin)";
         result.ThresholdsUsed += $"; signalReject={settings.RejectSignalDegradation}; unexpectedFluxLoss>{settings.MaxMeasuredFluxLossPercent:R}%; combinedUnexpectedLoss>={settings.MaxCloudSignalLossPercent:R}% with starLoss>={Math.Max(10,settings.MaxStarLossPercent/2):R}%; minimumSessionSignal={settings.MinimumSessionSignalPercent:R}%; unexpected loss >={Math.Min(10,settings.MaxCloudSignalLossPercent*.5):R}% with count loss>=10% or sky rise>=3% protects references; background changes alone never reject; confirmed count rescue requires reliable regional coverage; moderate measured signal with partial coverage retains a count-drop frame for review without training; referenceAge<=360min for loss; <=120min for confirmed count rescue";
-        result.ThresholdsUsed += $"; haloReview>={HaloReviewRatio:R}x clean level; haloReject={settings.RejectStellarHalo} at >={settings.MaxHaloRatio:R}x";
+        result.ThresholdsUsed += $"; haloReview>={settings.HaloReviewRatio:R}x clean level; haloReject={settings.RejectStellarHalo} at >={settings.MaxHaloRatio:R}x";
         result.ThresholdsUsed += $"; extendedRecovery requires >=4/5 regions, covered guide peak, RMS<=3x limit, sustained<25% exposure, tail<half limit; remotePeak>={image.Limits.MaxRemotePeakPercent:R}% in >=60% stars; measuredFluxEnabled={settings.VerifyStarCountWithFlux}; measuredFluxLoss>{settings.MaxMeasuredFluxLossPercent:R}%; countRescueFluxLoss<={Math.Min(20,settings.MaxMeasuredFluxLossPercent-5):R}%";
     }
 

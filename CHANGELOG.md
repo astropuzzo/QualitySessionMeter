@@ -4,8 +4,9 @@ All notable QualitySessionMeter changes are summarized here. Detailed pre-store 
 
 ## [1.4.4.1] - 2026-12-04
 
-- Compare star width with the sharpest frames of the same session. The rolling references follow slow change, so stars that widened all night as the target sank stayed accepted. A frame is marked for review from 1.5× and rejected from 1.8× by default. `Reject Wide Stars` and both limits are in Plugin Options, with a worked example.
+- Compare star width with the sharpest frames of the same session. The rolling references follow slow change, so stars that widened all night as the target sank stayed accepted. A frame is marked for review from 1.5× and rejected from 1.8× by default. Both limits and a rejection switch are in Plugin Options, with an example in pixels that follows the values entered.
 - State the altitude of the target in the verdict of a wide-star frame when the mount supplies it, and export it with the star-size ratio in `frames.csv`, `session.json` and the mobile bridge.
+- Make the halo review limit a setting, and describe the halo and wide-star settings in full sentences.
 - Keep the halo clean level for the whole session. It used to forget frames older than six hours, so a halo that built up over a long night could raise its own reference.
 - Save session reports beside the images by default, in `QualitySessionMeter/<session date and time>` next to the LIGHT folder. The subfolder was named `QSM`, and the default was the local N.I.N.A. data folder; a location already chosen in Plugin Options is kept.
 

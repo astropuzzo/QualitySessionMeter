@@ -33,6 +33,13 @@ internal static class StarSizeRegressionCheck {
         var settings = new QualitySettings(new InMemoryPluginOptionsAccessor()) { ImageEvidenceEnabled = true, MonitorOnly = true };
         check(settings.RejectWideStars && settings.MaxStarSizeRatio == 1.8 && ExposureAssessment.StarSizeReviewRatio(settings) == 1.5,
             "by default wide stars are reviewed from 1.5 times and rejected from 1.8 times the sharpest");
+        check(settings.StarSizeExample == $"Example with your values: if the sharpest stars of the night are {3.0:0.0} px wide, a frame is marked for review from {4.5:0.0} px and rejected from {5.4:0.0} px.",
+            "the options page turns the two limits into pixels");
+        var raised = new List<string>(); settings.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        settings.RejectWideStars = false;
+        check(settings.StarSizeExample.EndsWith("No frame is rejected for star width.") && raised.Contains(nameof(QualitySettings.StarSizeExample)),
+            "the example follows the settings as they change");
+        settings.RejectWideStars = true;
 
         // Star widths recorded on 2026-12-03, IC 63, as the target sank from 71 to 19 degrees.
         double[] recorded = { 2.80,2.87,2.97,2.74,3.09,3.26,3.79,3.72,3.78,4.01,3.44,3.44,3.77,3.76,3.71,3.65,3.75,3.50,4.20,4.31,4.00,4.42,5.11,4.90,4.95,5.08,5.17,4.86,4.99,5.04,
