@@ -20,6 +20,8 @@ internal static class Program {
 
     [STAThread]
     public static void Main(string[] args) {
+        // WPF draws nothing while the desktop session is locked or disconnected unless this is set.
+        AppContext.SetSwitch("Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable", true);
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
         outputDirectory = Path.GetFullPath(args.FirstOrDefault() ?? "visual-output");
@@ -54,7 +56,8 @@ internal static class Program {
         var events = replayFrames == null ? PreviewData.Events() : new ObservableCollection<SessionEvent>();
         if (replayFrames != null) { settings.MaxGuideRms = 1.6; settings.HardExcursionThreshold = 3; settings.ExcursionMinimumDuration = 5; }
         var current = frames.Last();
-        var evidenceFrame = frames.LastOrDefault(f => f.ImageEvidence.ExtendedAvailable) ?? frames.LastOrDefault(f => f.ImageEvidence.Available);
+        var evidenceFrame = frames.LastOrDefault(f => f.Status == FrameStatus.Rejected && f.ImageEvidence.Available)
+            ?? frames.LastOrDefault(f => f.ImageEvidence.ExtendedAvailable) ?? frames.LastOrDefault(f => f.ImageEvidence.Available);
         if (evidenceFrame != null) {
             RenderElement((FrameworkElement)StarEvidencePresentation.CreateTooltip(evidenceFrame, evidenceFrame.FrameIdentity), 560, evidenceFrame.ImageEvidence.ExtendedAvailable ? 730 : 370, $"wpf-star-evidence-{suffix}.png");
             File.WriteAllText(Path.Combine(outputDirectory,"star-evidence.json"), JsonSerializer.Serialize(evidenceFrame.ImageEvidence,
@@ -76,7 +79,7 @@ internal static class Program {
 
         var mainVm = new MainPreviewVm(settings, frames, events) {
             CurrentFrame = current,
-            ModeText = replayFrames == null ? "FILE ACTIONS ON · ADVANCED SEQUENCER LIGHTS" : $"LOCAL REPLAY · {frames.Count} LIGHTs",
+            ModeText = replayFrames == null ? "Checking Advanced Sequencer LIGHT frames. A rejected file gets BAD_ in front of its name." : $"Local replay of {frames.Count} LIGHT frames.",
             SessionFolder = @"C:\Users\astro\AppData\Local\NINA\QualitySessionMeter\Sessions\2026-09-08_22-24-00",
             ReviewMessage = "Select a rejected frame to review it in N.I.N.A.'s Image view."
         };
@@ -305,6 +308,25 @@ internal static class Program {
     <Setter Property="Padding" Value="8,4"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type Button}">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Opacity" Value="0.45"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style TargetType="{x:Type ProgressBar}">
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource TertiaryBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
   </Style>
   <Style TargetType="{x:Type ComboBox}">
     <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundBrush}"/>
@@ -479,7 +501,12 @@ internal sealed class ControlCenterPreviewVm {
 }
 
 internal sealed class MainPreviewVm {
-    public Visibility CalibrationSuggestionVisibility => Visibility.Collapsed;
+    public Visibility CalibrationSuggestionVisibility => Visibility.Visible;
+    public bool CalibrationAvailable => true;
+    public string CalibrationStatus => "Worked out from 18 stable accepted frames (M31 · L · 180s · gain 100 · 1x1 · ASI2600MM Pro).";
+    public string CalibrationValues => "Guide RMS 1.20\", long excursion 2.20\", large jump 4.50\", star loss 32.0%, brighter sky reviewed from +26.0%.";
+    public ICommand ApplyCalibrationCommand => null;
+    public ICommand IgnoreCalibrationCommand => null;
     public MainPreviewVm(PreviewSettings settings, ObservableCollection<FrameQualityResult> frames, ObservableCollection<SessionEvent> events) {
         Settings = settings;
         Frames = frames;
@@ -507,6 +534,26 @@ internal sealed class MainPreviewVm {
     public int Warning => Frames.Count(x => x.Status == FrameStatus.Warning);
     public int Rejected => Frames.Count(x => x.Status == FrameStatus.Rejected);
     public int Usable => Accepted + Warning;
+    public int Learning => Frames.Count(x => x.Status == FrameStatus.Learning);
+    public System.Windows.Media.Brush VerdictBrush => System.Windows.Media.Brushes.MediumSeaGreen;
+    public Visibility StarPreviewVisibility => CurrentFrame?.ImageEvidence.Available == true ? Visibility.Visible : Visibility.Collapsed;
+    // The live panel shows either the progress bar or the result, never both.
+    public bool PastSessionRunning { get; set; }
+    public Visibility PastSessionIdleVisibility => PastSessionRunning ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility PastSessionRunningVisibility => PastSessionRunning ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PastSessionResultVisibility => PastSessionRunning ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility PastSessionChangesVisibility => PastSessionResultVisibility;
+    public double PastSessionProgress => 38;
+    public string PastSessionProgressText => "Frame 23 of 60: 2026-12-03_23-01-14_IC 63_SIOIII_600.00s_0085.fits";
+    public bool PastSessionHasReport => true;
+    public string PastSessionSummary => "60 frames reviewed: 9 accepted, 26 to review, 25 rejected." + Environment.NewLine
+        + "Compared with the earlier report from QSM 1.4.3.2: 34 of 60 verdicts changed. 18 would now be rejected, 0 would be recovered, 16 changed between accepted and review.";
+    public IEnumerable<NINA.Plugin.QualitySessionMeter.Core.ReviewedFrame> PastSessionChanges =>
+        Frames.Where(x => x.Status == FrameStatus.Rejected).Take(3).Select(x => new NINA.Plugin.QualitySessionMeter.Core.ReviewedFrame(x, "Accepted", "1.4.3.2"));
+    public ICommand ReviewPastSessionCommand => null;
+    public ICommand CancelPastSessionCommand => null;
+    public ICommand OpenPastSessionReportCommand => null;
+    public ICommand OpenPastSessionFolderCommand => null;
     public int EventCount => Events.Count;
     public double AcceptanceRate => Usable + Rejected == 0 ? 0 : Usable * 100.0 / (Usable + Rejected);
     public double SessionQuality => Frames.Where(x => x.IsUsable).Select(x => x.OverallQuality).DefaultIfEmpty(0).Average();
@@ -559,6 +606,16 @@ internal static class PreviewData {
             for(int dy=-12;dy<=12;dy++) for(int dx=-12;dx<=12;dx++)
                 field[(y+dy)*size+x+dx] += (float)(6000*Math.Exp(-.5*(dx*dx/5.0+dy*dy/1.4)));
         var evidence = ImageEvidenceAnalyzer.Analyze(new ImageSample(field,size,size));
+        var roundField = Enumerable.Repeat(1000f, size*size).ToArray();
+        for (int y=40;y<480;y+=48) for(int x=40;x<480;x+=48)
+            for(int dy=-12;dy<=12;dy++) for(int dx=-12;dx<=12;dx++)
+                roundField[(y+dy)*size+x+dx] += (float)(6000*Math.Exp(-.5*(dx*dx+dy*dy)/2.6));
+        var round = ImageEvidenceAnalyzer.Analyze(new ImageSample(roundField,size,size));
+        // The newest frames carry the session comparisons the live pipeline adds: star width and halo.
+        ImageEvidence Compared(int i) => (round with {
+            StarSizeReference = round.FwhmPixels / (1.04 + (i % 3) * .03), StarSizeRatio = 1.04 + (i % 3) * .03, StarSizeReferenceFrames = i - 1,
+            HaloMeasured = true, HaloIndex = .018 * (1.1 + (i % 4) * .1), HaloReferenceIndex = .018, HaloRatio = 1.1 + (i % 4) * .1, HaloReferenceFrames = i - 1
+        }).WithStarSizeDetail();
         var random = new Random(1305);
         for (var i = 1; i <= 36; i++) {
             var status = i <= 4 ? FrameStatus.Learning : FrameStatus.Accepted;
@@ -609,7 +666,7 @@ internal static class PreviewData {
 
             var frame = new FrameQualityResult {
                 AssessmentVersion = ExposureAssessment.Version,
-                ImageEvidence = i is 12 or 13 ? evidence : new ImageEvidence(),
+                ImageEvidence = i is 12 or 13 ? evidence : i >= 31 ? Compared(i) : new ImageEvidence(),
                 DecisionSummary = status switch {
                     FrameStatus.Rejected => $"Rejected: {QualityVocabulary.LabelsInSentence(new[] { cause })}.",
                     FrameStatus.Warning => $"Accepted for review: {QualityVocabulary.LabelsInSentence(new[] { cause })} close to the limit.",

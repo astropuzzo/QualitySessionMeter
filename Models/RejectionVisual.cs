@@ -29,7 +29,7 @@ public static class RejectionVisual {
 
     public static string GetTooltip(FrameQualityResult frame) {
         if (frame == null) return string.Empty;
-        var reasons = frame.ReasonText == "—" ? string.Empty : $" · {frame.ReasonText}";
+        var reasons = frame.ReasonText.Length == 0 ? string.Empty : $" · {frame.ReasonText}";
         return $"Frame #{frame.FrameIndex} · {frame.StatusLabel}{reasons}";
     }
 

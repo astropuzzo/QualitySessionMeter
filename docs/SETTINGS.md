@@ -372,4 +372,6 @@ The OpenAstro integration is separate from the normal Web Dashboard. It keeps it
 
 **Save Location** defaults to **Beside the images**: the parent of a LIGHT or LIGHTS directory in the first saved image's path, or the image directory when there is none. Reports go to `QualitySessionMeter/<session date and time>` there, so they travel with the night they describe. **Custom folder** creates the same structure below the selected folder. **N.I.N.A. local data folder** uses the local `NINA/QualitySessionMeter/Sessions` directory. Before 1.4.4.1 the local folder was the default and the subfolder was named `QSM`; existing reports are not moved.
 
+A review of a past night, started from the dock panel, is saved in `QualitySessionMeter/Reviews/<date and time>` beside the images of that night, whatever **Save Location** is set to. It uses the limits in Plugin Options at that moment and never changes them.
+
 The destination is fixed for the active QSM session. Changes apply after Reset Session or the next N.I.N.A. run. Options shows the actual path. If the selected folder is unavailable when the session starts, reports fall back to the default local folder with a visible warning. A later write failure is shown without changing an image verdict. Existing reports are not moved.

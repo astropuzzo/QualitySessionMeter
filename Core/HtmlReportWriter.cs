@@ -81,7 +81,7 @@ public static class HtmlReportWriter {
         foreach (var f in frames) {
             string search = $"{f.FileName} {f.StatusLabel} {f.ReasonText} {f.GuidePatternText} {f.TrendText}".ToLowerInvariant();
             string causeIcon = RejectionVisual.GetIcons(f);
-            string decision = !string.IsNullOrWhiteSpace(f.DecisionSummary) ? f.DecisionSummary : f.ReasonText == "—" ? "" : f.ReasonText;
+            string decision = !string.IsNullOrWhiteSpace(f.DecisionSummary) ? f.DecisionSummary : f.ReasonText;
             string causeText = string.IsNullOrWhiteSpace(causeIcon) ? decision : $"[{causeIcon}] {decision}";
             sb.Append("<tr data-frame='").Append(f.FrameIndex).Append("' data-quality='").Append(N(f.OverallQuality)).Append("' data-status='").Append(A(f.StatusLabel)).Append("' data-search='").Append(A(search)).Append("'>")
               .Append("<td>").Append(f.FrameIndex).Append("</td><td>").Append(H(f.FileName)).Append("</td><td>").Append(H(f.StatusLabel)).Append("</td><td>").Append(H(f.QualityText)).Append("</td><td>").Append(H(f.ConfidenceText)).Append("</td><td>").Append(H(f.GuideRmsText)).Append("</td><td title='").Append(A(f.GuidePatternDetail)).Append("'>").Append(H(f.GuidePatternText)).Append("</td><td>").Append(H(f.TrendText)).Append("</td><td>").Append(H(f.StarDeltaText)).Append("</td><td>").Append(H(f.BackgroundDeltaText)).Append("</td><td>").Append(H(causeText)).Append(StarProof(f)).AppendLine("</td></tr>");

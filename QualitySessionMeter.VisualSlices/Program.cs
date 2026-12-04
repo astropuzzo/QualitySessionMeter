@@ -24,6 +24,8 @@ internal static class Program {
 
     [STAThread]
     public static void Main(string[] args) {
+        // WPF draws nothing while the desktop session is locked or disconnected unless this is set.
+        AppContext.SetSwitch("Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable", true);
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
         outputDirectory = Path.GetFullPath(args.FirstOrDefault() ?? "visual-output");
@@ -91,6 +93,18 @@ internal static class Program {
             760,
             $"wpf-main-panel-{suffix}-slice");
 
+        // The review card while a past night is being checked: the progress bar replaces the result.
+        var running = CreateViewModels().Main;
+        SetProperty(running, "PastSessionRunning", true);
+        RenderTemplateSlices(
+            "NINA.Plugin.QualitySessionMeter.UI.Resources",
+            "NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable",
+            running,
+            1420,
+            760,
+            $"wpf-main-panel-{suffix}-review-running",
+            only: "bottom");
+
         RenderTemplateSlices(
             "NINA.Plugin.QualitySessionMeter.UI.ControlCenterResources",
             "NINA.Plugin.QualitySessionMeter.UI.QsmControlCenterDockable_Dockable",
@@ -117,7 +131,7 @@ internal static class Program {
         if (frames is not IList frameList || frameList.Count == 0)
             throw new InvalidOperationException("Preview frame list is empty.");
         SetProperty(main, "CurrentFrame", frameList[frameList.Count - 1]);
-        SetProperty(main, "ModeText", "FILE ACTIONS ON · ADVANCED SEQUENCER LIGHTS");
+        SetProperty(main, "ModeText", "Checking Advanced Sequencer LIGHT frames. A rejected file gets BAD_ in front of its name.");
         SetProperty(main, "SessionFolder", @"C:\Users\astro\AppData\Local\NINA\QualitySessionMeter\Sessions\2026-09-08_22-24-00");
         SetProperty(main, "ReviewMessage", "Select a rejected frame to review it in N.I.N.A.'s Image view.");
 
@@ -160,7 +174,8 @@ internal static class Program {
         object dataContext,
         int width,
         int height,
-        string baseName) {
+        string baseName,
+        string? only = null) {
 
         var resourceType = pluginAssembly.GetType(resourceTypeName, throwOnError: true)!;
         if (Activator.CreateInstance(resourceType) is not ResourceDictionary dictionary)
@@ -218,10 +233,11 @@ internal static class Program {
             };
 
             foreach (var position in positions) {
+                if (only != null && position.Name != only) continue;
                 scrollViewer.ScrollToVerticalOffset(position.Offset);
                 scrollViewer.UpdateLayout();
                 PumpDispatcher();
-                SaveVisualPng(renderHost, width, height, $"{baseName}-{position.Name}.png");
+                SaveVisualPng(renderHost, width, height, only == null ? $"{baseName}-{position.Name}.png" : $"{baseName}.png");
             }
         } finally {
             window.Close();

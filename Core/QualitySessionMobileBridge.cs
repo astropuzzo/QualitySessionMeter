@@ -296,7 +296,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         ["probableCause"] = frame.ProbableCause ?? "",
         // "reason" keeps the machine rule codes for API consumers; people read reasonText and statusLabel.
         ["reason"] = string.Join(" · ", new[] { string.Join(", ", frame.RejectReasons), frame.ErrorMessage ?? "" }.Where(x => !string.IsNullOrWhiteSpace(x))),
-        ["reasonText"] = frame.ReasonText == "—" ? "" : frame.ReasonText,
+        ["reasonText"] = frame.ReasonText,
         ["statusLabel"] = frame.StatusLabel,
         ["markerCodes"] = RejectionVisual.GetIcons(frame),
         ["referenceRevised"] = frame.ReferenceRevised,
