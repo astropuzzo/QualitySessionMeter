@@ -40,7 +40,9 @@ ImageSample Field(double sx, double sy, bool tail = false) {
                 + (tail ? 850 * Math.Exp(-0.5 * ((dx + 6) * (dx + 6) / 2.0 + (dy + 6) * (dy + 6) / 2.0)) : 0));
     return new ImageSample(a, w, w);
 }
-var round = ImageEvidenceAnalyzer.Analyze(Field(1.4, 1.4));
+// The first call also pays for JIT and for loading the PNG encoder, which can outlast the 1.5 s production budget on a shared CI runner.
+var round = ImageEvidenceAnalyzer.Analyze(Field(1.4, 1.4), timeBudgetMilliseconds: 60000);
+if (!round.Available) Console.Error.WriteLine("First analysis unavailable: " + round.Detail);
 var elongated = ImageEvidenceAnalyzer.Analyze(Field(2.6, 1.1));
 var trailed = ImageEvidenceAnalyzer.Analyze(Field(1.4, 1.4, true));
 Check(round.Available && !round.Compromised, "round raw stars do not imply damage");
