@@ -501,7 +501,14 @@ internal sealed class ControlCenterPreviewVm {
 }
 
 internal sealed class MainPreviewVm {
-    public Visibility CalibrationSuggestionVisibility => Visibility.Visible;
+    public Visibility CalibrationSuggestionVisibility => ShowingPastNight ? Visibility.Collapsed : Visibility.Visible;
+    public bool ShowingPastNight { get; set; }
+    public Visibility PastNightVisibility => ShowingPastNight ? Visibility.Visible : Visibility.Collapsed;
+    public string PastNightText => ShowingPastNight ? @"Showing a past night: 60 frames from E:\immagini\Fantasmi di Cassiopea\2026-12-03\LIGHT. Live frames are still checked and recorded." : "";
+    public bool CanShowPastNight => !ShowingPastNight && !PastSessionRunning;
+    public bool CanStartNewSession => !ShowingPastNight;
+    public ICommand ShowPastNightCommand => null;
+    public ICommand ShowLiveSessionCommand => null;
     public bool CalibrationAvailable => true;
     public string CalibrationStatus => "Worked out from 18 stable accepted frames (M31 · L · 180s · gain 100 · 1x1 · ASI2600MM Pro).";
     public string CalibrationValues => "Guide RMS 1.20\", long excursion 2.20\", large jump 4.50\", star loss 32.0%, brighter sky reviewed from +26.0%.";

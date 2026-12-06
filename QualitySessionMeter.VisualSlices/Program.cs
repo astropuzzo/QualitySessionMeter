@@ -105,6 +105,19 @@ internal static class Program {
             $"wpf-main-panel-{suffix}-review-running",
             only: "bottom");
 
+        // A reviewed night shown in the panel: the banner on top, no calibration card.
+        var past = CreateViewModels().Main;
+        SetProperty(past, "ShowingPastNight", true);
+        SetProperty(past, "ModeText", "A past night, checked with the limits in use now. No file in it was renamed or moved.");
+        RenderTemplateSlices(
+            "NINA.Plugin.QualitySessionMeter.UI.Resources",
+            "NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable",
+            past,
+            1420,
+            760,
+            $"wpf-main-panel-{suffix}-past-night",
+            only: "top");
+
         RenderTemplateSlices(
             "NINA.Plugin.QualitySessionMeter.UI.ControlCenterResources",
             "NINA.Plugin.QualitySessionMeter.UI.QsmControlCenterDockable_Dockable",

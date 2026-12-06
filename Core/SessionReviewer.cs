@@ -34,6 +34,7 @@ public sealed record ReviewedFrame(FrameQualityResult Result, string PreviousSta
 public sealed class SessionReviewResult {
     public IReadOnlyList<ReviewedFrame> Frames { get; init; } = Array.Empty<ReviewedFrame>();
     public IReadOnlyList<string> Skipped { get; init; } = Array.Empty<string>();
+    public string Folder { get; init; } = "";
     public string ReportFolder { get; init; } = "";
     public string ReportNote { get; init; } = "";
     public string PreviousVersions { get; init; } = "";
@@ -101,7 +102,7 @@ public sealed class SessionReviewer {
                 skipped.Add($"{Path.GetFileName(path)} (header unreadable)");
             }
         }
-        if (frames.Count == 0) return new SessionReviewResult { Skipped = skipped, Problem = "No LIGHT frames (FITS or XISF) were found in that folder." };
+        if (frames.Count == 0) return new SessionReviewResult { Folder = folder, Skipped = skipped, Problem = "No LIGHT frames (FITS or XISF) were found in that folder." };
         frames = frames.OrderBy(f => f.Header.ExposureStartUtc).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
 
         var previous = PreviousSessionReport.Load(PreviousSessionReport.Find(folder));
@@ -179,7 +180,7 @@ public sealed class SessionReviewer {
             // Stop no longer applies here: the frames are done and a half-written report helps nobody.
             await File.WriteAllTextAsync(Path.Combine(folderOut, "comparison.csv"), Comparison(reviewed), new UTF8Encoding(false));
         }
-        return new SessionReviewResult { Frames = reviewed, Skipped = skipped, ReportFolder = folderOut, ReportNote = note, PreviousVersions = versions, GuidingAssessed = guiding, Cancelled = cancelled };
+        return new SessionReviewResult { Folder = folder, Frames = reviewed, Skipped = skipped, ReportFolder = folderOut, ReportNote = note, PreviousVersions = versions, GuidingAssessed = guiding, Cancelled = cancelled };
     }
 
     private static string Comparison(IEnumerable<ReviewedFrame> frames) {

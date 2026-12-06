@@ -8,7 +8,7 @@ QualitySessionMeter (QSM) evaluates LIGHT frames as they are acquired. It combin
 
 ## Release status
 
-**1.4.4.1** — [Download and changelog](https://github.com/astropuzzo/QualitySessionMeter/releases/tag/1.4.4.1).
+**1.4.4.2** — [Download and changelog](https://github.com/astropuzzo/QualitySessionMeter/releases/tag/1.4.4.2).
 
 QSM is listed in the N.I.N.A. plugin catalog; its first entry, 1.4.0.2, was accepted on September 16, 2026. New versions appear in the Plugin Manager after the corresponding catalog update is accepted and published.
 
@@ -75,14 +75,16 @@ The Imaging dock panel shows, from top to bottom:
 
 ### Review a past night
 
-**Choose the folder with the LIGHT frames…** checks a night that is already on disk against the limits in use now. It is meant for a night taken without QSM, or with an older version. QSM reads every FITS and XISF LIGHT frame in the folder and its subfolders, oldest first, and shows the progress frame by frame.
+**Choose a LIGHT frame of that night…** checks a night that is already on disk against the limits in use now. It is meant for a night taken without QSM, or with an older version. Pick any frame of the night: QSM reads every FITS and XISF LIGHT frame in that frame's folder and its subfolders, oldest first, and shows the progress frame by frame.
+
+When the review ends, the whole panel shows that night: last frame, measurements, counts, timeline, rejected frames, all frames and events. A click on a rejected frame opens it in N.I.N.A.'s Image view. A bar on top names the night and has **Back to the live session**. A frame saved by N.I.N.A. in the meantime brings the live session back by itself. **Show this night in the panel** returns to the night. While a past night is shown, the suggested limits are hidden and **Start a new session** is off, because both act on the live session.
 
 - If QSM wrote a report that night, in a `QualitySessionMeter` or `QSM` folder beside the images or up to three folders above, star count, sky background and guiding come from it. The panel then lists each frame whose verdict changed, with the verdict before and now.
 - Without a report, stars and sky are measured again through N.I.N.A. and the night gets a first assessment.
 - Guiding is judged only when an earlier report holds guide data for every frame, because guide data is not stored in image files. Otherwise the guiding checks are left out for the whole night and the summary says so.
 - The result goes to `QualitySessionMeter/Reviews/<date and time>` beside the images: the usual report files plus `comparison.csv`. If the image folder cannot be written to, the report goes to the plugin's local data folder and the summary gives the path.
 - A review does not start while a sequence is running. It keeps the processor and the disk busy, and the checks on the frames being taken have a fixed time to finish.
-- Choose the folder that holds the frames as the camera saved them. Calibrated or registered copies in a subfolder would be read as more frames of the same night.
+- Choose a frame in the folder as the camera saved it. Calibrated or registered copies in a subfolder would be read as more frames of the same night.
 
 A review never renames or moves an image, and it does not change Plugin Options or the live session.
 
