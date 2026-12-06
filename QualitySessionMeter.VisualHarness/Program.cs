@@ -444,8 +444,8 @@ internal sealed class PreviewSettings {
     public int CalibrationWindow { get; set; } = 12;
     public bool RejectLowSignalToNoise { get; set; } = true;
     public double SignalToNoiseReviewPercent { get; set; } = 70;
-    public double MinSignalToNoisePercent { get; set; } = 50;
-    public string SignalToNoiseExample { get; set; } = "In a stack weighted by noise a frame at 70% of the best counts about as much as 49% of a best frame, one at 50% about as much as 25%.";
+    public double MinSignalToNoisePercent { get; set; } = 60;
+    public string SignalToNoiseExample { get; set; } = "In a stack weighted by noise a frame at 70% of the best counts about as much as 49% of a best frame, one at 60% about as much as 36%.";
     public double AutoSafetyMaxGuideRms { get; set; } = 2.50;
     public double AutoSafetyMaxExcursion { get; set; } = 4.0;
     public double AutoSafetyMaxHardExcursion { get; set; } = 8.0;
@@ -465,9 +465,9 @@ internal sealed class PreviewSettings {
     public bool RejectSignalDegradation { get; set; } = true;
     public double MaxMeasuredFluxLossPercent { get; set; } = 50;
     public bool RejectWideStars { get; set; } = true;
-    public double MaxStarSizeRatio { get; set; } = 1.8;
+    public double MaxStarSizeRatio { get; set; } = 2.0;
     public double StarSizeReviewRatio { get; set; } = 1.5;
-    public string StarSizeExample => "Example with your values: if the sharpest stars of the night are 3.0 px wide, a frame is marked for review from 4.5 px and rejected from 5.4 px.";
+    public string StarSizeExample => "Example with your values: if the sharpest stars of the night are 3.0 px wide, a frame is marked for review from 4.5 px and rejected from 6.0 px.";
     public double HaloReviewRatio { get; set; } = 2;
     public bool RejectStellarHalo { get; set; } = true;
     public double MaxHaloRatio { get; set; } = 4;

@@ -31,9 +31,9 @@ internal static class StarSizeRegressionCheck {
         check(last.StarSizeRatio > 2 && last.StarSizeReferenceFrames == 65, "the sharpest frames stay the reference for the whole night");
 
         var settings = new QualitySettings(new InMemoryPluginOptionsAccessor()) { ImageEvidenceEnabled = true, MonitorOnly = true };
-        check(settings.RejectWideStars && settings.MaxStarSizeRatio == 1.8 && ExposureAssessment.StarSizeReviewRatio(settings) == 1.5,
-            "by default wide stars are reviewed from 1.5 times and rejected from 1.8 times the sharpest");
-        check(settings.StarSizeExample == $"Example with your values: if the sharpest stars of the night are {3.0:0.0} px wide, a frame is marked for review from {4.5:0.0} px and rejected from {5.4:0.0} px.",
+        check(settings.RejectWideStars && settings.MaxStarSizeRatio == 2.0 && ExposureAssessment.StarSizeReviewRatio(settings) == 1.5,
+            "by default wide stars are reviewed from 1.5 times and rejected from 2.0 times the sharpest");
+        check(settings.StarSizeExample == $"Example with your values: if the sharpest stars of the night are {3.0:0.0} px wide, a frame is marked for review from {4.5:0.0} px and rejected from {6.0:0.0} px.",
             "the options page turns the two limits into pixels");
         var raised = new List<string>(); settings.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
         settings.RejectWideStars = false;
@@ -51,7 +51,7 @@ internal static class StarSizeRegressionCheck {
             if (e.StarSizeRatio >= settings.MaxStarSizeRatio) { rejected++; if (firstReject == 0) firstReject = i + 1; }
             else if (e.StarSizeRatio >= ExposureAssessment.StarSizeReviewRatio(settings)) { reviewed++; if (firstReview == 0) firstReview = i + 1; }
         }
-        check(firstReview == 20 && firstReject == 27 && reviewed == 9 && rejected == 31,
+        check(firstReview == 20 && firstReject == 31 && reviewed == 16 && rejected == 24,
             $"the recorded night keeps its first hours and separates the low-altitude frames: review {reviewed} from frame {firstReview}, reject {rejected} from frame {firstReject}");
 
         var baseline = new BaselineSnapshot { StarsReady = true, BackgroundReady = true, StarMedian = 1000, BackgroundMedian = 1000, StarSamples = 8, BackgroundSamples = 8 };
@@ -74,7 +74,7 @@ internal static class StarSizeRegressionCheck {
         check(Assess(1.6).DecisionSummary == $"Accepted for review: stars {1.6:0.00} times as wide as the sharpest frames of this session.", "without a mount altitude the verdict states only the width");
         var rejected2 = Assess(2.3, 22);
         check(rejected2.Status == FrameStatus.Rejected && rejected2.RejectReasons.SequenceEqual(new[] { "STAR_SIZE_INCREASE" })
-            && rejected2.DecisionSummary == $"Rejected: stars {2.3:0.00} times as wide as the sharpest frames of this session (limit {1.8:0.0#}), with the target at 22° altitude."
+            && rejected2.DecisionSummary == $"Rejected: stars {2.3:0.00} times as wide as the sharpest frames of this session (limit {2.0:0.0#}), with the target at 22° altitude."
             && rejected2.ConfidenceAgreement == 75 && rejected2.AltitudeDegrees == 22,
             "stars beyond the limit reject the frame and name the measurement");
         FrameQualityResult Young(int frames) => new QualityEngine().Evaluate(new FrameQualityInput {
@@ -86,7 +86,7 @@ internal static class StarSizeRegressionCheck {
         var lucky = new StarSizeReferenceEngine(); ImageEvidence fifth = null;
         foreach (var (width, i) in new[] { 3.0, 3.0, 1.5, 3.0, 3.0 }.Select((width, i) => (width, i))) fifth = Compare(lucky, east, i * 10, width);
         check(Math.Abs(fifth.StarSizeRatio - 1) < 1e-9, "one falsely sharp frame among the first four does not become the session's sharpness");
-        check(Assess(1.85).ConfidenceThresholdSeparation < rejected2.ConfidenceThresholdSeparation, "stars just over the limit are weaker evidence than stars far beyond it");
+        check(Assess(2.05).ConfidenceThresholdSeparation < rejected2.ConfidenceThresholdSeparation, "stars just over the limit are weaker evidence than stars far beyond it");
         var cleared = Assess(1.7, 40, new GuideExposureMetrics { HasData = true, Samples = 60, RmsArcsec = .8, MaxExcursionArcsec = 5.5 });
         check(cleared.Status == FrameStatus.Warning && cleared.ReviewReasons.Contains("STAR_SIZE_INCREASE") && cleared.DecisionSummary.Contains("as wide as the sharpest"),
             "round but wide stars report their width rather than only a cleared guiding flag");
@@ -97,7 +97,7 @@ internal static class StarSizeRegressionCheck {
             "review can never start above the rejection limit");
         settings.MaxStarSizeRatio = 9; settings.RejectWideStars = false;
         check(settings.MaxStarSizeRatio == 4 && Assess(5).Status == FrameStatus.Warning, "with rejection off very wide stars are still reported for review");
-        settings.MaxStarSizeRatio = 1.8; settings.StarSizeReviewRatio = 1.5; settings.RejectWideStars = true; settings.ImageEvidenceEnabled = false;
+        settings.MaxStarSizeRatio = 2.0; settings.StarSizeReviewRatio = 1.5; settings.RejectWideStars = true; settings.ImageEvidenceEnabled = false;
         check(Assess(3).Status == FrameStatus.Accepted, "disabled stellar analysis reports no star size");
         settings.ImageEvidenceEnabled = true;
         check(QualityVocabulary.ReasonLabel("STAR_SIZE_INCREASE") == "Stars wider than the session's sharpest" && QualityVocabulary.ChannelOf("STAR_SIZE_INCREASE") == QualityChannel.StarShape,
