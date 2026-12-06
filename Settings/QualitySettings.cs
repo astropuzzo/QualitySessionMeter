@@ -196,6 +196,11 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         get => accessor.GetValueBoolean(nameof(CompareSignalWithEarlierNights), true);
         set { accessor.SetValueBoolean(nameof(CompareSignalWithEarlierNights), value); Raise(); }
     }
+    // A target taken again after months starts from its new nights instead of last season's best.
+    public double EarlierNightsDays {
+        get => SafeShapeValue(nameof(EarlierNightsDays),30,1,365);
+        set { accessor.SetValueDouble(nameof(EarlierNightsDays),double.IsFinite(value)?Clamp(value,1,365):30);Raise(); }
+    }
     /// <summary>What the two limits mean for a stack weighted by signal weight.</summary>
     public string SignalWeightExample {
         get {

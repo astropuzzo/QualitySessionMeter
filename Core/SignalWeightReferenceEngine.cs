@@ -15,10 +15,12 @@ public sealed class SignalWeightReferenceEngine {
     public const int MinimumRejectFrames = 7;
     private const int Retained = 2400;
     private const int BestCount = 5;
+    public const double DefaultEarlierNightsDays = 30;
     private sealed record Entry(DateTime Time, double Value);
     private readonly Dictionary<BaselineKey, List<Entry>> history = new();
 
-    public ImageEvidence Compare(BaselineKey context, ImageEvidence evidence, DateTime time, SignalWeightHistory earlierNights = null, double arcsecPerPixel = double.NaN) {
+    public ImageEvidence Compare(BaselineKey context, ImageEvidence evidence, DateTime time, SignalWeightHistory earlierNights = null, double arcsecPerPixel = double.NaN,
+        double earlierNightsDays = DefaultEarlierNightsDays) {
         if (!evidence.Available || !(evidence.MedianFlux > 0) || !double.IsFinite(evidence.MedianFlux)) return evidence;
         double noise = evidence.Regions.FirstOrDefault(r => r.RegionId == 0)?.Noise ?? double.NaN;
         double width = evidence.FwhmPixels;
@@ -30,7 +32,7 @@ public sealed class SignalWeightReferenceEngine {
         // A pause of six hours starts a new session; earlier nights come from the saved history instead.
         if (entries.Count > 0 && time - entries[^1].Time > TimeSpan.FromHours(6)) entries.Clear();
         var merged = new Dictionary<DateTime, double>();
-        foreach (var e in earlierNights?.Best(key, arcsecPerPixel) ?? Array.Empty<SignalWeightHistory.Sample>())
+        foreach (var e in earlierNights?.Best(key, arcsecPerPixel, time, earlierNightsDays) ?? Array.Empty<SignalWeightHistory.Sample>())
             if (Second(e.TimeUtc) != Second(time)) merged[Second(e.TimeUtc)] = e.Weight;
         foreach (var e in entries.Where(e => e.Time < time)) merged[Second(e.Time)] = e.Value;
         var prior = merged.Values.OrderDescending().ToArray();

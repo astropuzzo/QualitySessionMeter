@@ -40,7 +40,7 @@ public sealed class StellarAnalysisPipeline {
         evidence=halos.Compare(context,sample,evidence,time);
         evidence=sizes.Compare(context,evidence,time);
         double scale=sample!=null && sample.PixelsPerSample>0?sample.ArcsecPerSample/sample.PixelsPerSample:double.NaN;
-        evidence=signalWeight.Compare(context,evidence,time,settings.CompareSignalWithEarlierNights?earlierNights:null,scale);
+        evidence=signalWeight.Compare(context,evidence,time,settings.CompareSignalWithEarlierNights?earlierNights:null,scale,settings.EarlierNightsDays);
         return evidence with {ElapsedMilliseconds=clock.Elapsed.TotalMilliseconds};
     }
     public void AddReference(BaselineKey context,ImageSample sample,ImageEvidence evidence,FrameStatus status,DateTime time,string side,int window)

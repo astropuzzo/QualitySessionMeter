@@ -446,6 +446,7 @@ internal sealed class PreviewSettings {
     public double SignalWeightReviewPercent { get; set; } = 45;
     public double MinSignalWeightPercent { get; set; } = 33;
     public bool CompareSignalWithEarlierNights { get; set; } = true;
+    public double EarlierNightsDays { get; set; } = 30;
     public string SignalWeightExample { get; set; } = "A frame at 45% of the best adds to a weighted stack about 45% of what a best frame adds. Below 33% a frame is rejected.";
     public double AutoSafetyMaxGuideRms { get; set; } = 2.50;
     public double AutoSafetyMaxExcursion { get; set; } = 4.0;

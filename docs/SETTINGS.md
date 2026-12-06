@@ -254,7 +254,9 @@ They exist to prevent automatic learning from silently creating excessively perm
 | Signal weight: Mark for review below | 45 | Percent of the best frames of the same target. The frame is kept. Allowed 5 to 100; never below the rejection limit. |
 | Signal weight: Reject low signal weight | On | Off: no frame is rejected for signal weight, low frames are only marked for review. |
 | Signal weight: Reject below | 33 | Percent of the best frames. Allowed 5 to 95. A frame is rejected only once seven frames to compare with exist. See [METRICS.md](METRICS.md#signal-weight). |
-| Signal weight: Compare with earlier nights | On | Off: each night is compared with its own best frames only, so a whole night under a worse sky is not rejected. |
+| Signal weight: Compare with earlier nights | On | Off: each night is compared with its own best frames only, so a whole night under a worse sky is not rejected, and the night is not saved. |
+| Signal weight: Use nights from the last | 30 | Days. Earlier nights older than this are not compared. Allowed 1 to 365. |
+| Signal weight: Forget earlier nights | Button | Clears the saved best frames of every target after asking. Use it after changing the optics, the camera or the filter behind the same name. |
 | Halo: Mark for review from | 2 | Times the normal glow of the brightest saturated star in the same session and context. The frame is kept. Allowed 1.5 to 20; never above the rejection limit. |
 | Halo: Reject halo | On | Off: no frame is rejected for a halo, it is only marked for review. |
 | Halo: Reject from | 4 | Times the normal glow of that star. Allowed 2 to 20. A frame is rejected only once seven earlier frames have measured that star; before that it is marked for review. See [METRICS.md](METRICS.md#bright-star-halo). |

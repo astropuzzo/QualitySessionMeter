@@ -94,6 +94,16 @@ public partial class OptionsHelpResources : ResourceDictionary {
         }
     }
 
+    private void ForgetEarlierNights(object sender, RoutedEventArgs e) {
+        if (sender is not Button button) return;
+        var answer = MessageBox.Show("Forget the saved best frames of every target? Each target then starts again from its next night. This cannot be undone.",
+            "Forget earlier nights", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+        Core.SignalWeightHistory.Shared.Forget();
+        button.Content = "Forgotten";
+        button.IsEnabled = false;
+    }
+
     private void ChooseSessionFolder(object sender, RoutedEventArgs e) {
         if (sender is not Button button || button.DataContext is not QualitySessionMeterPlugin plugin) return;
         var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Session reports folder", Multiselect = false };

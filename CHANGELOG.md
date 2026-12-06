@@ -6,7 +6,7 @@ All notable QualitySessionMeter changes are summarized here. Detailed pre-store 
 
 - Show a reviewed past night in the whole dock panel, with a bar to return to the live session.
 - Choose a past night by picking one of its LIGHT frames.
-- New signal weight check, (star signal to noise / star width)², the same idea as PixInsight's PSF Signal Weight. Each frame is compared with the best frames of the same target from this night and earlier nights: review below 45%, reject below 33% by default.
+- New signal weight check, (star signal to noise / star width)², the same idea as PixInsight's PSF Signal Weight. Each frame is compared with the best frames of the same target, filter and exposure from this night and the nights of the last 30 days: review below 45%, reject below 33% by default.
 - Compare star width with the five sharpest frames of the session. The default rejection limit is now 2.0×.
 - Show the guiding limits in pixels in Plugin Options, from the focal length and pixel size in the N.I.N.A. profile.
 

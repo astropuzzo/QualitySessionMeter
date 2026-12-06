@@ -14,7 +14,10 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// </summary>
 public sealed class SignalWeightHistory {
     public sealed record Sample(DateTime TimeUtc, double Weight, double ArcsecPerPixel);
-    private const int Kept = 25;
+    // Seven per night let one good night alone allow a rejection on the next night's first frame.
+    private const int KeptPerNight = 7;
+    private const int KeptNights = 120;
+    private static readonly TimeSpan KeptFor = TimeSpan.FromDays(365);
     // A different telescope on the same camera changes the image scale; its frames are not comparable.
     private const double ScaleTolerance = 0.05;
     private readonly object gate = new();
@@ -31,13 +34,17 @@ public sealed class SignalWeightHistory {
     public static string KeyOf(BaselineKey key) => string.Join("|", (key.Target ?? "").Trim().ToUpperInvariant(), (key.Filter ?? "").Trim().ToUpperInvariant(),
         key.ExposureSeconds.ToString("R", CultureInfo.InvariantCulture), key.Gain, $"{key.BinX}x{key.BinY}", $"{key.ImageWidth}x{key.ImageHeight}");
 
-    public IReadOnlyList<Sample> Best(BaselineKey key, double arcsecPerPixel) {
+    /// <summary>The saved frames of the same target and scale taken within <paramref name="days"/> of <paramref name="timeUtc"/>.</summary>
+    public IReadOnlyList<Sample> Best(BaselineKey key, double arcsecPerPixel, DateTime timeUtc, double days) {
         lock (gate) {
             Load();
             if (!best.TryGetValue(KeyOf(key), out var list)) return Array.Empty<Sample>();
-            return list.Where(s => SameScale(s.ArcsecPerPixel, arcsecPerPixel)).ToArray();
+            var window = TimeSpan.FromDays(Math.Max(0, days));
+            return list.Where(s => SameScale(s.ArcsecPerPixel, arcsecPerPixel) && (s.TimeUtc - timeUtc).Duration() <= window).ToArray();
         }
     }
+
+    public int Targets { get { lock (gate) { Load(); return best.Count; } } }
 
     public void Record(BaselineKey key, DateTime timeUtc, double weight, double arcsecPerPixel) {
         if (!(weight > 0) || !double.IsFinite(weight)) return;
@@ -48,13 +55,20 @@ public sealed class SignalWeightHistory {
             long second = timeUtc.Ticks / TimeSpan.TicksPerSecond;
             list.RemoveAll(s => s.TimeUtc.Ticks / TimeSpan.TicksPerSecond == second);
             list.Add(new Sample(timeUtc, weight, arcsecPerPixel));
-            list.Sort((a, b) => b.Weight.CompareTo(a.Weight));
-            if (list.Count > Kept) list.RemoveRange(Kept, list.Count - Kept);
+            var newest = list.Max(s => s.TimeUtc);
+            var kept = list.Where(s => newest - s.TimeUtc <= KeptFor)
+                .GroupBy(s => Night(s.TimeUtc)).OrderByDescending(g => g.Key).Take(KeptNights)
+                .SelectMany(g => g.OrderByDescending(s => s.Weight).Take(KeptPerNight))
+                .OrderByDescending(s => s.Weight).ToList();
+            best[name] = kept;
             Save();
         }
     }
 
     public void Forget() { lock (gate) { best = new(); Save(); } }
+
+    // Groups frames by night for storage only: an evening and the morning after share a date once 12 hours are taken off UTC.
+    private static DateTime Night(DateTime timeUtc) => timeUtc.AddHours(-12).Date;
 
     private static bool SameScale(double saved, double now) =>
         !(saved > 0) || !(now > 0) || Math.Abs(saved - now) <= ScaleTolerance * now;

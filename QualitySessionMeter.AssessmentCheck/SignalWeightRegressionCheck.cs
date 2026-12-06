@@ -11,8 +11,8 @@ internal static class SignalWeightRegressionCheck {
         ImageEvidence Measured(double flux, double noise, double fwhm, bool available = true) => new() { Attempted = true, Available = available, Stars = 100, AxisRatio = 1.02,
             MedianFlux = flux, FwhmPixels = fwhm, Regions = new[] { new StellarRegionEvidence { RegionId = 0, Noise = noise } } };
         ImageEvidence Compare(SignalWeightReferenceEngine engine, BaselineKey key, double minute, double flux, double noise = 20, bool available = true, double fwhm = 3,
-            SignalWeightHistory nights = null, double scale = 1.0) =>
-            engine.Compare(key, Measured(flux, noise, fwhm, available), start.AddMinutes(minute), nights, scale);
+            SignalWeightHistory nights = null, double scale = 1.0, double days = 30) =>
+            engine.Compare(key, Measured(flux, noise, fwhm, available), start.AddMinutes(minute), nights, scale, days);
 
         var engine = new SignalWeightReferenceEngine();
         var learning = Enumerable.Range(0, 4).Select(i => Compare(engine, east, i * 10, 20000)).ToArray();
@@ -44,16 +44,22 @@ internal static class SignalWeightRegressionCheck {
             "another image scale, as with another telescope, does not use the saved nights");
         check(!Compare(new SignalWeightReferenceEngine(), east with { Target = "M 31" }, 48 * 60, 10000, nights: nights).SignalWeightComparable,
             "another target does not use the saved nights");
+        check(nights.Best(east, 1.0, start, 30).Count == 14, "seven best frames are kept of each night");
         var again = Compare(new SignalWeightReferenceEngine(), east, 0, 20000, nights: nights);
-        check(again.SignalWeightReferenceFrames == nights.Best(east, 1.0).Count - 1, "a frame reviewed again is not compared with itself");
+        check(again.SignalWeightReferenceFrames == nights.Best(east, 1.0, start, 30).Count - 1, "a frame reviewed again is not compared with itself");
+        check(!Compare(new SignalWeightReferenceEngine(), east, 40 * 24 * 60, 10000, nights: nights).SignalWeightComparable
+            && Compare(new SignalWeightReferenceEngine(), east, 40 * 24 * 60 + 10, 10000, nights: nights, days: 60).SignalWeightReferenceFrames >= 14,
+            "nights older than the chosen number of days are not compared");
+        var forgotten = new SignalWeightHistory(); forgotten.Record(east, start, 50, 1.0); forgotten.Forget();
+        check(forgotten.Best(east, 1.0, start, 365).Count == 0 && forgotten.Targets == 0, "forgetting earlier nights clears every target");
         string file = Path.Combine(Path.GetTempPath(), $"qsm-signal-weight-{Guid.NewGuid():N}.json");
         try {
             new SignalWeightHistory(file).Record(east, start, 50, 1.0);
             var reloaded = new SignalWeightHistory(file);
-            check(reloaded.Best(east with { PierSide = "West", Camera = "Other name", CameraOffset = 10 }, 1.02).Count == 1,
+            check(reloaded.Best(east with { PierSide = "West", Camera = "Other name", CameraOffset = 10 }, 1.02, start, 30).Count == 1,
                 "the saved nights survive a restart and ignore the camera's name, offset and pier side");
             File.WriteAllText(file, "not json");
-            check(new SignalWeightHistory(file).Best(east, 1.0).Count == 0, "an unreadable history file starts empty");
+            check(new SignalWeightHistory(file).Best(east, 1.0, start, 30).Count == 0, "an unreadable history file starts empty");
         } finally { File.Delete(file); }
 
         // Median star flux and sky noise recorded on 2026-12-05, IC 63, as the target sank from 71 to 18 degrees; star width held fixed.
@@ -64,8 +70,8 @@ internal static class SignalWeightRegressionCheck {
             21.49,21.49,21.16,21.03,21.82,21.43,22.28,22.28,22.54,22.02,21.75,21.88,22.15,22.54,21.36,22.02,23.59,23.19,23.19,23.06,23.00,22.93,
             22.80,23.59,23.85,24.31,23.85,24.37,24.90,24.64,24.90,24.64,27.00,26.47,26.93,26.73,26.21,26.54,26.73,26.67,27.26,28.37,29.35,30.07 };
         var settings = new QualitySettings(new InMemoryPluginOptionsAccessor()) { ImageEvidenceEnabled = true, MonitorOnly = true };
-        check(settings.RejectLowSignalWeight && settings.SignalWeightReviewPercent == 45 && settings.MinSignalWeightPercent == 33 && settings.CompareSignalWithEarlierNights,
-            "by default low signal weight is reviewed below 45% and rejected below 33% of the best, earlier nights included");
+        check(settings.RejectLowSignalWeight && settings.SignalWeightReviewPercent == 45 && settings.MinSignalWeightPercent == 33 && settings.CompareSignalWithEarlierNights && settings.EarlierNightsDays == 30,
+            "by default low signal weight is reviewed below 45% and rejected below 33% of the best, nights of the last 30 days included");
         check(settings.SignalWeightExample == $"A frame at {.45:0%} of the best adds to a weighted stack about {.45:0%} of what a best frame adds. Below {.33:0%} a frame is rejected.",
             "the options page says what the two limits mean for a stack");
         var night = new SignalWeightReferenceEngine(); int reviewed = 0, rejected = 0, firstReview = 0, firstReject = 0; double lowest = 1;
