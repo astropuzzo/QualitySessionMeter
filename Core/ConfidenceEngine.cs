@@ -39,7 +39,7 @@ public sealed class ConfidenceEngine {
         AddShapeEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
         AddHaloEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
         AddStarSizeEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
-        AddSignalToNoiseEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
+        AddSignalWeightEvidence(result, settings, allBoundaryStrengths, failedBoundaryStrengths);
 
         double thresholdSeparation;
         if (result.Status == FrameStatus.Rejected && failedBoundaryStrengths.Count > 0) {
@@ -261,13 +261,13 @@ public sealed class ConfidenceEngine {
         if (result.RejectReasons.Contains("STAR_SIZE_INCREASE", StringComparer.Ordinal)) failed.Add(strength);
     }
 
-    private static void AddSignalToNoiseEvidence(FrameQualityResult result, QualitySettings settings, List<double> all, List<double> failed) {
+    private static void AddSignalWeightEvidence(FrameQualityResult result, QualitySettings settings, List<double> all, List<double> failed) {
         var image = result.ImageEvidence;
-        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.SignalToNoiseComparable != true) return;
-        double limit = settings.RejectLowSignalToNoise ? settings.MinSignalToNoisePercent : settings.SignalToNoiseReviewPercent;
-        double strength = BoundarySeparation(100 - image.SignalToNoiseRatio * 100, 100 - limit);
+        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.SignalWeightComparable != true) return;
+        double limit = settings.RejectLowSignalWeight ? settings.MinSignalWeightPercent : settings.SignalWeightReviewPercent;
+        double strength = BoundarySeparation(100 - image.SignalWeightRatio * 100, 100 - limit);
         all.Add(strength);
-        if (result.RejectReasons.Contains("LOW_SIGNAL_TO_NOISE", StringComparer.Ordinal)) failed.Add(strength);
+        if (result.RejectReasons.Contains("LOW_SIGNAL_WEIGHT", StringComparer.Ordinal)) failed.Add(strength);
     }
 
     private static void AddHaloEvidence(
@@ -342,7 +342,7 @@ public sealed class ConfidenceEngine {
         bool stars = result.RejectReasons.Contains("STAR_COUNT_DROP", StringComparer.Ordinal);
         bool background = result.RejectReasons.Contains("BACKGROUND_HIGH", StringComparer.Ordinal) ||
                           result.RejectReasons.Contains("BACKGROUND_LOW", StringComparer.Ordinal);
-        bool signal = result.RejectReasons.Any(x => x is "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "LOW_SIGNAL_TO_NOISE" or "STELLAR_HALO");
+        bool signal = result.RejectReasons.Any(x => x is "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "LOW_SIGNAL_WEIGHT" or "STELLAR_HALO");
         bool shape = result.RejectReasons.Any(x => x is "STAR_SHAPE_CONFIRMED" or "STAR_SIZE_INCREASE");
         return (guide ? 1 : 0) + (stars ? 1 : 0) + (background ? 1 : 0) + (signal ? 1 : 0) + (shape ? 1 : 0);
     }

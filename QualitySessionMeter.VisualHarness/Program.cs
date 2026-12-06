@@ -442,10 +442,11 @@ internal sealed class PreviewSettings {
     public double MaxBackgroundDecreasePercent { get; set; } = 30;
     public int AdaptiveThresholdModeIndex { get; set; } = 1;
     public int CalibrationWindow { get; set; } = 12;
-    public bool RejectLowSignalToNoise { get; set; } = true;
-    public double SignalToNoiseReviewPercent { get; set; } = 70;
-    public double MinSignalToNoisePercent { get; set; } = 60;
-    public string SignalToNoiseExample { get; set; } = "In a stack weighted by noise a frame at 70% of the best counts about as much as 49% of a best frame, one at 60% about as much as 36%.";
+    public bool RejectLowSignalWeight { get; set; } = true;
+    public double SignalWeightReviewPercent { get; set; } = 45;
+    public double MinSignalWeightPercent { get; set; } = 33;
+    public bool CompareSignalWithEarlierNights { get; set; } = true;
+    public string SignalWeightExample { get; set; } = "A frame at 45% of the best adds to a weighted stack about 45% of what a best frame adds. Below 33% a frame is rejected.";
     public double AutoSafetyMaxGuideRms { get; set; } = 2.50;
     public double AutoSafetyMaxExcursion { get; set; } = 4.0;
     public double AutoSafetyMaxHardExcursion { get; set; } = 8.0;

@@ -26,7 +26,7 @@ public sealed class QualitySessionRuntime : IDisposable {
     private readonly ISequenceMediator sequenceMediator;
     private readonly QualitySettings settings;
     private readonly BaselineEngine baseline = new();
-    private readonly StellarAnalysisPipeline stellarAnalysis = new();
+    private readonly StellarAnalysisPipeline stellarAnalysis = new(SignalWeightHistory.Shared);
     private readonly GuideCollector guideCollector;
     private readonly QualityEngine qualityEngine = new();
     private readonly ReferenceReview referenceReview;

@@ -78,6 +78,10 @@ public sealed class SessionReviewResult {
 /// </summary>
 public sealed class SessionReviewer {
     public const string ReviewFolder = "Reviews";
+    private readonly SignalWeightHistory earlierNights;
+
+    /// <param name="earlierNights">The saved best frames of each target, or null to compare within the reviewed night only.</param>
+    public SessionReviewer(SignalWeightHistory earlierNights = null) => this.earlierNights = earlierNights;
 
     public static IReadOnlyList<string> FindImages(string folder) {
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return Array.Empty<string>();
@@ -112,7 +116,7 @@ public sealed class SessionReviewer {
         bool guiding = frames.All(f => previous.TryGetValue(PreviousSessionReport.Key(f.Path), out var row) && row.HasGuideData);
         if (!guiding) { settings.EnableGuideRms = false; settings.EnableSustainedExcursion = false; settings.EnableHardExcursion = false; }
 
-        var engine = new QualityEngine(); var stellar = new StellarAnalysisPipeline(); var baseline = new BaselineEngine();
+        var engine = new QualityEngine(); var stellar = new StellarAnalysisPipeline(earlierNights); var baseline = new BaselineEngine();
         var review = new ReferenceReview(baseline, engine, stellar);
         var results = new List<FrameQualityResult>();
         var before = new Dictionary<int, PreviousFrame>();

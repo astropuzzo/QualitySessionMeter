@@ -216,7 +216,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
                 PastSessionProgressText = p.Done >= p.Total ? "Writing the report…" : $"Frame {p.Done + 1} of {p.Total}: {p.File}";
             });
             var source = new NinaReviewPixelSource(imageDataFactory, profileService);
-            pastSessionResult = await Task.Run(() => new SessionReviewer().RunAsync(folder, source, Settings, progress, pastSessionCancel.Token));
+            pastSessionResult = await Task.Run(() => new SessionReviewer(SignalWeightHistory.Shared).RunAsync(folder, source, Settings, progress, pastSessionCancel.Token));
             foreach (var change in pastSessionResult.Changes) PastSessionChanges.Add(change);
             // A sequence that started meanwhile keeps the panel; the night stays one click away.
             if (pastSessionResult.Frames.Count > 0 && !runtime.IsSequenceRunning) showNightWhenDone = true;

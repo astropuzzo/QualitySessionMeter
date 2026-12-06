@@ -12,7 +12,11 @@ public sealed class StellarAnalysisPipeline {
     private readonly StellarReferenceEngine references = new();
     private readonly HaloReferenceEngine halos = new();
     private readonly StarSizeReferenceEngine sizes = new();
-    private readonly SignalToNoiseReferenceEngine signalToNoise = new();
+    private readonly SignalWeightReferenceEngine signalWeight = new();
+    private readonly SignalWeightHistory earlierNights;
+
+    /// <param name="earlierNights">The saved best frames of each target, or null to compare within the session only.</param>
+    public StellarAnalysisPipeline(SignalWeightHistory earlierNights = null) => this.earlierNights = earlierNights;
 
     public ImageEvidence Analyze(BaselineKey context,ImageSample sample,GuideExposureMetrics guide,BaselineSnapshot baseline,int starCount,DateTime time,string side,QualitySettings settings) {
         if(!settings.ImageEvidenceEnabled)return new ImageEvidence {Detail="Stellar analysis disabled."};
@@ -35,7 +39,8 @@ public sealed class StellarAnalysisPipeline {
         else evidence=references.CompareShapes(context,evidence,time,side);
         evidence=halos.Compare(context,sample,evidence,time);
         evidence=sizes.Compare(context,evidence,time);
-        evidence=signalToNoise.Compare(context,evidence,time);
+        double scale=sample!=null && sample.PixelsPerSample>0?sample.ArcsecPerSample/sample.PixelsPerSample:double.NaN;
+        evidence=signalWeight.Compare(context,evidence,time,settings.CompareSignalWithEarlierNights?earlierNights:null,scale);
         return evidence with {ElapsedMilliseconds=clock.Elapsed.TotalMilliseconds};
     }
     public void AddReference(BaselineKey context,ImageSample sample,ImageEvidence evidence,FrameStatus status,DateTime time,string side,int window)
@@ -45,5 +50,5 @@ public sealed class StellarAnalysisPipeline {
         =>references.CompareReference(context,evidence,time,side);
     public void AddEvidenceReference(BaselineKey context,ImageEvidence evidence,FrameStatus status,DateTime time,string side,int window)
         =>references.AddEvidenceReference(context,evidence,status,time,side,window);
-    public void Clear(){references.Clear();halos.Clear();sizes.Clear();signalToNoise.Clear();}
+    public void Clear(){references.Clear();halos.Clear();sizes.Clear();signalWeight.Clear();}
 }
