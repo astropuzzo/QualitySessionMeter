@@ -2,6 +2,11 @@
 
 All notable QualitySessionMeter changes are summarized here. Detailed pre-store development history is also available from the repository's GitHub Releases and merged pull requests.
 
+## [1.4.4.2] - 2026-12-06
+
+- Show a reviewed night in the whole dock panel. After a review of a past night the timeline, tables, counts and rejected frames stayed on the live session, so nothing could be done with the night just checked. The panel now shows that night, a click on a rejected frame opens it in N.I.N.A.'s Image view, and a bar on top leads back to the live session. A new live frame brings the live session back by itself.
+- Choose a past night by picking one of its LIGHT frames. The folder picker showed no files, so a folder full of frames looked empty.
+
 ## [1.4.4.1] - 2026-12-04
 
 - Compare star width with the sharpest frames of the same session. The rolling references follow slow change, so stars that widened all night as the target sank stayed accepted. A frame is marked for review from 1.5× and rejected from 1.8× by default. Both limits and a rejection switch are in Plugin Options, with an example in pixels that follows the values entered.

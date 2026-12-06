@@ -47,7 +47,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     public CalibrationSuggestion Calibration => runtime.CurrentCalibrationSuggestion;
     public bool CalibrationAvailable => Calibration?.Available == true;
     private bool CalibrationApplied => Calibration?.Applied == true;
-    public Visibility CalibrationSuggestionVisibility => CalibrationAvailable || CalibrationApplied ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility CalibrationSuggestionVisibility => !showingPastNight && (CalibrationAvailable || CalibrationApplied) ? Visibility.Visible : Visibility.Collapsed;
     public string CalibrationStatus => CalibrationAvailable
         ? $"Worked out from {Calibration.SampleCount} stable accepted frames ({Calibration.Context})."
         : CalibrationApplied ? $"In use. The limits match {Calibration.SampleCount} stable accepted frames ({Calibration.Context})."
@@ -104,7 +104,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     public double AcceptanceRate => Usable + Rejected == 0 ? 0 : Usable * 100.0 / (Usable + Rejected);
     public double SessionQuality => Frames.Where(x => x.IsUsable).Select(x => x.OverallQuality).DefaultIfEmpty(0).Average();
     public double SessionConfidence => Frames.Where(x => x.IsUsable && !double.IsNaN(x.ConfidenceScore) && !double.IsInfinity(x.ConfidenceScore)).Select(x => x.ConfidenceScore).DefaultIfEmpty(0).Average();
-    public string SessionFolder => runtime.ActiveSessionFolder;
+    public string SessionFolder => showingPastNight ? pastSessionResult?.ReportFolder ?? "" : runtime.ActiveSessionFolder;
 #if QSM_DEVELOPMENT
     public bool IsSyntheticMode => runtime.IsSyntheticMode;
     public bool IsSyntheticRunning => runtime.IsSyntheticRunning;
@@ -119,6 +119,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 #if QSM_DEVELOPMENT
             if (runtime.IsSyntheticMode) return "SYNTHETIC LAB — NO CAMERA / NO REAL FILES";
 #endif
+            if (showingPastNight) return "A past night, checked with the limits in use now. No file in it was renamed or moved.";
             if (!Settings.Enabled) return "QSM is off. No frame is checked.";
             if (Settings.MonitorOnly) return $"Checking {ScopeText}. Monitor only: no file is renamed or moved.";
             return $"Checking {ScopeText}. A rejected file {RejectedFileText}.";
@@ -155,6 +156,14 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     private double pastSessionProgress;
     private string pastSessionProgressText = "";
     public ObservableCollection<ReviewedFrame> PastSessionChanges { get; } = new();
+    // While true, every card shows the reviewed night instead of the live session.
+    private bool showingPastNight;
+    public bool ShowingPastNight => showingPastNight;
+    public Visibility PastNightVisibility => showingPastNight ? Visibility.Visible : Visibility.Collapsed;
+    public string PastNightText => !showingPastNight || pastSessionResult == null ? ""
+        : $"Showing a past night: {pastSessionResult.Frames.Count} frames from {pastSessionResult.Folder}. Live frames are still checked and recorded.";
+    public bool CanShowPastNight => !showingPastNight && !PastSessionRunning && pastSessionResult?.Frames.Count > 0;
+    public bool CanStartNewSession => !showingPastNight;
     public bool PastSessionRunning { get => pastSessionRunning; private set { pastSessionRunning = value; RaisePastSession(); } }
     public double PastSessionProgress { get => pastSessionProgress; private set { pastSessionProgress = value; RaisePropertyChanged(); } }
     public string PastSessionProgressText { get => pastSessionProgressText; private set { pastSessionProgressText = value ?? ""; RaisePropertyChanged(); } }
@@ -167,6 +176,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 
     private void RaisePastSession() {
         RaisePropertyChanged(nameof(PastSessionRunning));
+        RaisePropertyChanged(nameof(CanShowPastNight));
         RaisePropertyChanged(nameof(PastSessionSummary));
         RaisePropertyChanged(nameof(PastSessionHasReport));
         RaisePropertyChanged(nameof(PastSessionIdleVisibility));
@@ -184,9 +194,14 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
             RaisePastSession();
             return;
         }
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Folder with the LIGHT frames of a past night", Multiselect = false };
+        // A file picker, not a folder picker: a folder picker hides the frames, so the folder looks empty.
+        var dialog = new Microsoft.Win32.OpenFileDialog {
+            Title = "Choose one LIGHT frame of the night. QSM checks every frame in its folder.",
+            Filter = "FITS or XISF frames|*.fits;*.fit;*.fts;*.xisf|All files|*.*", Multiselect = false, CheckFileExists = true
+        };
         if (dialog.ShowDialog() != true) return;
-        string folder = dialog.FolderName;
+        string folder = Path.GetDirectoryName(dialog.FileName);
+        if (showingPastNight) ShowLiveSession();
 
         pastSessionCancel = new CancellationTokenSource();
         pastSessionResult = null;
@@ -203,6 +218,8 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
             var source = new NinaReviewPixelSource(imageDataFactory, profileService);
             pastSessionResult = await Task.Run(() => new SessionReviewer().RunAsync(folder, source, Settings, progress, pastSessionCancel.Token));
             foreach (var change in pastSessionResult.Changes) PastSessionChanges.Add(change);
+            // A sequence that started meanwhile keeps the panel; the night stays one click away.
+            if (pastSessionResult.Frames.Count > 0 && !runtime.IsSequenceRunning) showNightWhenDone = true;
         } catch (Exception ex) {
             pastSessionResult = new SessionReviewResult { Problem = "The review could not be completed: " + ex.Message };
             NINA.Core.Utility.Logger.Error(ex);
@@ -211,6 +228,38 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
             pastSessionCancel = null;
             PastSessionRunning = false;
         }
+        if (showNightWhenDone) { showNightWhenDone = false; ShowPastNight(); }
+    }
+
+    private bool showNightWhenDone;
+
+    private void ShowPastNight() {
+        if (pastSessionResult == null || pastSessionResult.Frames.Count == 0) return;
+        showingPastNight = true;
+        ShowFrames(pastSessionResult.Frames.Select(f => f.Result));
+    }
+
+    private void ShowLiveSession() {
+        if (!showingPastNight) return;
+        showingPastNight = false;
+        ShowFrames(runtime.Store.Results);
+    }
+
+    private void ShowFrames(IEnumerable<FrameQualityResult> frames) {
+        // A selection from the other session must not survive: frame numbers repeat between nights.
+        selectedRejectedFrame = null;
+        ReviewMessage = "Select a rejected frame to review it in N.I.N.A.'s Image view.";
+        Frames.Clear();
+        foreach (var frame in frames.TakeLast(500)) Frames.Add(frame);
+        CurrentFrame = Frames.LastOrDefault();
+        RefreshDerivedViews();
+        RaiseAllSummary();
+        RaiseCalibrationSummary();
+        RaisePastSession();
+        RaisePropertyChanged(nameof(ShowingPastNight));
+        RaisePropertyChanged(nameof(PastNightVisibility));
+        RaisePropertyChanged(nameof(PastNightText));
+        RaisePropertyChanged(nameof(CanStartNewSession));
     }
 
     private void CancelPastSession() => pastSessionCancel?.Cancel();
@@ -228,6 +277,8 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     }
 
     public ICommand ReviewPastSessionCommand { get; }
+    public ICommand ShowPastNightCommand { get; }
+    public ICommand ShowLiveSessionCommand { get; }
     public ICommand CancelPastSessionCommand { get; }
     public ICommand OpenPastSessionReportCommand { get; }
     public ICommand OpenPastSessionFolderCommand { get; }
@@ -284,6 +335,8 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
         RestoreSelectedRejectedCommand = new AsyncRelayCommand(RestoreSelectedRejectedAsync);
         ApplyCalibrationCommand = new RelayCommand(runtime.ApplyCurrentCalibrationSuggestion);
         ReviewPastSessionCommand = new AsyncRelayCommand(ReviewPastSessionAsync);
+        ShowPastNightCommand = new RelayCommand(ShowPastNight);
+        ShowLiveSessionCommand = new RelayCommand(ShowLiveSession);
         CancelPastSessionCommand = new RelayCommand(CancelPastSession);
         OpenPastSessionReportCommand = new RelayCommand(OpenPastSessionReport);
         OpenPastSessionFolderCommand = new RelayCommand(OpenPastSessionFolder);
@@ -371,6 +424,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 
     private void RuntimeFrameReviewChanged(object sender, FrameQualityResult frame) {
         void Apply() {
+            if (showingPastNight) return;
             RefreshDerivedViews();
             RaisePropertyChanged(nameof(CanRestoreSelectedRejected));
             RaiseAllSummary();
@@ -402,6 +456,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     }
 
     private void ReloadLiveFrames() {
+        if (showingPastNight) { ShowLiveSession(); return; }
         Frames.Clear();
         foreach (var frame in runtime.Store.Results.TakeLast(500)) Frames.Add(frame);
         CurrentFrame = Frames.LastOrDefault();
@@ -411,6 +466,8 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 
     private void RuntimeFrameProcessed(object sender, FrameQualityResult frame) {
         void Apply() {
+            // A frame taken now matters more than an old night; the store already holds it.
+            if (showingPastNight) { ShowLiveSession(); return; }
             Frames.Add(frame);
             while (Frames.Count > 500) Frames.RemoveAt(0);
             CurrentFrame = frame;
@@ -428,6 +485,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     private void RuntimeSyntheticStateChanged(object sender, EventArgs e) {
         void Apply() {
             bool nowSynthetic = runtime.IsSyntheticMode;
+            if (nowSynthetic && showingPastNight) ShowLiveSession();
             if (nowSynthetic && !lastSyntheticMode) {
                 Frames.Clear();
                 CurrentFrame = null;
@@ -492,6 +550,8 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     }
 
     private void ResetSession() {
+        // It clears the live references, not the night on screen.
+        if (showingPastNight) return;
 #if QSM_DEVELOPMENT
         if (runtime.IsSyntheticMode) return;
 #endif
@@ -504,13 +564,13 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
     }
 
     private void OpenSessionFolder() {
-        var path = runtime.ActiveSessionFolder;
+        var path = SessionFolder;
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)) return;
         Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
     }
 
     private void OpenReport() {
-        var folder = runtime.ActiveSessionFolder;
+        var folder = SessionFolder;
         if (string.IsNullOrWhiteSpace(folder)) return;
         var path = Path.Combine(folder, "report.html");
         if (!File.Exists(path)) return;
