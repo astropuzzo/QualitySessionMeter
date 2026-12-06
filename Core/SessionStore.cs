@@ -168,7 +168,7 @@ public sealed class SessionStore {
                 "PredictiveWarning,PredictiveConfidence,PredictiveChannel,PredictiveMessage,PredictiveFramesToThreshold," +
                 "EnvironmentAvailable,CloudCover,Humidity,WindSpeed,WindGust,SkyQuality,AmbientTemperature,DewPoint,EnvironmentalHint," +
                 "Status,RejectReasons,ProbableCause,ErrorMessage,MonitorOnly,AssessmentVersion,ReviewReasons,DecisionSummary,ImageEvidenceAvailable,ImageStars,StarAxisRatio,StarTailStrength,ThresholdsUsed,GuideFalsePositive,StarEccentricity,StarDoublePeak,StarMedianFlux,ShapeAnalysisMs,StarCountFalsePositive,ExtendedAvailable,VerifiedRegions,RemotePeakStrength,RemotePeakSupport,SearchRadiusArcsec,RelativeStellarFlux,MatchedStars,StellarReferenceFrames,StarFwhmPixels,StarFwhmRatio,StellarReferenceAgeMinutes,SessionRelativeStellarFlux,StellarSignalTrendUsed,StellarSignalTrendPercentPerHour,MinimumSessionSignalPercent," +
-                "CameraOffset,ReadoutModeIndex,PierSide,ImageWidth,ImageHeight,PhotometryState,ExpectedReferenceStars,MissingReferenceStars,AffectedStarFraction,LowerQuartileRelativeFlux,PhotometryRegionsMeasured,PhotometryRegionsExpected,PhotometryCoverageReliable,SpatialSignalInconsistent,RegionalSignalMinimum,RelativeFluxUpperBound,SessionFluxUpperBound,RegionalSignalUpperMinimum,HaloIndex,HaloReferenceIndex,HaloRatio,HaloReferenceFrames,StarSizeReference,StarSizeRatio,AltitudeDegrees";
+                "CameraOffset,ReadoutModeIndex,PierSide,ImageWidth,ImageHeight,PhotometryState,ExpectedReferenceStars,MissingReferenceStars,AffectedStarFraction,LowerQuartileRelativeFlux,PhotometryRegionsMeasured,PhotometryRegionsExpected,PhotometryCoverageReliable,SpatialSignalInconsistent,RegionalSignalMinimum,RelativeFluxUpperBound,SessionFluxUpperBound,RegionalSignalUpperMinimum,HaloIndex,HaloReferenceIndex,HaloRatio,HaloReferenceFrames,StarSizeReference,StarSizeRatio,AltitudeDegrees,SignalToNoise,SignalToNoiseReference,SignalToNoiseRatio,SignalToNoiseReferenceFrames";
 
     private async Task AppendCsvAsync(FrameQualityResult r) {
         var path = Path.Combine(SessionFolder, "frames.csv");
@@ -221,7 +221,8 @@ public sealed class SessionStore {
             Num(r.ImageEvidence.PhotometryRegionsMeasured),Num(r.ImageEvidence.PhotometryRegionsExpected),Bool(r.ImageEvidence.PhotometryCoverageReliable),Bool(r.ImageEvidence.SpatialSignalInconsistent),
             Num(r.ImageEvidence.RegionalSignalMinimum),Num(r.ImageEvidence.RelativeFluxUpperBound),Num(r.ImageEvidence.SessionFluxUpperBound),Num(r.ImageEvidence.RegionalSignalUpperMinimum),
             Num(r.ImageEvidence.HaloIndex),Num(r.ImageEvidence.HaloReferenceIndex),Num(r.ImageEvidence.HaloRatio),Num(r.ImageEvidence.HaloReferenceFrames),
-            Num(r.ImageEvidence.StarSizeReference),Num(r.ImageEvidence.StarSizeRatio),Num(r.AltitudeDegrees)
+            Num(r.ImageEvidence.StarSizeReference),Num(r.ImageEvidence.StarSizeRatio),Num(r.AltitudeDegrees),
+            Num(r.ImageEvidence.SignalToNoise),Num(r.ImageEvidence.SignalToNoiseReference),Num(r.ImageEvidence.SignalToNoiseRatio),Num(r.ImageEvidence.SignalToNoiseReferenceFrames)
         };
         return string.Join(",", fields);
     }

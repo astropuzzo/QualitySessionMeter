@@ -253,6 +253,27 @@
                     <TextBlock Grid.Column="2" Text="times the width of the sharpest stars. Allowed: 1.2 to 4." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
                 </Grid>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding Settings.StarSizeExample}"/>
+                <TextBlock Text="Signal to noise" FontWeight="SemiBold" Margin="16,14,0,2"/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="How bright the stars stand out from the noise of the sky, compared with the best frames of the same session. A low target loses star light in the thicker air and its sky gets brighter, so the value drops even when nothing changes suddenly. The rolling references above follow that slow change; this check does not. A rejection needs seven earlier frames of the session; before that a frame is marked for review."/>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Mark for review below" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.SignalToNoiseReviewPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="percent of the best frames. The frame is kept. Allowed: 10 to 100; never below the rejection limit." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Reject low signal to noise" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectLowSignalToNoise}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="Off: no frame is rejected for signal to noise. Low frames are only marked for review." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Reject below" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.MinSignalToNoisePercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="percent of the best frames. Allowed: 10 to 95." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding Settings.SignalToNoiseExample}"/>
                 <TextBlock Text="Halo around bright stars" FontWeight="SemiBold" Margin="16,14,0,2"/>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Thin cloud, fog and dew on the optics put a glow around bright stars. QSM measures the glow around the brightest star of the frame and compares it with the same star earlier in the night. A value of 1 is a clean star."/>
                 <Grid Margin="16,5,0,5">

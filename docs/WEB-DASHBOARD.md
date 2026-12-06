@@ -78,7 +78,7 @@ The browser view uses the same read-only QSM snapshot model as the companion int
 - the last frame: verdict, Quality, target and filter;
 - Guide RMS in the exposure;
 - stars and sky background against the reference frames;
-- star width against the sharpest frames of the session, and the halo around bright stars;
+- star width against the sharpest frames of the session, the halo around bright stars, and signal to noise against the best frames of the session;
 - why the frame was rejected or marked for review;
 - file name;
 - latest saved LIGHT preview;

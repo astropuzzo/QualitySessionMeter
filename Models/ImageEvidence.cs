@@ -79,6 +79,12 @@ public sealed record ImageEvidence {
     public double StarSizeRatio { get; init; } = double.NaN;
     public int StarSizeReferenceFrames { get; init; }
     public bool StarSizeComparable => double.IsFinite(StarSizeRatio) && StarSizeRatio > 0;
+    // Median brightness of the measured stars over the sky noise, against the best frames of the same session.
+    public double SignalToNoise { get; init; } = double.NaN;
+    public double SignalToNoiseReference { get; init; } = double.NaN;
+    public double SignalToNoiseRatio { get; init; } = double.NaN;
+    public int SignalToNoiseReferenceFrames { get; init; }
+    public bool SignalToNoiseComparable => double.IsFinite(SignalToNoiseRatio) && SignalToNoiseRatio > 0;
     public bool RemotePeakConfirmed => ExtendedAvailable && RemotePeakStrength >= Limits.MaxRemotePeakPercent / 100 && RemotePeakSupport >= Limits.DeformedFraction;
     public bool PhotometryAvailable => ReferenceFrames >= 2 && MatchedStars >= 20 && double.IsFinite(RelativeFlux) && RelativeFlux >= 0;
     public double Eccentricity => AxisRatio >= 1 ? Math.Sqrt(1 - 1 / (AxisRatio * AxisRatio)) : double.NaN;
@@ -132,6 +138,12 @@ public sealed record ImageEvidence {
         const string marker = " Star width ";
         if (!StarSizeComparable || Detail.Contains(marker, StringComparison.Ordinal)) return this;
         return this with { Detail = Detail + $"{marker}{StarSizeRatio:0.00} times the session's sharpest." };
+    }
+
+    public ImageEvidence WithSignalToNoiseDetail() {
+        const string marker = " Signal to noise ";
+        if (!SignalToNoiseComparable || Detail.Contains(marker, StringComparison.Ordinal)) return this;
+        return this with { Detail = Detail + $"{marker}{SignalToNoiseRatio * 100:0}% of the session's best." };
     }
 
     public double Quality => !Available ? double.NaN : Math.Clamp(100 - Math.Max(

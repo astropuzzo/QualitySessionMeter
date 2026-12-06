@@ -6,6 +6,8 @@ All notable QualitySessionMeter changes are summarized here. Detailed pre-store 
 
 - Show a reviewed night in the whole dock panel. After a review of a past night the timeline, tables, counts and rejected frames stayed on the live session, so nothing could be done with the night just checked. The panel now shows that night, a click on a rejected frame opens it in N.I.N.A.'s Image view, and a bar on top leads back to the live session. A new live frame brings the live session back by itself.
 - Choose a past night by picking one of its LIGHT frames. The folder picker showed no files, so a folder full of frames looked empty.
+- Show the guiding limits in pixels of your images in Plugin Options, from the focal length and pixel size in the N.I.N.A. profile, with a sentence on what an arcsecond measures.
+- Compare signal to noise with the best frames of the same session. On a night that sinks to low altitude the stars dim and the sky brightens slowly, and the rolling references follow that change, so no frame was flagged. A frame is marked for review below 70% and rejected below 50% of the best by default, with the limits and a rejection switch in Plugin Options. The value is shown in the dock panel, the Web Dashboard, the HTML report, `frames.csv` and the mobile bridge.
 - Take the session's sharpest star width from the five sharpest earlier frames. It was the 15th percentile of all earlier frames, which climbed as wide frames piled up, so on a night that sank to low altitude the limit rose with the stars and no frame was rejected. On four recorded nights of IC 63 the frames rejected for star width go from 0, 0, 3 and 19 to 3, 7, 11 and 30.
 
 ## [1.4.4.1] - 2026-12-04

@@ -166,6 +166,7 @@ Each rule has a stable code in exports and a name in the interface:
 | `LOW_SESSION_SIGNAL` | Signal below session minimum | Transparency (T) |
 | `STELLAR_HALO` | Halo around bright stars | Transparency (T) |
 | `STAR_SIZE_INCREASE` | Stars wider than the session's sharpest | Star shape (S) |
+| `LOW_SIGNAL_TO_NOISE` | Signal to noise below the session's best | Transparency (T) |
 | `BACKGROUND_HIGH` | Brighter sky background (review) | Sky background (B) |
 | `COUNT_SIGNAL_MISMATCH` | Count flag retained for review with moderate measured signal | Transparency (T) |
 | `SIGNAL_COMPARISON_FAILED` | Established signal comparison unavailable | Transparency (T) |
@@ -192,6 +193,15 @@ A frame is marked for review when the ratio reaches 2× and the extra glow also 
 The rolling references follow slow change, so a target that sinks all night never looks wider than the frames just before it. This check compares the median star width (FWHM) of a frame with the **sharpest frames of the same session**: the median of the five sharpest widths measured so far in the same context, on either side of the meridian. A percentile of all earlier frames would climb as wide frames pile up, and the limit would rise with the stars. At least four earlier frames with a complete shape measurement are needed, and a pause of six hours starts a new session.
 
 A frame is marked for review from 1.5× and rejected from 1.8× by default. Both limits and the rejection switch are in Plugin Options under Wide stars. With sharpest frames at 3.0 px that is 4.5 px and 5.4 px. A low target, worse seeing and focus drift all widen the stars; QSM reports the ratio and, when the mount supplies it, the altitude of the target, and does not choose between causes. Wide stars do not freeze the references: star count, background and signal keep following the session.
+
+## Signal to noise
+
+**Unit:** percent of the session's best frames (%)
+**Direction:** higher is better; about 100% is as good as the session gets.
+
+The value of a frame is the median brightness of the measured stars divided by the noise of the sky around them. A low target loses star light in the thicker air and its sky gets brighter, so the value drops slowly through the night. The rolling star-count and background references follow that slow change, so this check compares each frame with the **best frames of the same session** instead: the median of the five highest values measured so far in the same context, on either side of the meridian. At least four earlier frames are needed, a rejection needs seven, and a pause of six hours starts a new session. Cloudy frames only add low values, so they cannot lower the reference.
+
+A frame is marked for review below 70% and rejected below 50% by default. Both limits and the rejection switch are in Plugin Options under Signal to noise. In a stack weighted by noise a frame counts with the square of its signal to noise, so a frame at 70% counts about as much as half a best frame and one at 50% about a quarter. A low value does not freeze the references: star count, background and signal keep following the session. On 2026-12-05, IC 63 from 71 to 18 degrees, the value fell to 43% of the best; the last 13 frames were below 70% and the last three below 50%.
 
 ## Stellar shape, tails and repeated peaks
 

@@ -21,6 +21,7 @@ if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressio
         else if (args[0] == "--accuracy-regressions") AccuracyRegressionCheck.Run(Verify);
         else if (args[0] == "--halo-regressions") HaloRegressionCheck.Run(Verify);
         else if (args[0] == "--star-size-regressions") StarSizeRegressionCheck.Run(Verify);
+        else if (args[0] == "--signal-to-noise-regressions") SignalToNoiseRegressionCheck.Run(Verify);
         else if (args[0] == "--session-review-regressions") await SessionReviewRegressionCheck.Run(Verify);
         else if (args[0] == "--report-regressions") await ReportRegressionCheck.Run(Verify);
         else GuardrailRegressionCheck.Run(Verify);
@@ -277,6 +278,7 @@ FrameReviewRegressionCheck.Run(Check);
 AccuracyRegressionCheck.Run(Check);
 HaloRegressionCheck.Run(Check);
 StarSizeRegressionCheck.Run(Check);
+SignalToNoiseRegressionCheck.Run(Check);
 await SessionStorageCheck.Run(Check);
 await SessionReviewRegressionCheck.Run(Check);
 await ReportRegressionCheck.Run(Check);
