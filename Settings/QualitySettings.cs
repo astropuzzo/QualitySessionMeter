@@ -170,8 +170,8 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         }
     }
     public double MaxStarSizeRatio {
-        get => SafeShapeValue(nameof(MaxStarSizeRatio),1.8,1.2,4);
-        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):1.8);Raise();Raise(nameof(StarSizeReviewRatio));Raise(nameof(StarSizeExample)); }
+        get => SafeShapeValue(nameof(MaxStarSizeRatio),2.0,1.2,4);
+        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):2.0);Raise();Raise(nameof(StarSizeReviewRatio));Raise(nameof(StarSizeExample)); }
     }
     // Review can never start above the rejection limit.
     public double StarSizeReviewRatio {
@@ -183,8 +183,8 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         set { accessor.SetValueBoolean(nameof(RejectLowSignalToNoise), value); Raise(); Raise(nameof(SignalToNoiseExample)); }
     }
     public double MinSignalToNoisePercent {
-        get => SafeShapeValue(nameof(MinSignalToNoisePercent),50,10,95);
-        set { accessor.SetValueDouble(nameof(MinSignalToNoisePercent),double.IsFinite(value)?Clamp(value,10,95):50);Raise();Raise(nameof(SignalToNoiseReviewPercent));Raise(nameof(SignalToNoiseExample)); }
+        get => SafeShapeValue(nameof(MinSignalToNoisePercent),60,10,95);
+        set { accessor.SetValueDouble(nameof(MinSignalToNoisePercent),double.IsFinite(value)?Clamp(value,10,95):60);Raise();Raise(nameof(SignalToNoiseReviewPercent));Raise(nameof(SignalToNoiseExample)); }
     }
     // Review always starts at or above the rejection limit.
     public double SignalToNoiseReviewPercent {

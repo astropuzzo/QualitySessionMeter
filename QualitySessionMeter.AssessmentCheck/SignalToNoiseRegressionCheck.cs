@@ -34,9 +34,9 @@ internal static class SignalToNoiseRegressionCheck {
             21.49,21.49,21.16,21.03,21.82,21.43,22.28,22.28,22.54,22.02,21.75,21.88,22.15,22.54,21.36,22.02,23.59,23.19,23.19,23.06,23.00,22.93,
             22.80,23.59,23.85,24.31,23.85,24.37,24.90,24.64,24.90,24.64,27.00,26.47,26.93,26.73,26.21,26.54,26.73,26.67,27.26,28.37,29.35,30.07 };
         var settings = new QualitySettings(new InMemoryPluginOptionsAccessor()) { ImageEvidenceEnabled = true, MonitorOnly = true };
-        check(settings.RejectLowSignalToNoise && settings.SignalToNoiseReviewPercent == 70 && settings.MinSignalToNoisePercent == 50,
-            "by default low signal to noise is reviewed below 70% and rejected below 50% of the best");
-        check(settings.SignalToNoiseExample == $"In a stack weighted by noise a frame at {.7:0%} of the best counts about as much as {.49:0%} of a best frame, one at {.5:0%} about as much as {.25:0%}.",
+        check(settings.RejectLowSignalToNoise && settings.SignalToNoiseReviewPercent == 70 && settings.MinSignalToNoisePercent == 60,
+            "by default low signal to noise is reviewed below 70% and rejected below 60% of the best");
+        check(settings.SignalToNoiseExample == $"In a stack weighted by noise a frame at {.7:0%} of the best counts about as much as {.49:0%} of a best frame, one at {.6:0%} about as much as {.36:0%}.",
             "the options page says what the two limits mean for a stack");
         var night = new SignalToNoiseReferenceEngine(); int reviewed = 0, rejected = 0, firstReview = 0, firstReject = 0; double lowest = 1;
         for (int i = 0; i < flux.Length; i++) {
@@ -46,7 +46,7 @@ internal static class SignalToNoiseRegressionCheck {
             if (e.SignalToNoiseRatio * 100 < settings.MinSignalToNoisePercent && e.SignalToNoiseReferenceFrames >= SignalToNoiseReferenceEngine.MinimumRejectFrames) { rejected++; if (firstReject == 0) firstReject = i + 1; }
             else if (e.SignalToNoiseRatio * 100 < settings.SignalToNoiseReviewPercent) { reviewed++; if (firstReview == 0) firstReview = i + 1; }
         }
-        check(reviewed == 10 && firstReview == 53 && rejected == 3 && firstReject == 64 && lowest < .44,
+        check(reviewed == 6 && firstReview == 53 && rejected == 7 && firstReject == 55 && lowest < .44,
             $"the recorded night marks its low frames: review {reviewed} from frame {firstReview}, reject {rejected} from frame {firstReject}, lowest {lowest:0.00}");
 
         var baseline = new BaselineSnapshot { StarsReady = true, BackgroundReady = true, StarMedian = 1000, BackgroundMedian = 1000, StarSamples = 8, BackgroundSamples = 8 };
@@ -59,21 +59,21 @@ internal static class SignalToNoiseRegressionCheck {
             Guide = new GuideExposureMetrics { HasData = true, Samples = 60, RmsArcsec = .5, MaxExcursionArcsec = 1 } }, settings);
         var fine = Assess(.9);
         check(fine.Status == FrameStatus.Accepted && fine.OverallQuality > 90, "a frame near the session's best leaves the verdict alone");
-        var review = Assess(.6, 25);
+        var review = Assess(.65, 25);
         check(review.Status == FrameStatus.Warning && review.ReviewReasons.SequenceEqual(new[] { "LOW_SIGNAL_TO_NOISE" })
-            && review.DecisionSummary == $"Accepted for review: signal to noise {60}% of the best frames of this session, with the target at 25° altitude."
+            && review.DecisionSummary == $"Accepted for review: signal to noise {65}% of the best frames of this session, with the target at 25° altitude."
             && review.OverallQuality < fine.OverallQuality, "low signal to noise is kept for review, with the altitude stated");
         check(ExposureAssessment.CanTrainBaseline(review) && ExposureAssessment.CanTrainPhotometry(review), "low signal to noise does not freeze the session references");
         var rejectedFrame = Assess(.4, 19);
         check(rejectedFrame.Status == FrameStatus.Rejected && rejectedFrame.RejectReasons.SequenceEqual(new[] { "LOW_SIGNAL_TO_NOISE" })
-            && rejectedFrame.DecisionSummary == $"Rejected: signal to noise {40}% of the best frames of this session (limit {50}%), with the target at 19° altitude.",
+            && rejectedFrame.DecisionSummary == $"Rejected: signal to noise {40}% of the best frames of this session (limit {60}%), with the target at 19° altitude.",
             "signal to noise below the limit rejects the frame and names the measurement");
         check(new[] { 4, 5, 6 }.All(n => Assess(.4, frames: n).Status == FrameStatus.Warning) && Assess(.4, frames: SignalToNoiseReferenceEngine.MinimumRejectFrames).Status == FrameStatus.Rejected,
             "a reference of fewer than seven frames marks low signal to noise for review and never rejects");
         settings.RejectLowSignalToNoise = false;
         check(Assess(.2).Status == FrameStatus.Warning && settings.SignalToNoiseExample.EndsWith("No frame is rejected for signal to noise."), "with rejection off low frames are only reviewed");
         settings.RejectLowSignalToNoise = true; settings.SignalToNoiseReviewPercent = 30;
-        check(settings.SignalToNoiseReviewPercent == 50 && Assess(.45).Status == FrameStatus.Rejected && Assess(.55).Status == FrameStatus.Accepted, "review never starts below the rejection limit");
+        check(settings.SignalToNoiseReviewPercent == 60 && Assess(.55).Status == FrameStatus.Rejected && Assess(.65).Status == FrameStatus.Accepted, "review never starts below the rejection limit");
         settings.SignalToNoiseReviewPercent = 70;
         check(QualityVocabulary.ReasonLabel("LOW_SIGNAL_TO_NOISE") == "Signal to noise below the session's best" && QualityVocabulary.ChannelOf("LOW_SIGNAL_TO_NOISE") == QualityChannel.Transparency,
             "the signal-to-noise rule has a name and belongs to the transparency channel");
