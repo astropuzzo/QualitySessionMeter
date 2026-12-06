@@ -45,7 +45,8 @@ The current hard-rule channels are:
 - measured stellar signal loss against matched prior clean frames;
 - combined sudden signal loss and fewer stars;
 - a halo around the brightest saturated star, compared with its clean level in the same session;
-- star width compared with the sharpest frames of the same session.
+- star width compared with the sharpest frames of the same session;
+- signal to noise compared with the best frames of the same session.
 
 Stellar analysis measures eccentricity, asymmetric tails and repeated secondary images. Stellar damage can reject a frame without a guiding alarm. Guide and star-count flags require sufficient measured evidence to be cleared. Background changes require review and cannot reject a frame alone. Signal comparison samples the center and four outer regions; its coverage is shown separately from shape coverage. Exact bounds are listed in [SETTINGS.md](docs/SETTINGS.md#star-analysis).
 
@@ -64,7 +65,7 @@ QSM has one configuration surface: **Plugin Options**. The duplicate development
 The Imaging dock panel shows, from top to bottom:
 
 - the last frame: its verdict in a sentence, Quality, Evidence strength and the measured star profile;
-- what was measured in that frame: Guide RMS, star count, sky background, star width, star brightness and halo;
+- what was measured in that frame: Guide RMS, star count, sky background, star width, star brightness, halo and signal to noise;
 - the session counts: captured, accepted, to review, rejected, provisional, share of frames kept and their mean quality;
 - suggested limits with **Apply these limits** and **Ignore**, only while a suggestion is ready or in use;
 - a three-band timeline with the limits in use, event markers and an adaptive **Frame #** axis;
