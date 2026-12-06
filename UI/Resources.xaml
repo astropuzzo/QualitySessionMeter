@@ -114,6 +114,11 @@
                             <TextBlock Text="{Binding CurrentFrame.HaloText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
                             <TextBlock Text="{Binding CurrentFrame.HaloNoteText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
                         </StackPanel>
+                        <StackPanel Width="150" Margin="0,0,14,10">
+                            <TextBlock Text="Signal to noise" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
+                            <TextBlock Text="{Binding CurrentFrame.SignalToNoiseText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
+                            <TextBlock Text="{Binding CurrentFrame.SignalToNoiseNoteText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
+                        </StackPanel>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -227,6 +232,7 @@
                                 <DataGridTextColumn Header="Sky" Binding="{Binding BackgroundDeltaText}" Width="70"/>
                                 <DataGridTextColumn Header="Star width" Binding="{Binding StarWidthRatioText}" Width="110"/>
                                 <DataGridTextColumn Header="Halo" Binding="{Binding HaloText}" Width="95"/>
+                                <DataGridTextColumn Header="Signal to noise" Binding="{Binding SignalToNoiseText}" Width="110"/>
                                 <DataGridTemplateColumn Header="Star shape" CellTemplate="{StaticResource QsmStarEvidenceCell}" Width="130"/>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="*"/>
                             </DataGrid.Columns>

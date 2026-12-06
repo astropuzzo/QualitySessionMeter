@@ -178,6 +178,29 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         get => Math.Min(SafeShapeValue(nameof(StarSizeReviewRatio),1.5,1.1,4), MaxStarSizeRatio);
         set { accessor.SetValueDouble(nameof(StarSizeReviewRatio),double.IsFinite(value)?Clamp(value,1.1,4):1.5);Raise();Raise(nameof(StarSizeExample)); }
     }
+    public bool RejectLowSignalToNoise {
+        get => accessor.GetValueBoolean(nameof(RejectLowSignalToNoise), true);
+        set { accessor.SetValueBoolean(nameof(RejectLowSignalToNoise), value); Raise(); Raise(nameof(SignalToNoiseExample)); }
+    }
+    public double MinSignalToNoisePercent {
+        get => SafeShapeValue(nameof(MinSignalToNoisePercent),50,10,95);
+        set { accessor.SetValueDouble(nameof(MinSignalToNoisePercent),double.IsFinite(value)?Clamp(value,10,95):50);Raise();Raise(nameof(SignalToNoiseReviewPercent));Raise(nameof(SignalToNoiseExample)); }
+    }
+    // Review always starts at or above the rejection limit.
+    public double SignalToNoiseReviewPercent {
+        get => Math.Max(SafeShapeValue(nameof(SignalToNoiseReviewPercent),70,10,100), MinSignalToNoisePercent);
+        set { accessor.SetValueDouble(nameof(SignalToNoiseReviewPercent),double.IsFinite(value)?Clamp(value,10,100):70);Raise();Raise(nameof(SignalToNoiseExample)); }
+    }
+    /// <summary>What the two limits mean for a stack weighted by noise, where a frame counts with the square of its signal to noise.</summary>
+    public string SignalToNoiseExample {
+        get {
+            double review = SignalToNoiseReviewPercent / 100, reject = MinSignalToNoisePercent / 100;
+            string weight = $"In a stack weighted by noise a frame at {review:0%} of the best counts about as much as {review * review:0%} of a best frame";
+            return RejectLowSignalToNoise && reject < review ? $"{weight}, one at {reject:0%} about as much as {reject * reject:0%}."
+                : RejectLowSignalToNoise ? $"In a stack weighted by noise a frame at {reject:0%} of the best counts about as much as {reject * reject:0%} of a best frame."
+                : $"{weight}. No frame is rejected for signal to noise.";
+        }
+    }
     public bool RejectStellarHalo {
         get => accessor.GetValueBoolean(nameof(RejectStellarHalo), true);
         set { accessor.SetValueBoolean(nameof(RejectStellarHalo), value); Raise(); }

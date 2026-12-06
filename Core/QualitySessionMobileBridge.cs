@@ -132,7 +132,10 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
                 ["haloReviewRatio"] = settings.HaloReviewRatio,
                 ["rejectWideStars"] = settings.RejectWideStars,
                 ["maxStarSizeRatio"] = settings.MaxStarSizeRatio,
-                ["starSizeReviewRatio"] = settings.StarSizeReviewRatio
+                ["starSizeReviewRatio"] = settings.StarSizeReviewRatio,
+                ["rejectLowSignalToNoise"] = settings.RejectLowSignalToNoise,
+                ["minSignalToNoisePercent"] = settings.MinSignalToNoisePercent,
+                ["signalToNoiseReviewPercent"] = settings.SignalToNoiseReviewPercent
             },
             ["series"] = new Dictionary<string, object> {
                 ["quality"] = Series("Quality", "#8AB4F8", "score", "0–100; higher is better"),
@@ -213,6 +216,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         ["haloIndex"] = JsonNumber(frame.ImageEvidence.HaloIndex),
         ["haloReferenceFrames"] = frame.ImageEvidence.HaloReferenceFrames,
         ["starSizeRatio"] = JsonNumber(frame.ImageEvidence.StarSizeRatio),
+        ["signalToNoiseRatio"] = JsonNumber(frame.ImageEvidence.SignalToNoiseRatio),
         ["starSizeReference"] = JsonNumber(frame.ImageEvidence.StarSizeReference),
         ["altitudeDegrees"] = JsonNumber(frame.AltitudeDegrees),
         ["stellarRegions"] = frame.ImageEvidence.Regions.Select(r => new Dictionary<string, object> {

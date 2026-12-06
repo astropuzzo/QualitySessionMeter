@@ -442,6 +442,10 @@ internal sealed class PreviewSettings {
     public double MaxBackgroundDecreasePercent { get; set; } = 30;
     public int AdaptiveThresholdModeIndex { get; set; } = 1;
     public int CalibrationWindow { get; set; } = 12;
+    public bool RejectLowSignalToNoise { get; set; } = true;
+    public double SignalToNoiseReviewPercent { get; set; } = 70;
+    public double MinSignalToNoisePercent { get; set; } = 50;
+    public string SignalToNoiseExample { get; set; } = "In a stack weighted by noise a frame at 70% of the best counts about as much as 49% of a best frame, one at 50% about as much as 25%.";
     public double AutoSafetyMaxGuideRms { get; set; } = 2.50;
     public double AutoSafetyMaxExcursion { get; set; } = 4.0;
     public double AutoSafetyMaxHardExcursion { get; set; } = 8.0;
