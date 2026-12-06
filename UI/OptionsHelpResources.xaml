@@ -84,7 +84,8 @@
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding SessionReportStatus}"/>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.72" Text="{Binding SessionReportFolder}"/>
                 <TextBlock Text="Guiding" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM uses the guide errors recorded while the shutter was open. When the stars of a frame are still round, star analysis can clear a guiding flag and the frame is kept for review."/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM uses the guide errors recorded while the shutter was open: how far the guide star moved from the point the guider holds it on. They are measured as an angle on the sky, in arcseconds. The guide graph of N.I.N.A. and PHD2 can show the same unit. When the stars of a frame are still round, star analysis can clear a guiding flag and the frame is kept for review."/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding GuideLimitsInPixels}"/>
                 <TextBlock Text="Guide RMS" FontWeight="SemiBold" Margin="16,14,0,2"/>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -293,6 +294,7 @@
                 </Grid>
                 <TextBlock Text="Highest values a suggestion may set" FontWeight="SemiBold" Margin="16,14,0,2"/>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="These cap what a suggestion can propose. They are not rejection limits."/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding GuideCapsInPixels}"/>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Guide RMS" VerticalAlignment="Center" TextWrapping="Wrap"/>

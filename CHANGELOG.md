@@ -6,6 +6,7 @@ All notable QualitySessionMeter changes are summarized here. Detailed pre-store 
 
 - Show a reviewed night in the whole dock panel. After a review of a past night the timeline, tables, counts and rejected frames stayed on the live session, so nothing could be done with the night just checked. The panel now shows that night, a click on a rejected frame opens it in N.I.N.A.'s Image view, and a bar on top leads back to the live session. A new live frame brings the live session back by itself.
 - Choose a past night by picking one of its LIGHT frames. The folder picker showed no files, so a folder full of frames looked empty.
+- Take the session's sharpest star width from the five sharpest earlier frames. It was the 15th percentile of all earlier frames, which climbed as wide frames piled up, so on a night that sank to low altitude the limit rose with the stars and no frame was rejected. On four recorded nights of IC 63 the frames rejected for star width go from 0, 0, 3 and 19 to 3, 7, 11 and 30.
 
 ## [1.4.4.1] - 2026-12-04
 

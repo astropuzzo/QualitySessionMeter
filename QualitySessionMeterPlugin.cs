@@ -37,6 +37,21 @@ public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChang
         set { }
     }
 
+    public string GuideLimitsInPixels {
+        get { var (focal, pixel) = ImagingSetup(); return GuideScale.Limits(focal, pixel, Settings.MaxGuideRms, Settings.ExcursionThreshold, Settings.HardExcursionThreshold); }
+    }
+
+    public string GuideCapsInPixels {
+        get { var (focal, pixel) = ImagingSetup(); return GuideScale.Caps(focal, pixel, Settings.AutoSafetyMaxGuideRms, Settings.AutoSafetyMaxExcursion, Settings.AutoSafetyMaxHardExcursion); }
+    }
+
+    private (double FocalLength, double PixelSize) ImagingSetup() {
+        try {
+            var profile = profileService?.ActiveProfile;
+            return (profile?.TelescopeSettings?.FocalLength ?? double.NaN, profile?.CameraSettings?.PixelSize ?? double.NaN);
+        } catch { return (double.NaN, double.NaN); }
+    }
+
     public string WebDashboardStatus => !Settings.WebDashboardEnabled
         ? "Disabled"
         : webServer?.Enabled == true
@@ -86,6 +101,15 @@ public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChang
     }
 
     private void SettingsChanged(object sender, PropertyChangedEventArgs e) {
+        if (e == null || string.IsNullOrEmpty(e.PropertyName) ||
+            e.PropertyName == nameof(QualitySettings.MaxGuideRms) ||
+            e.PropertyName == nameof(QualitySettings.ExcursionThreshold) ||
+            e.PropertyName == nameof(QualitySettings.HardExcursionThreshold)) {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GuideLimitsInPixels)));
+        }
+        if (e == null || string.IsNullOrEmpty(e.PropertyName) || e.PropertyName.StartsWith("AutoSafetyMax", StringComparison.Ordinal)) {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GuideCapsInPixels)));
+        }
         if (e == null || string.IsNullOrEmpty(e.PropertyName) ||
             e.PropertyName == nameof(QualitySettings.WebDashboardEnabled) ||
             e.PropertyName == nameof(QualitySettings.WebDashboardPort) ||

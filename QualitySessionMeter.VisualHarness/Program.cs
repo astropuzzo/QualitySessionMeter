@@ -481,6 +481,8 @@ internal sealed class OptionsPreviewVm {
     public PreviewSettings Settings { get; set; }
     public string WebDashboardAddress { get; set; }
     public string WebDashboardStatus { get; set; }
+    public string GuideLimitsInPixels => GuideScale.Limits(800, 3.76, Settings?.MaxGuideRms ?? 1.5, Settings?.ExcursionThreshold ?? 2, Settings?.HardExcursionThreshold ?? 5);
+    public string GuideCapsInPixels => GuideScale.Caps(800, 3.76, Settings?.AutoSafetyMaxGuideRms ?? 2.5, Settings?.AutoSafetyMaxExcursion ?? 4, Settings?.AutoSafetyMaxHardExcursion ?? 8);
 }
 
 internal sealed class CalibrationPreview {
