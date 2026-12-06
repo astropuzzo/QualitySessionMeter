@@ -34,6 +34,7 @@ public sealed record ReviewedFrame(FrameQualityResult Result, string PreviousSta
 public sealed class SessionReviewResult {
     public IReadOnlyList<ReviewedFrame> Frames { get; init; } = Array.Empty<ReviewedFrame>();
     public IReadOnlyList<string> Skipped { get; init; } = Array.Empty<string>();
+    public string Folder { get; init; } = "";
     public string ReportFolder { get; init; } = "";
     public string ReportNote { get; init; } = "";
     public string PreviousVersions { get; init; } = "";
@@ -77,6 +78,10 @@ public sealed class SessionReviewResult {
 /// </summary>
 public sealed class SessionReviewer {
     public const string ReviewFolder = "Reviews";
+    private readonly SignalWeightHistory earlierNights;
+
+    /// <param name="earlierNights">The saved best frames of each target, or null to compare within the reviewed night only.</param>
+    public SessionReviewer(SignalWeightHistory earlierNights = null) => this.earlierNights = earlierNights;
 
     public static IReadOnlyList<string> FindImages(string folder) {
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return Array.Empty<string>();
@@ -101,7 +106,7 @@ public sealed class SessionReviewer {
                 skipped.Add($"{Path.GetFileName(path)} (header unreadable)");
             }
         }
-        if (frames.Count == 0) return new SessionReviewResult { Skipped = skipped, Problem = "No LIGHT frames (FITS or XISF) were found in that folder." };
+        if (frames.Count == 0) return new SessionReviewResult { Folder = folder, Skipped = skipped, Problem = "No LIGHT frames (FITS or XISF) were found in that folder." };
         frames = frames.OrderBy(f => f.Header.ExposureStartUtc).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
 
         var previous = PreviousSessionReport.Load(PreviousSessionReport.Find(folder));
@@ -111,7 +116,7 @@ public sealed class SessionReviewer {
         bool guiding = frames.All(f => previous.TryGetValue(PreviousSessionReport.Key(f.Path), out var row) && row.HasGuideData);
         if (!guiding) { settings.EnableGuideRms = false; settings.EnableSustainedExcursion = false; settings.EnableHardExcursion = false; }
 
-        var engine = new QualityEngine(); var stellar = new StellarAnalysisPipeline(); var baseline = new BaselineEngine();
+        var engine = new QualityEngine(); var stellar = new StellarAnalysisPipeline(earlierNights); var baseline = new BaselineEngine();
         var review = new ReferenceReview(baseline, engine, stellar);
         var results = new List<FrameQualityResult>();
         var before = new Dictionary<int, PreviousFrame>();
@@ -179,7 +184,7 @@ public sealed class SessionReviewer {
             // Stop no longer applies here: the frames are done and a half-written report helps nobody.
             await File.WriteAllTextAsync(Path.Combine(folderOut, "comparison.csv"), Comparison(reviewed), new UTF8Encoding(false));
         }
-        return new SessionReviewResult { Frames = reviewed, Skipped = skipped, ReportFolder = folderOut, ReportNote = note, PreviousVersions = versions, GuidingAssessed = guiding, Cancelled = cancelled };
+        return new SessionReviewResult { Folder = folder, Frames = reviewed, Skipped = skipped, ReportFolder = folderOut, ReportNote = note, PreviousVersions = versions, GuidingAssessed = guiding, Cancelled = cancelled };
     }
 
     private static string Comparison(IEnumerable<ReviewedFrame> frames) {

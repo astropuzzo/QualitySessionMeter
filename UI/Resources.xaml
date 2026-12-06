@@ -37,6 +37,13 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Loaded="DockableLoaded">
             <StackPanel Margin="6">
 
+                <Border Visibility="{Binding PastNightVisibility}" Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{StaticResource QsmAccent}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Back to the live session" Command="{Binding ShowLiveSessionCommand}" Padding="10,4" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding PastNightText}" Foreground="{StaticResource QsmPrimaryText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+
                 <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
                     <StackPanel>
                         <Grid>
@@ -106,6 +113,11 @@
                             <TextBlock Text="Halo" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
                             <TextBlock Text="{Binding CurrentFrame.HaloText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
                             <TextBlock Text="{Binding CurrentFrame.HaloNoteText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Width="150" Margin="0,0,14,10">
+                            <TextBlock Text="Signal weight" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
+                            <TextBlock Text="{Binding CurrentFrame.SignalWeightText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
+                            <TextBlock Text="{Binding CurrentFrame.SignalWeightNoteText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
                         </StackPanel>
                         </WrapPanel>
                     </StackPanel>
@@ -220,6 +232,7 @@
                                 <DataGridTextColumn Header="Sky" Binding="{Binding BackgroundDeltaText}" Width="70"/>
                                 <DataGridTextColumn Header="Star width" Binding="{Binding StarWidthRatioText}" Width="110"/>
                                 <DataGridTextColumn Header="Halo" Binding="{Binding HaloText}" Width="95"/>
+                                <DataGridTextColumn Header="Signal weight" Binding="{Binding SignalWeightText}" Width="110"/>
                                 <DataGridTemplateColumn Header="Star shape" CellTemplate="{StaticResource QsmStarEvidenceCell}" Width="130"/>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="*"/>
                             </DataGrid.Columns>
@@ -265,9 +278,9 @@
                 <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="Review a past night" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Text="Checks the frames of a night that is already on disk against the limits in use now. If QSM wrote a report that night, the two sets of verdicts are compared. No image file is renamed or moved." Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                        <TextBlock Text="Checks the frames of a night that is already on disk against the limits in use now, then shows that night in this panel. Choose any LIGHT frame of the night: every frame in its folder is checked. If QSM wrote a report that night, the two sets of verdicts are compared. No image file is renamed or moved." Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,8"/>
                         <StackPanel Orientation="Horizontal" Visibility="{Binding PastSessionIdleVisibility}">
-                            <Button Content="Choose the folder with the LIGHT frames…" Command="{Binding ReviewPastSessionCommand}" Padding="10,4"/>
+                            <Button Content="Choose a LIGHT frame of that night…" Command="{Binding ReviewPastSessionCommand}" Padding="10,4"/>
                         </StackPanel>
                         <StackPanel Visibility="{Binding PastSessionRunningVisibility}">
                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding PastSessionProgress, Mode=OneWay}" Height="8"/>
@@ -288,6 +301,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Show this night in the panel" Command="{Binding ShowPastNightCommand}" IsEnabled="{Binding CanShowPastNight}" Padding="10,4" Margin="0,0,6,0"/>
                                 <Button Content="Open the review report" Command="{Binding OpenPastSessionReportCommand}" IsEnabled="{Binding PastSessionHasReport}" Padding="10,4" Margin="0,0,6,0"/>
                                 <Button Content="Open its folder" Command="{Binding OpenPastSessionFolderCommand}" IsEnabled="{Binding PastSessionHasReport}" Padding="10,4"/>
                             </StackPanel>
@@ -302,7 +316,7 @@
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Open the report" Command="{Binding OpenReportCommand}" Padding="10,4" Margin="0,0,6,0"/>
                             <Button Content="Open the folder" Command="{Binding OpenSessionFolderCommand}" Padding="10,4" Margin="0,0,6,0"/>
-                            <Button Content="Start a new session" Command="{Binding ResetSessionCommand}" Padding="10,4" ToolTip="Clears the frames shown here and the learned references. Reports already written stay on disk."/>
+                            <Button Content="Start a new session" Command="{Binding ResetSessionCommand}" IsEnabled="{Binding CanStartNewSession}" Padding="10,4" ToolTip="Clears the frames shown here and the learned references. Reports already written stay on disk."/>
                         </StackPanel>
                     </StackPanel>
                 </Border>

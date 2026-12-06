@@ -288,6 +288,10 @@ public sealed class FrameQualityResult {
     public string SignalText => ImageEvidence.PhotometryAvailable
         ? (ImageEvidence.RelativeFlux * 100).ToString("0", CultureInfo.InvariantCulture) + "%" : "N/A";
     public string SignalNoteText => ImageEvidence.PhotometryAvailable ? "of the expected star brightness" : "";
+    public string SignalWeightText => ImageEvidence.SignalWeightComparable
+        ? (ImageEvidence.SignalWeightRatio * 100).ToString("0", CultureInfo.InvariantCulture) + "% of best" : "N/A";
+    public string SignalWeightNoteText => ImageEvidence.SignalWeightComparable ? "against the best frames of this target"
+        : double.IsFinite(ImageEvidence.SignalWeight) ? "learning the target's best" : "";
     public string AltitudeText => double.IsFinite(AltitudeDegrees) ? AltitudeDegrees.ToString("0", CultureInfo.InvariantCulture) + "°" : "";
 
     private static string FormatArcsec(double value) => double.IsNaN(value) ? "N/A" : value.ToString("0.00", CultureInfo.InvariantCulture) + "\"";

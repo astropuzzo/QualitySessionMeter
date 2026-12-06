@@ -170,13 +170,46 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         }
     }
     public double MaxStarSizeRatio {
-        get => SafeShapeValue(nameof(MaxStarSizeRatio),1.8,1.2,4);
-        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):1.8);Raise();Raise(nameof(StarSizeReviewRatio));Raise(nameof(StarSizeExample)); }
+        get => SafeShapeValue(nameof(MaxStarSizeRatio),2.0,1.2,4);
+        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):2.0);Raise();Raise(nameof(StarSizeReviewRatio));Raise(nameof(StarSizeExample)); }
     }
     // Review can never start above the rejection limit.
     public double StarSizeReviewRatio {
         get => Math.Min(SafeShapeValue(nameof(StarSizeReviewRatio),1.5,1.1,4), MaxStarSizeRatio);
         set { accessor.SetValueDouble(nameof(StarSizeReviewRatio),double.IsFinite(value)?Clamp(value,1.1,4):1.5);Raise();Raise(nameof(StarSizeExample)); }
+    }
+    public bool RejectLowSignalWeight {
+        get => accessor.GetValueBoolean(nameof(RejectLowSignalWeight), true);
+        set { accessor.SetValueBoolean(nameof(RejectLowSignalWeight), value); Raise(); Raise(nameof(SignalWeightExample)); }
+    }
+    public double MinSignalWeightPercent {
+        get => SafeShapeValue(nameof(MinSignalWeightPercent),33,5,95);
+        set { accessor.SetValueDouble(nameof(MinSignalWeightPercent),double.IsFinite(value)?Clamp(value,5,95):33);Raise();Raise(nameof(SignalWeightReviewPercent));Raise(nameof(SignalWeightExample)); }
+    }
+    // Review always starts at or above the rejection limit.
+    public double SignalWeightReviewPercent {
+        get => Math.Max(SafeShapeValue(nameof(SignalWeightReviewPercent),45,5,100), MinSignalWeightPercent);
+        set { accessor.SetValueDouble(nameof(SignalWeightReviewPercent),double.IsFinite(value)?Clamp(value,5,100):45);Raise();Raise(nameof(SignalWeightExample)); }
+    }
+    // Off: each night is compared with its own best frames only, as before.
+    public bool CompareSignalWithEarlierNights {
+        get => accessor.GetValueBoolean(nameof(CompareSignalWithEarlierNights), true);
+        set { accessor.SetValueBoolean(nameof(CompareSignalWithEarlierNights), value); Raise(); }
+    }
+    // A target taken again after months starts from its new nights instead of last season's best.
+    public double EarlierNightsDays {
+        get => SafeShapeValue(nameof(EarlierNightsDays),30,1,365);
+        set { accessor.SetValueDouble(nameof(EarlierNightsDays),double.IsFinite(value)?Clamp(value,1,365):30);Raise(); }
+    }
+    /// <summary>What the two limits mean for a stack weighted by signal weight.</summary>
+    public string SignalWeightExample {
+        get {
+            double review = SignalWeightReviewPercent / 100, reject = MinSignalWeightPercent / 100;
+            string adds = $"A frame at {review:0%} of the best adds to a weighted stack about {review:0%} of what a best frame adds";
+            return RejectLowSignalWeight && reject < review ? $"{adds}. Below {reject:0%} a frame is rejected."
+                : RejectLowSignalWeight ? $"Below {reject:0%} of the best a frame is rejected."
+                : $"{adds}. No frame is rejected for signal weight.";
+        }
     }
     public bool RejectStellarHalo {
         get => accessor.GetValueBoolean(nameof(RejectStellarHalo), true);

@@ -84,7 +84,8 @@
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding SessionReportStatus}"/>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.72" Text="{Binding SessionReportFolder}"/>
                 <TextBlock Text="Guiding" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM uses the guide errors recorded while the shutter was open. When the stars of a frame are still round, star analysis can clear a guiding flag and the frame is kept for review."/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM uses the guide errors recorded while the shutter was open: how far the guide star moved from the point the guider holds it on. They are measured as an angle on the sky, in arcseconds. The guide graph of N.I.N.A. and PHD2 can show the same unit. When the stars of a frame are still round, star analysis can clear a guiding flag and the frame is kept for review."/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding GuideLimitsInPixels}"/>
                 <TextBlock Text="Guide RMS" FontWeight="SemiBold" Margin="16,14,0,2"/>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -252,6 +253,46 @@
                     <TextBlock Grid.Column="2" Text="times the width of the sharpest stars. Allowed: 1.2 to 4." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
                 </Grid>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding Settings.StarSizeExample}"/>
+                <TextBlock Text="Signal weight" FontWeight="SemiBold" Margin="16,14,0,2"/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="How much a frame adds to the stack: the signal to noise of the stars divided by their width, squared. It is the same idea as PixInsight's PSF Signal Weight. Thin cloud, a brighter sky, a low target and soft stars all lower it. Each frame is compared with the best frames of the same target, filter and exposure, from this night and from earlier nights. A rejection needs seven earlier frames to compare with; before that a frame is marked for review."/>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Mark for review below" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.SignalWeightReviewPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="percent of the best frames. The frame is kept. Allowed: 5 to 100; never below the rejection limit." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Reject low signal weight" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectLowSignalWeight}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="Off: no frame is rejected for signal weight. Low frames are only marked for review." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Reject below" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.MinSignalWeightPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="percent of the best frames. Allowed: 5 to 95." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Compare with earlier nights" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.CompareSignalWithEarlierNights}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="Off: each night is compared with its own best frames only, so a whole night under a worse sky is not rejected." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Use nights from the last" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBox Grid.Column="1" Text="{Binding Settings.EarlierNightsDays, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="days. A target taken again later starts from its new nights. Allowed: 1 to 365." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <Grid Margin="16,5,0,5">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Saved nights" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <Button Grid.Column="1" Content="Forget earlier nights" Click="ForgetEarlierNights" HorizontalAlignment="Left" Padding="12,4"/>
+                    <TextBlock Grid.Column="2" Text="Use it after changing the optics, the camera or the filter behind the same name. Each target starts again from its next night." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
+                </Grid>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="A night under the Moon is darker than a moonless night of the same target, and most of it can fall below the limit. To keep such a night, turn Compare with earlier nights off for it; that night is then not saved either."/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding Settings.SignalWeightExample}"/>
                 <TextBlock Text="Halo around bright stars" FontWeight="SemiBold" Margin="16,14,0,2"/>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Thin cloud, fog and dew on the optics put a glow around bright stars. QSM measures the glow around the brightest star of the frame and compares it with the same star earlier in the night. A value of 1 is a clean star."/>
                 <Grid Margin="16,5,0,5">
@@ -293,6 +334,7 @@
                 </Grid>
                 <TextBlock Text="Highest values a suggestion may set" FontWeight="SemiBold" Margin="16,14,0,2"/>
                 <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="These cap what a suggestion can propose. They are not rejection limits."/>
+                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding GuideCapsInPixels}"/>
                 <Grid Margin="16,5,0,5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Guide RMS" VerticalAlignment="Center" TextWrapping="Wrap"/>

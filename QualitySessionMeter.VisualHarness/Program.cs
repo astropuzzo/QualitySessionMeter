@@ -442,6 +442,12 @@ internal sealed class PreviewSettings {
     public double MaxBackgroundDecreasePercent { get; set; } = 30;
     public int AdaptiveThresholdModeIndex { get; set; } = 1;
     public int CalibrationWindow { get; set; } = 12;
+    public bool RejectLowSignalWeight { get; set; } = true;
+    public double SignalWeightReviewPercent { get; set; } = 45;
+    public double MinSignalWeightPercent { get; set; } = 33;
+    public bool CompareSignalWithEarlierNights { get; set; } = true;
+    public double EarlierNightsDays { get; set; } = 30;
+    public string SignalWeightExample { get; set; } = "A frame at 45% of the best adds to a weighted stack about 45% of what a best frame adds. Below 33% a frame is rejected.";
     public double AutoSafetyMaxGuideRms { get; set; } = 2.50;
     public double AutoSafetyMaxExcursion { get; set; } = 4.0;
     public double AutoSafetyMaxHardExcursion { get; set; } = 8.0;
@@ -461,9 +467,9 @@ internal sealed class PreviewSettings {
     public bool RejectSignalDegradation { get; set; } = true;
     public double MaxMeasuredFluxLossPercent { get; set; } = 50;
     public bool RejectWideStars { get; set; } = true;
-    public double MaxStarSizeRatio { get; set; } = 1.8;
+    public double MaxStarSizeRatio { get; set; } = 2.0;
     public double StarSizeReviewRatio { get; set; } = 1.5;
-    public string StarSizeExample => "Example with your values: if the sharpest stars of the night are 3.0 px wide, a frame is marked for review from 4.5 px and rejected from 5.4 px.";
+    public string StarSizeExample => "Example with your values: if the sharpest stars of the night are 3.0 px wide, a frame is marked for review from 4.5 px and rejected from 6.0 px.";
     public double HaloReviewRatio { get; set; } = 2;
     public bool RejectStellarHalo { get; set; } = true;
     public double MaxHaloRatio { get; set; } = 4;
@@ -481,6 +487,8 @@ internal sealed class OptionsPreviewVm {
     public PreviewSettings Settings { get; set; }
     public string WebDashboardAddress { get; set; }
     public string WebDashboardStatus { get; set; }
+    public string GuideLimitsInPixels => GuideScale.Limits(800, 3.76, Settings?.MaxGuideRms ?? 1.5, Settings?.ExcursionThreshold ?? 2, Settings?.HardExcursionThreshold ?? 5);
+    public string GuideCapsInPixels => GuideScale.Caps(800, 3.76, Settings?.AutoSafetyMaxGuideRms ?? 2.5, Settings?.AutoSafetyMaxExcursion ?? 4, Settings?.AutoSafetyMaxHardExcursion ?? 8);
 }
 
 internal sealed class CalibrationPreview {
@@ -501,7 +509,14 @@ internal sealed class ControlCenterPreviewVm {
 }
 
 internal sealed class MainPreviewVm {
-    public Visibility CalibrationSuggestionVisibility => Visibility.Visible;
+    public Visibility CalibrationSuggestionVisibility => ShowingPastNight ? Visibility.Collapsed : Visibility.Visible;
+    public bool ShowingPastNight { get; set; }
+    public Visibility PastNightVisibility => ShowingPastNight ? Visibility.Visible : Visibility.Collapsed;
+    public string PastNightText => ShowingPastNight ? @"Showing a past night: 60 frames from E:\immagini\Fantasmi di Cassiopea\2026-12-03\LIGHT. Live frames are still checked and recorded." : "";
+    public bool CanShowPastNight => !ShowingPastNight && !PastSessionRunning;
+    public bool CanStartNewSession => !ShowingPastNight;
+    public ICommand ShowPastNightCommand => null;
+    public ICommand ShowLiveSessionCommand => null;
     public bool CalibrationAvailable => true;
     public string CalibrationStatus => "Worked out from 18 stable accepted frames (M31 · L · 180s · gain 100 · 1x1 · ASI2600MM Pro).";
     public string CalibrationValues => "Guide RMS 1.20\", long excursion 2.20\", large jump 4.50\", star loss 32.0%, brighter sky reviewed from +26.0%.";

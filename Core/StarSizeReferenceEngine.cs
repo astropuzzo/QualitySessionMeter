@@ -11,10 +11,10 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// </summary>
 public sealed class StarSizeReferenceEngine {
     public const int MinimumReferenceFrames = 4;
-    // With fewer earlier frames the low quantile is the single sharpest one, too little to reject a frame on.
+    // Four or five earlier frames give a reference, but a wrong one of them still moves it too much to reject a frame on.
     public const int MinimumRejectFrames = 7;
     private const int Retained = 2400;
-    private const double SharpQuantile = .15;
+    private const int SharpestCount = 5;
     private sealed record Entry(DateTime Time, double Fwhm);
     private readonly Dictionary<BaselineKey, List<Entry>> history = new();
 
@@ -30,8 +30,9 @@ public sealed class StarSizeReferenceEngine {
         entries.Add(new Entry(time, evidence.FwhmPixels));
         if (entries.Count > Retained) entries.RemoveRange(0, entries.Count - Retained);
         if (prior.Length < MinimumReferenceFrames) return evidence with { StarSizeReferenceFrames = prior.Length };
-        // A low quantile rather than the minimum: one lucky frame is not the session's sharpness.
-        double sharpest = prior[(int)(prior.Length * SharpQuantile)];
+        // The median of the five sharpest: one lucky frame is not the session's sharpness, and a percentile would climb as wide frames pile up.
+        int count = Math.Min(SharpestCount, prior.Length);
+        double sharpest = count % 2 == 1 ? prior[count / 2] : (prior[count / 2 - 1] + prior[count / 2]) / 2;
         return (evidence with { StarSizeReference = sharpest, StarSizeRatio = evidence.FwhmPixels / sharpest, StarSizeReferenceFrames = prior.Length }).WithStarSizeDetail();
     }
 

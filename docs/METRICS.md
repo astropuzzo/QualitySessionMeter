@@ -166,6 +166,7 @@ Each rule has a stable code in exports and a name in the interface:
 | `LOW_SESSION_SIGNAL` | Signal below session minimum | Transparency (T) |
 | `STELLAR_HALO` | Halo around bright stars | Transparency (T) |
 | `STAR_SIZE_INCREASE` | Stars wider than the session's sharpest | Star shape (S) |
+| `LOW_SIGNAL_WEIGHT` | Signal weight below the target's best | Transparency (T) |
 | `BACKGROUND_HIGH` | Brighter sky background (review) | Sky background (B) |
 | `COUNT_SIGNAL_MISMATCH` | Count flag retained for review with moderate measured signal | Transparency (T) |
 | `SIGNAL_COMPARISON_FAILED` | Established signal comparison unavailable | Transparency (T) |
@@ -189,9 +190,20 @@ A frame is marked for review when the ratio reaches 2× and the extra glow also 
 **Unit:** multiples of the session's sharpest frames (×)
 **Direction:** lower is better; about 1× is as sharp as the session gets.
 
-The rolling references follow slow change, so a target that sinks all night never looks wider than the frames just before it. This check compares the median star width (FWHM) of a frame with the **sharpest frames of the same session**: the 15th percentile of the widths measured so far in the same context, on either side of the meridian. At least four earlier frames with a complete shape measurement are needed, and a pause of six hours starts a new session.
+The rolling references follow slow change, so a target that sinks all night never looks wider than the frames just before it. This check compares the median star width (FWHM) of a frame with the **sharpest frames of the same session**: the median of the five sharpest widths measured so far in the same context, on either side of the meridian. A percentile of all earlier frames would climb as wide frames pile up, and the limit would rise with the stars. At least four earlier frames with a complete shape measurement are needed, and a pause of six hours starts a new session.
 
-A frame is marked for review from 1.5× and rejected from 1.8× by default. Both limits and the rejection switch are in Plugin Options under Wide stars. With sharpest frames at 3.0 px that is 4.5 px and 5.4 px. A low target, worse seeing and focus drift all widen the stars; QSM reports the ratio and, when the mount supplies it, the altitude of the target, and does not choose between causes. Wide stars do not freeze the references: star count, background and signal keep following the session.
+A frame is marked for review from 1.5× and rejected from 2.0× by default. Both limits and the rejection switch are in Plugin Options under Wide stars. With sharpest frames at 3.0 px that is 4.5 px and 6.0 px. A low target, worse seeing and focus drift all widen the stars; QSM reports the ratio and, when the mount supplies it, the altitude of the target, and does not choose between causes. Wide stars do not freeze the references: star count, background and signal keep following the session.
+
+## Signal weight
+
+**Unit:** percent of the target's best frames (%)
+**Direction:** higher is better; about 100% is as good as the target gets.
+
+The signal weight of a frame is (S / W)², where S is the median brightness of the measured stars divided by the noise of the sky around them and W is the star width (FWHM) in pixels. It follows the same idea as PixInsight's PSF Signal Weight: thin cloud, a brighter sky, a low target and soft stars all lower it, and a weighted stack counts the frame in proportion to it.
+
+Each frame is compared with the **best frames of the same target**: the median of the five highest values for the same target, filter, exposure, gain, binning and image size, on either side of the meridian. The values come from earlier frames of the session and, when **Compare with earlier nights** is on (default), from the seven best frames of each earlier night of the last 30 days, kept in `%LOCALAPPDATA%\NINA\QualitySessionMeter\SignalWeightHistory.json`. Saved frames with an image scale more than 5% away from the current one are not used, so another telescope on the same camera starts again. A whole night under a worse sky looks fine against itself; against the target's good nights its frames are marked. Reviewing a past night also adds its best frames to the history. Nights older than **Use nights from the last** (30 days by default) are not compared, so a target taken again after months starts from its new nights; saved nights are dropped after a year, and **Forget earlier nights** clears them at once. A night under the Moon is darker than a moonless night of the same target and much of it can fall below the limit; to keep such a night, turn **Compare with earlier nights** off for it, and that night is not saved either. At least four frames to compare with are needed and a rejection needs seven. Cloudy frames only add low values, so they cannot lower the reference.
+
+A frame is marked for review below 45% and rejected below 33% by default. Both limits and the earlier-nights settings are in Plugin Options under Signal weight. A low value does not freeze the references: star count, background and signal keep following the session.
 
 ## Stellar shape, tails and repeated peaks
 

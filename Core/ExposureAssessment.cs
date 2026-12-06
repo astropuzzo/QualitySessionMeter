@@ -6,7 +6,7 @@ using System.Linq;
 namespace NINA.Plugin.QualitySessionMeter.Core;
 
 public static class ExposureAssessment {
-    public const string Version = "1.4.4.1";
+    public const string Version = "1.4.4.2";
 
     public static bool CanTrainBaseline(FrameQualityResult result) => CanTrainStarCount(result) && CanTrainBackground(result);
 
@@ -140,6 +140,13 @@ public static class ExposureAssessment {
             if (settings.RejectWideStars && image.StarSizeRatio >= settings.MaxStarSizeRatio && image.StarSizeReferenceFrames >= StarSizeReferenceEngine.MinimumRejectFrames) result.RejectReasons.Add("STAR_SIZE_INCREASE");
             else result.ReviewReasons.Add("STAR_SIZE_INCREASE");
         }
+        // Thin cloud, a brighter sky and soft stars all lower the signal weight against the target's best frames.
+        bool weak = settings.ImageEvidenceEnabled && image.SignalWeightComparable && image.SignalWeightRatio * 100 < settings.SignalWeightReviewPercent;
+        if (weak) {
+            if (settings.RejectLowSignalWeight && image.SignalWeightRatio * 100 < settings.MinSignalWeightPercent && image.SignalWeightReferenceFrames >= SignalWeightReferenceEngine.MinimumRejectFrames)
+                result.RejectReasons.Add("LOW_SIGNAL_WEIGHT");
+            else result.ReviewReasons.Add("LOW_SIGNAL_WEIGHT");
+        }
         if(settings.ImageEvidenceEnabled && !image.Available) result.ReviewReasons.Add("STELLAR_CHECK_UNAVAILABLE");
         if(settings.ImageEvidenceEnabled && settings.RejectSignalDegradation && !image.PhotometryAvailable) {
             if (image.PhotometryState is PhotometryState.InsufficientMatches or PhotometryState.SpatiallyVariable)
@@ -165,6 +172,9 @@ public static class ExposureAssessment {
         // 100 up to 15% wider, 50 at the limit: the same shape as the other limit-based scores.
         if (settings.ImageEvidenceEnabled && image.StarSizeComparable)
             scores = scores.Append(Math.Clamp(100 - (image.StarSizeRatio - 1.15) / Math.Max(.05, settings.MaxStarSizeRatio - 1.15) * 50, 0, 100)).ToArray();
+        // 100 down to 85% of the best, 50 at the rejection limit.
+        if (settings.ImageEvidenceEnabled && image.SignalWeightComparable)
+            scores = scores.Append(Math.Clamp(100 - (85 - image.SignalWeightRatio * 100) / Math.Max(5, 85 - settings.MinSignalWeightPercent) * 50, 0, 100)).ToArray();
         scores = scores.Where(double.IsFinite).ToArray();
         result.OverallQuality = scores.Length > 0
             ? scores.Average() * (1-settings.WorstMetricWeight) + scores.Min() * settings.WorstMetricWeight : 100;
@@ -178,6 +188,7 @@ public static class ExposureAssessment {
 
         result.DecisionSummary = Summarize(result, image, settings, guideRule, extreme, confirmedShape);
         result.ThresholdsUsed += $"; starSizeReview>={StarSizeReviewRatio(settings):R}x sharpest; starSizeReject={settings.RejectWideStars} at >={settings.MaxStarSizeRatio:R}x";
+        result.ThresholdsUsed += $"; signalWeightReview<{settings.SignalWeightReviewPercent:R}% of best; earlierNights={settings.CompareSignalWithEarlierNights} within {settings.EarlierNightsDays:R} days; signalWeightReject={settings.RejectLowSignalWeight} at <{settings.MinSignalWeightPercent:R}%";
         result.ThresholdsUsed += $"; secondPass={settings.ImageEvidenceEnabled}; eccentricity>={image.Limits.MaxEccentricity:R} in >={image.Limits.DeformedFraction:P0} stars; tail>={image.Limits.MaxTailPercent:R}%; doublePeak>={image.Limits.MaxDoublePeakPercent:R}%; minStars={image.Limits.MinimumStars}; targetStars={image.Limits.TargetStars}; rescue requires RMS<={settings.MaxGuideRms:R} when enabled, peak<{Math.Max(6, settings.HardExcursionThreshold*2):R} when enabled, sustained<{Math.Max(settings.ExcursionMinimumDuration,input.ExposureSeconds*.1):R}s when enabled";
         result.ThresholdsUsed += $"; rescueEccentricity<{image.Limits.RescueMaxEccentricity:R} (0.05 margin)";
         result.ThresholdsUsed += $"; signalReject={settings.RejectSignalDegradation}; unexpectedFluxLoss>{settings.MaxMeasuredFluxLossPercent:R}%; combinedUnexpectedLoss>={settings.MaxCloudSignalLossPercent:R}% with starLoss>={Math.Max(10,settings.MaxStarLossPercent/2):R}%; minimumSessionSignal={settings.MinimumSessionSignalPercent:R}%; unexpected loss >={Math.Min(10,settings.MaxCloudSignalLossPercent*.5):R}% with count loss>=10% or sky rise>=3% protects references; background changes alone never reject; confirmed count rescue requires reliable regional coverage; moderate measured signal with partial coverage retains a count-drop frame for review without training; referenceAge<=360min for loss; <=120min for confirmed count rescue";
@@ -198,6 +209,8 @@ public static class ExposureAssessment {
             if (reasons.Contains("STELLAR_FLUX_LOSS")) return $"Rejected: sudden stellar signal loss above {settings.MaxMeasuredFluxLossPercent:0}%.";
             if (reasons.Contains("STAR_SIZE_INCREASE") && reasons.Count == 1)
                 return $"Rejected: stars {image.StarSizeRatio:0.00} times as wide as the sharpest frames of this session (limit {settings.MaxStarSizeRatio:0.0#}){AltitudeNote(result)}.";
+            if (reasons.Contains("LOW_SIGNAL_WEIGHT") && reasons.Count == 1)
+                return $"Rejected: signal weight {image.SignalWeightRatio * 100:0}% of the best frames of this target (limit {settings.MinSignalWeightPercent:0}%){AltitudeNote(result)}.";
             if (reasons.Contains("STELLAR_HALO")) return $"Rejected: halo around bright stars, {image.HaloRatio:0.0}× the clean level (limit {settings.MaxHaloRatio:0.0}×).";
             if (guideRule && !result.GuideFalsePositive) {
                 if (settings.ImageEvidenceEnabled && image.Available && !image.HasRescueMargin)
@@ -216,6 +229,7 @@ public static class ExposureAssessment {
         if (result.ReviewReasons.Contains("STELLAR_HALO")) return $"Accepted for review: halo around bright stars, {image.HaloRatio:0.0}× the clean level. Not used as reference.";
         // Round but wide stars clear a guiding flag on shape alone; their width is the finding to report.
         if (result.ReviewReasons.Contains("STAR_SIZE_INCREASE")) return $"Accepted for review: stars {image.StarSizeRatio:0.00} times as wide as the sharpest frames of this session{AltitudeNote(result)}.";
+        if (result.ReviewReasons.Contains("LOW_SIGNAL_WEIGHT")) return $"Accepted for review: signal weight {image.SignalWeightRatio * 100:0}% of the best frames of this target{AltitudeNote(result)}.";
         if (result.GuideFalsePositive) return "Accepted for review: guiding flag cleared by star analysis.";
         if (result.StarCountFalsePositive) return "Accepted for review: fewer stars detected, but matched stellar signal is within limits.";
         var review = result.ReviewReasons;
