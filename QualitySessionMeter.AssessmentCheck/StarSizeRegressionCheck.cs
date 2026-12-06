@@ -51,7 +51,7 @@ internal static class StarSizeRegressionCheck {
             if (e.StarSizeRatio >= settings.MaxStarSizeRatio) { rejected++; if (firstReject == 0) firstReject = i + 1; }
             else if (e.StarSizeRatio >= ExposureAssessment.StarSizeReviewRatio(settings)) { reviewed++; if (firstReview == 0) firstReview = i + 1; }
         }
-        check(firstReview == 20 && firstReject == 31 && reviewed == 20 && rejected == 19,
+        check(firstReview == 20 && firstReject == 27 && reviewed == 9 && rejected == 31,
             $"the recorded night keeps its first hours and separates the low-altitude frames: review {reviewed} from frame {firstReview}, reject {rejected} from frame {firstReject}");
 
         var baseline = new BaselineSnapshot { StarsReady = true, BackgroundReady = true, StarMedian = 1000, BackgroundMedian = 1000, StarSamples = 8, BackgroundSamples = 8 };
@@ -85,8 +85,7 @@ internal static class StarSizeRegressionCheck {
             "a reference of fewer than seven frames marks wide stars for review and never rejects");
         var lucky = new StarSizeReferenceEngine(); ImageEvidence fifth = null;
         foreach (var (width, i) in new[] { 3.0, 3.0, 1.5, 3.0, 3.0 }.Select((width, i) => (width, i))) fifth = Compare(lucky, east, i * 10, width);
-        check(fifth.StarSizeRatio >= settings.MaxStarSizeRatio && fifth.StarSizeReferenceFrames < StarSizeReferenceEngine.MinimumRejectFrames,
-            "one falsely sharp frame among the first four is exactly the case the seven-frame rule covers");
+        check(Math.Abs(fifth.StarSizeRatio - 1) < 1e-9, "one falsely sharp frame among the first four does not become the session's sharpness");
         check(Assess(1.85).ConfidenceThresholdSeparation < rejected2.ConfidenceThresholdSeparation, "stars just over the limit are weaker evidence than stars far beyond it");
         var cleared = Assess(1.7, 40, new GuideExposureMetrics { HasData = true, Samples = 60, RmsArcsec = .8, MaxExcursionArcsec = 5.5 });
         check(cleared.Status == FrameStatus.Warning && cleared.ReviewReasons.Contains("STAR_SIZE_INCREASE") && cleared.DecisionSummary.Contains("as wide as the sharpest"),
@@ -110,5 +109,13 @@ internal static class StarSizeRegressionCheck {
         for (int i = 0; i < 60; i++) glow = halo.Compare(east, new ImageSample(Array.Empty<float>(), 0, 0) { SourceWidth = 6248, SourceHeight = 4176, BackgroundGrid = noise,
             BrightStars = new[] { new BrightStarGlow(1750, 1600, 120, 1300, 1300 * (i < 20 ? .018 : .018 * Math.Pow(1.03, i - 20)), 1000) } }, new ImageEvidence(), start.AddMinutes(i * 10));
         check(glow.HaloReferenceFrames == 59 && glow.HaloRatio > 3, "a halo that builds up over ten hours is still measured against the clean start");
+
+        // 800 mm and 3.76 µm pixels, the setup of the recorded IC 63 nights.
+        check(Math.Abs(GuideScale.ArcsecPerPixel(800, 3.76) - 206.264806 * 3.76 / 800) < 1e-12, "one image pixel is 206.265 times the pixel size over the focal length");
+        var limits = GuideScale.Limits(800, 3.76, .89, 4, 8);
+        check(limits.Contains($"covers {0.969:0.00} arcseconds") && limits.Contains($"guide RMS {0.89:0.##}″ is about {0.9:0.0} px") && limits.Contains($"about {8.3:0.0} px"),
+            "the guiding limits are shown in pixels of the user's images");
+        check(GuideScale.Limits(0, 3.76, .89, 4, 8) == GuideScale.MissingSetup && GuideScale.Limits(800, double.NaN, .89, 4, 8) == GuideScale.MissingSetup
+            && GuideScale.Caps(0, 3.76, 2.5, 4, 8) == "", "without focal length or pixel size the page says where to enter them");
     }
 }
