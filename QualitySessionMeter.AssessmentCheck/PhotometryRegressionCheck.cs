@@ -2,7 +2,6 @@ using NINA.Plugin.QualitySessionMeter.Core;
 using NINA.Plugin.QualitySessionMeter.Models;
 using NINA.Plugin.QualitySessionMeter.Settings;
 using NINA.Plugin.QualitySessionMeter.Testing;
-using System.Text.Json;
 using System.Diagnostics;
 
 internal static class PhotometryRegressionCheck {
@@ -206,7 +205,7 @@ internal static class PhotometryRegressionCheck {
             &&AssessGuide(outlierProof).Status==FrameStatus.Rejected,
             "one outlier among the latest three references fails the shape range cap even when the median deviation is small");
 
-        var json=JsonSerializer.Serialize(peripheral,new JsonSerializerOptions {NumberHandling=System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals});
+        var json=QsmJson.Serialize(peripheral);
         check(!json.Contains("WasForcedMeasurement")&&!json.Contains("\"Catalog\""),"serialized diagnostics contain neither raw pixels nor star catalogs");
         pipeline.ResetReferences(key);
         check(!pipeline.CompareReference(key,peripheral,time.AddMinutes(12),"East").PhotometryAvailable,

@@ -23,7 +23,7 @@ public sealed class FrameSourceInfo {
     public int ImageWidth { get; set; }
     public int ImageHeight { get; set; }
     public int SampleStep { get; set; } = 1;
-    [System.Text.Json.Serialization.JsonIgnore]
+    [Newtonsoft.Json.JsonIgnore]
     public ImageSample ImageSample { get; set; }
 
     public string SourceText => Kind switch {

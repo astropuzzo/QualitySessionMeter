@@ -14,7 +14,7 @@ using System.Windows.Media;
 namespace NINA.Plugin.QualitySessionMeter.UI;
 
 /// <summary>
-/// Three-band live timeline: Quality/Confidence, Guide RMS, and image-signal deviations.
+/// Three-band live timeline: quality, guide RMS, and image-signal deviations.
 /// Presentation-only: it never participates in quality decisions.
 /// </summary>
 public sealed class QualityTimelineControl : FrameworkElement {
@@ -54,10 +54,10 @@ public sealed class QualityTimelineControl : FrameworkElement {
             new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
 
     private const string TimelineHelp =
-        "QSM timeline. Blue = Quality (0–100), purple = Evidence (0–100), green = Guide RMS in arcseconds. " +
+        "Blue is quality (0 to 100), green = Guide RMS in arcseconds. " +
         "Stars Δ (yellow) and Background Δ (salmon) are percentages relative to the reference built from accepted frames; the dashed 0% line is that reference. " +
         "Dashed colored lines show the active rejection limits. Red vertical lines mark rejected frames, amber lines frames accepted for review, and ! frames that could not be assessed. " +
-        "Marker letters name the failed channel: G guiding, S star shape, T transparency (stars or stellar signal), B sky background. Hover the graph for exact values, reference and limits.";
+        "Letters: " + RejectionVisual.Legend + ". Hover the graph for exact values, reference and limits.";
 
     private sealed class MarkerHit {
         public Rect Area { get; init; }
@@ -78,6 +78,7 @@ public sealed class QualityTimelineControl : FrameworkElement {
         ToolTipService.SetShowDuration(this, 30000);
         ToolTipService.SetInitialShowDelay(this, 150);
         ToolTipService.SetToolTip(this, TimelineHelp);
+        Loaded += (_, _) => TimelineFrameAxisBehavior.Attach(this);
     }
 
     public IEnumerable ItemsSource {
@@ -145,9 +146,9 @@ public sealed class QualityTimelineControl : FrameworkElement {
         // Reserve a real legend column. The old fixed 154px lane let long legend text draw
         // directly over the plot. Every label is now clipped to this column.
         double labelWidth = Math.Clamp(w * 0.27, 150, 215);
-        const double markerLane = 38;
+        const double markerLane = 20, rightEdge = 12;
         const double gap = 6;
-        double plotW = Math.Max(1, w - labelWidth - 1);
+        double plotW = Math.Max(1, w - labelWidth - rightEdge);
         double bandH = Math.Max(22, (h - markerLane - gap * 2 - 1) / 3.0);
 
         renderedFrames = frames;
@@ -158,41 +159,36 @@ public sealed class QualityTimelineControl : FrameworkElement {
         renderedGap = gap;
 
         // Structural colors follow the active N.I.N.A. profile theme. Diagnostic series keep
-        // stable semantic colors so Quality/Confidence/Guide/Stars/Background remain recognizable.
+        // stable semantic colors so Quality/Guide/Stars/Background remain recognizable.
         // Secondary timeline text intentionally uses the normal host foreground too: N.I.N.A.'s
         // disabled-control foreground can be extremely dim in night/dark profiles and these labels
         // are explanatory data, not disabled UI.
-        var background = ThemeBrush("SecondaryBackgroundBrush", 18, 22, 28);
+        var background = ThemeBrush("BackgroundBrush", 18, 22, 28);
         var borderPen = ThemePen("BorderBrush", 48, 54, 61, 1.0);
         var gridPen = ThemePen("BorderBrush", 56, 62, 70, 0.7);
-        var textBrush = ThemeBrush("ButtonForegroundBrush", 220, 224, 230);
-        var secondaryText = ThemeBrush("ButtonForegroundBrush", 190, 196, 204);
+        var textBrush = ThemeBrush("PrimaryBrush", 220, 224, 230);
+        var secondaryText = ThemeBrush("PrimaryBrush", 190, 196, 204);
         var qualityBrush = FrozenBrush(138, 180, 248);
-        var confidenceBrush = FrozenBrush(197, 138, 249);
         var guideBrush = FrozenBrush(129, 201, 149);
         var starsBrush = FrozenBrush(253, 214, 99);
         var backgroundBrush = FrozenBrush(242, 139, 130);
         var qualityPen = FrozenPen(138, 180, 248, 1.8);
-        var confidencePen = FrozenPen(197, 138, 249, 1.5);
         var guidePen = FrozenPen(129, 201, 149, 1.7);
         var starsPen = FrozenPen(253, 214, 99, 1.6);
         var backgroundPen = FrozenPen(242, 139, 130, 1.6);
-
-        DrawEventLaneLabel(dc, textBrush, secondaryText, labelWidth - 8);
 
         double topBand = markerLane;
         double rmsBand = markerLane + bandH + gap;
         double imgBand = markerLane + 2 * (bandH + gap);
 
-        DrawLegendItem(dc, 3, topBand + 3, labelWidth - 8, qualityBrush, secondaryText, "Quality", "0–100");
-        DrawLegendItem(dc, 3, topBand + 25, labelWidth - 8, confidenceBrush, secondaryText, "Evidence", "0–100");
-        DrawLegendItem(dc, 3, rmsBand + 5, labelWidth - 8, guideBrush, secondaryText, "Guide RMS", "arcsec · lower is better");
-        DrawLegendItem(dc, 3, imgBand + 3, labelWidth - 8, starsBrush, secondaryText, "Stars Δ", EnableStarCount ? $"% vs reference · limit -{MaxStarLossPercent:0.#}%" : "% vs reference · rule off");
-        DrawLegendItem(dc, 3, imgBand + 27, labelWidth - 8, backgroundBrush, secondaryText, "Background Δ", EnableBackground ? $"% vs reference · review > +{MaxBackgroundIncreasePercent:0.#}%" : "% vs reference · check off");
+        DrawLegendItem(dc, 3, topBand + 3, labelWidth - 8, qualityBrush, secondaryText, "Quality", "0 to 100");
+        DrawLegendItem(dc, 3, rmsBand + 5, labelWidth - 8, guideBrush, secondaryText, "Guide RMS", "arcseconds");
+        DrawLegendItem(dc, 3, imgBand + 3, labelWidth - 8, starsBrush, secondaryText, "Stars", EnableStarCount ? $"limit -{MaxStarLossPercent:0.#}%" : "check off");
+        DrawLegendItem(dc, 3, imgBand + 36, labelWidth - 8, backgroundBrush, secondaryText, "Sky", EnableBackground ? $"review from +{MaxBackgroundIncreasePercent:0.#}%" : "check off");
 
         // Everything belonging to the graph is clipped to the plot rectangle. This prevents
         // marker badges/reference labels from leaking into the legend on narrow dock layouts.
-        dc.PushClip(new RectangleGeometry(new Rect(labelWidth, 0, plotW, h)));
+        dc.PushClip(new RectangleGeometry(new Rect(labelWidth, 0, plotW + rightEdge, h)));
 
         for (int b = 0; b < 3; b++) {
             double y = markerLane + b * (bandH + gap);
@@ -200,8 +196,8 @@ public sealed class QualityTimelineControl : FrameworkElement {
             dc.DrawLine(gridPen, new Point(labelWidth, y + bandH / 2), new Point(labelWidth + plotW, y + bandH / 2));
         }
 
-        DrawScaleHint(dc, labelWidth + plotW - 29, topBand + 2, "100", secondaryText);
-        DrawScaleHint(dc, labelWidth + plotW - 18, topBand + bandH - 13, "0", secondaryText);
+        DrawScaleHint(dc, labelWidth + plotW - 24, topBand + 2, "100", secondaryText);
+        DrawScaleHint(dc, labelWidth + plotW - 11, topBand + bandH - 16, "0", secondaryText);
 
         if (frames.Length == 0) {
             DrawCenteredMessage(dc, labelWidth, markerLane, plotW, h - markerLane, "Waiting for assessed LIGHT frames", secondaryText);
@@ -210,7 +206,6 @@ public sealed class QualityTimelineControl : FrameworkElement {
         }
 
         DrawSeries(dc, frames, labelWidth, topBand, plotW, bandH, f => f.OverallQuality, 0, 100, qualityPen);
-        DrawSeries(dc, frames, labelWidth, topBand, plotW, bandH, f => f.ConfidenceScore, 0, 100, confidencePen);
 
         double maxObservedRms = frames.Where(f => Finite(f.GuideRmsArcsec)).Select(f => f.GuideRmsArcsec).DefaultIfEmpty(0).Max();
         double maxRms = Math.Max(2.0, maxObservedRms * 1.15);
@@ -221,7 +216,7 @@ public sealed class QualityTimelineControl : FrameworkElement {
             double y = ValueToY(MaxGuideRms, 0, maxRms, rmsBand, bandH);
             DrawReferenceLine(dc, labelWidth, plotW, y, FrozenDashedPen(129, 201, 149, 1.0), $"RMS limit {MaxGuideRms:0.00}\"", guideBrush, background);
         }
-        DrawScaleHint(dc, labelWidth + 4, rmsBand + 2, $"0–{maxRms:0.0}\"", secondaryText);
+        DrawScaleHint(dc, labelWidth + 4, rmsBand + 2, $"0 to {maxRms:0.0}\"", secondaryText);
 
         double observedAbs = frames.SelectMany(f => new[] { AbsFinite(f.StarDeviationPercent), AbsFinite(f.BackgroundDeviationPercent) }).DefaultIfEmpty(0).Max();
         double thresholdAbs = Math.Max(MaxStarLossPercent, MaxBackgroundIncreasePercent);
@@ -232,7 +227,7 @@ public sealed class QualityTimelineControl : FrameworkElement {
         DrawSeries(dc, frames, labelWidth, imgBand, plotW, bandH, f => f.BackgroundDeviationPercent, -imgAbsMax, imgAbsMax, backgroundPen);
 
         double zeroY = ValueToY(0, -imgAbsMax, imgAbsMax, imgBand, bandH);
-        DrawReferenceLine(dc, labelWidth, plotW, zeroY, ThemeDashedPen("BorderBrush", 120, 128, 138, 1.1), "0% = reference", textBrush, background);
+        DrawReferenceLine(dc, labelWidth, plotW, zeroY, ThemeDashedPen("BorderBrush", 120, 128, 138, 1.1), "0%", textBrush, background);
 
         if (EnableStarCount && MaxStarLossPercent > 0) {
             double y = ValueToY(-MaxStarLossPercent, -imgAbsMax, imgAbsMax, imgBand, bandH);
@@ -252,13 +247,13 @@ public sealed class QualityTimelineControl : FrameworkElement {
 
     private string BuildFrameTooltip(FrameQualityResult frame, double y) {
         string band = "FRAME";
-        if (y >= renderedMarkerLane && y < renderedMarkerLane + renderedBandHeight) band = "QUALITY / EVIDENCE";
+        if (y >= renderedMarkerLane && y < renderedMarkerLane + renderedBandHeight) band = "QUALITY";
         else if (y < renderedMarkerLane + 2 * renderedBandHeight + renderedGap) band = "GUIDE RMS";
-        else band = "IMAGE DELTA vs ROLLING BASELINE";
+        else band = "STARS AND SKY";
 
         var sb = new StringBuilder();
         sb.Append("Frame #").Append(frame.FrameIndex).Append(" · ").Append(frame.StatusLabel).Append(" · ").AppendLine(band);
-        sb.Append("Quality ").Append(FormatValue(frame.OverallQuality, "0")).Append(" / 100 · Evidence ").Append(double.IsNaN(frame.ConfidenceScore) ? "N/A" : frame.ConfidenceScore.ToString("0", CultureInfo.InvariantCulture) + " / 100").AppendLine();
+        sb.Append("Quality ").Append(FormatValue(frame.OverallQuality, "0")).AppendLine(" / 100");
         sb.Append("Guide RMS ").Append(FormatArcsec(frame.GuideRmsArcsec));
         if (EnableGuideRms) sb.Append(" · limit ").Append(MaxGuideRms.ToString("0.00", CultureInfo.InvariantCulture)).Append('"');
         sb.AppendLine();
@@ -296,11 +291,6 @@ public sealed class QualityTimelineControl : FrameworkElement {
         var warningPen = FrozenPen(253, 214, 99, 1.0);
         var errorPen = FrozenPen(255, 120, 120, 1.4);
         var rejectedBand = FrozenBrush(34, 255, 110, 105);
-        var badgeFill = FrozenBrush(235, 91, 36, 41);
-        var badgeBorder = FrozenPen(255, 130, 125, 0.9);
-        var badgeText = FrozenBrush(255, 255, 255);
-
-        double lastBadgeRight = double.NegativeInfinity;
 
         for (int i = 0; i < frames.Length; i++) {
             var frame = frames[i];
@@ -310,66 +300,34 @@ public sealed class QualityTimelineControl : FrameworkElement {
                 dc.DrawRectangle(rejectedBand, null, new Rect(x - 2.5, markerLane, 5, Math.Max(0, height - markerLane)));
                 dc.DrawLine(rejectedPen, new Point(x, markerLane), new Point(x, height));
                 markerHits.Add(new MarkerHit { Area = new Rect(x - 6, 0, 12, Math.Max(1, height)), Text = RejectionVisual.GetTooltip(frame) });
-                var rect = MeasureCauseBadge(RejectionVisual.GetIcons(frame), x, badgeText);
-                if (rect.Left > lastBadgeRight + 3) {
-                    DrawCauseBadge(dc, RejectionVisual.GetIcons(frame), rect, badgeFill, badgeBorder, badgeText);
-                    lastBadgeRight = rect.Right;
-                }
                 continue;
             }
 
             if (frame.Status == FrameStatus.Warning) {
                 dc.DrawLine(warningPen, new Point(x, markerLane), new Point(x, height));
-                markerHits.Add(new MarkerHit { Area = new Rect(x - 5, markerLane, 10, Math.Max(1, height - markerLane)), Text = $"Frame #{frame.FrameIndex} · {frame.StatusLabel} · {frame.ReasonText}" });
+                markerHits.Add(new MarkerHit { Area = new Rect(x - 5, markerLane, 10, Math.Max(1, height - markerLane)), Text = $"Frame #{frame.FrameIndex} · {frame.StatusLabel} · {frame.WhyText}" });
                 continue;
             }
 
             if (frame.Status == FrameStatus.Error) {
                 dc.DrawLine(errorPen, new Point(x, markerLane), new Point(x, height));
                 markerHits.Add(new MarkerHit { Area = new Rect(x - 6, 0, 12, Math.Max(1, height)), Text = RejectionVisual.GetTooltip(frame) });
-                var rect = MeasureCauseBadge(RejectionVisual.ErrorIcon, x, badgeText);
-                if (rect.Left > lastBadgeRight + 3) {
-                    DrawCauseBadge(dc, RejectionVisual.ErrorIcon, rect, badgeFill, badgeBorder, badgeText);
-                    lastBadgeRight = rect.Right;
-                }
             }
         }
     }
 
-    private static Rect MeasureCauseBadge(string codes, double x, Brush textBrush) {
-        if (string.IsNullOrWhiteSpace(codes)) return Rect.Empty;
-        var text = Format(codes, 9.5, textBrush, FontWeights.SemiBold);
-        const double badgeHeight = 15;
-        double badgeWidth = Math.Max(17, text.Width + 8);
-        return new Rect(x - badgeWidth / 2, 3, badgeWidth, badgeHeight);
-    }
-
-    private static void DrawCauseBadge(DrawingContext dc, string codes, Rect rect, Brush fill, Pen border, Brush textBrush) {
-        if (string.IsNullOrWhiteSpace(codes) || rect.IsEmpty) return;
-        var text = Format(codes, 9.5, textBrush, FontWeights.SemiBold);
-        dc.DrawRoundedRectangle(fill, border, rect, 4, 4);
-        dc.DrawText(text, new Point(rect.X + (rect.Width - text.Width) / 2, rect.Y + (rect.Height - text.Height) / 2 - 0.5));
-    }
-
-    private static void DrawEventLaneLabel(DrawingContext dc, Brush brush, Brush secondary, double maxWidth) {
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, Math.Max(1, maxWidth), 36)));
-        dc.DrawText(Format("EVENTS", 8.5, brush, FontWeights.SemiBold), new Point(3, 2));
-        dc.DrawText(Format("G guiding · S shape · T transparency · B background", 8.1, secondary, FontWeights.Normal), new Point(3, 16));
-        dc.Pop();
-    }
-
     private static void DrawLegendItem(DrawingContext dc, double x, double y, double maxWidth, Brush color, Brush secondary, string name, string detail) {
-        dc.PushClip(new RectangleGeometry(new Rect(x, y - 1, Math.Max(1, maxWidth), 23)));
-        dc.DrawEllipse(color, null, new Point(x + 5, y + 6), 3.2, 3.2);
-        dc.DrawText(Format(name, 9.1, color, FontWeights.SemiBold), new Point(x + 13, y));
-        dc.DrawText(Format(detail, 7.7, secondary, FontWeights.Normal), new Point(x + 13, y + 11));
+        dc.PushClip(new RectangleGeometry(new Rect(x, y - 1, Math.Max(1, maxWidth), 32)));
+        dc.DrawEllipse(color, null, new Point(x + 5, y + 8), 4, 4);
+        dc.DrawText(Format(name, 12, secondary, FontWeights.SemiBold), new Point(x + 13, y));
+        dc.DrawText(Format(detail, 11, secondary, FontWeights.Normal), new Point(x + 13, y + 15));
         dc.Pop();
     }
 
     private static void DrawReferenceLine(DrawingContext dc, double left, double width, double y, Pen pen, string label, Brush labelBrush, Brush backgroundBrush) {
         dc.DrawLine(pen, new Point(left, y), new Point(left + width, y));
         if (string.IsNullOrWhiteSpace(label)) return;
-        var text = Format(label, 8.0, labelBrush, FontWeights.SemiBold);
+        var text = Format(label, 11, labelBrush, FontWeights.SemiBold);
         double tx = left + width - text.Width - 7;
         double ty = Math.Max(1, y - text.Height - 2);
         dc.DrawRectangle(backgroundBrush, null, new Rect(tx - 3, ty - 1, text.Width + 6, text.Height + 2));
@@ -377,10 +335,10 @@ public sealed class QualityTimelineControl : FrameworkElement {
     }
 
     private static void DrawScaleHint(DrawingContext dc, double x, double y, string text, Brush brush) =>
-        dc.DrawText(Format(text, 7.6, brush, FontWeights.Normal), new Point(x, y));
+        dc.DrawText(Format(text, 10.5, brush, FontWeights.Normal), new Point(x, y));
 
     private static void DrawCenteredMessage(DrawingContext dc, double left, double top, double width, double height, string text, Brush brush) {
-        var ft = Format(text, 10, brush, FontWeights.Normal);
+        var ft = Format(text, 12, brush, FontWeights.Normal);
         dc.DrawText(ft, new Point(left + (width - ft.Width) / 2, top + (height - ft.Height) / 2));
     }
 

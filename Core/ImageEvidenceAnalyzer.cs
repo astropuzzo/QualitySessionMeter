@@ -12,8 +12,9 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// <summary>Bounded, linear-pixel shape diagnostics. Never analyze stretched previews or JPEGs.</summary>
 public static class ImageEvidenceAnalyzer {
     // Copy a central field, averaging complete Bayer cells. Own the copy before leaving the save callback.
-    public static ImageSample Capture(ushort[] pixels, int width, int height, bool bayer, double arcsecPerPixel = double.NaN) {
+    public static ImageSample Capture(ushort[] pixels, int width, int height, bool bayer, double arcsecPerPixel = double.NaN, int bitDepth = 16) {
         if (pixels == null || width < 64 || height < 64 || (long)width * height > pixels.Length) return null;
+        pixels = To16Bit(pixels, bitDepth);
         int step = bayer ? 2 : 1;
         int w = Math.Min(1024, width / step), h = Math.Min(1024, height / step);
         int x0 = ((width - w * step) / 2) / step * step, y0 = ((height - h * step) / 2) / step * step;
@@ -46,10 +47,20 @@ public static class ImageEvidenceAnalyzer {
             for(int y=top/step*step;y<bottom-step*2;y+=sy)for(int x=left/step*step;x<right-step*2;x+=sx) {
                 double v=ReadCell(x,y);values.Add(v);differences.Add(Math.Abs(v-ReadCell(x+step,y)));differences.Add(Math.Abs(v-ReadCell(x,y+step)));
             }
-            grid.Add(new BackgroundTileEvidence(gy*5+gx,(gx+.5)/5,(gy+.5)/5,Median(values),1.04836*Median(differences),values.Count));
+            grid.Add(new BackgroundTileEvidence(gy*5+gx,(gx+.5)/5,(gy+.5)/5,Median(values),LocalPixelBackground.NoiseFrom(differences),values.Count));
         }
         return new ImageSample(copy, w, h) { PixelsPerSample = step, ArcsecPerSample = arcsecPerPixel * step, OuterFields = outer.ToArray(),
             SourceWidth=width,SourceHeight=height,BackgroundGrid=grid.ToArray(),BrightStars=BrightStarGlowMeter.Measure(pixels,width,height,bayer) };
+    }
+
+    // Star thresholds and the saturation level are 16-bit values. A 12 or 14-bit camera saved without scaling never reaches them.
+    public static ushort[] To16Bit(ushort[] pixels, int bitDepth) {
+        if (bitDepth is < 8 or >= 16) return pixels;
+        int full = (1 << bitDepth) - 1;
+        foreach (ushort value in pixels) if (value > full) return pixels;
+        var scaled = new ushort[pixels.Length];
+        for (int i = 0; i < pixels.Length; i++) scaled[i] = (ushort)(pixels[i] * 65535L / full);
+        return scaled;
     }
 
     public static ImageEvidence Analyze(ImageSample sample, StarShapeLimits limits = null, double timeBudgetMilliseconds = 1500, bool includePreview = true) {

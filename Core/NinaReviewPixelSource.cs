@@ -16,7 +16,7 @@ public sealed class NinaReviewPixelSource : IReviewPixelSource {
     }
 
     public async Task<ReviewPixels> LoadAsync(string path, bool bayer, bool measure, CancellationToken token) {
-        var data = await factory.CreateFromFile(path, 16, bayer, token);
+        var data = await Compatibility.HostApi.LoadImage(factory, path, bayer, token);
         int stars = -1; double sky = double.NaN;
         if (measure) {
             sky = (await data.Statistics).Median;

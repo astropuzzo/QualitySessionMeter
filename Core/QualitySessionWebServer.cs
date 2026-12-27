@@ -9,7 +9,6 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -158,7 +157,8 @@ public sealed class QualitySessionWebServer : IDisposable {
     }
 
     private async Task HandleClient(TcpClient client, CancellationToken cancellationToken) {
-        using (client) {
+        using (client)
+        using (cancellationToken.Register(client.Close)) {
             client.NoDelay = true;
             client.ReceiveTimeout = (int)RequestLifetime.TotalMilliseconds;
             client.SendTimeout = (int)RequestLifetime.TotalMilliseconds;
@@ -222,7 +222,7 @@ public sealed class QualitySessionWebServer : IDisposable {
                     var buffer = new char[contentLength];
                     var read = 0;
                     while (read < buffer.Length) {
-                        var count = await reader.ReadAsync(buffer.AsMemory(read, buffer.Length - read), cancellationToken);
+                        var count = await reader.ReadAsync(buffer, read, buffer.Length - read);
                         if (count <= 0) break;
                         read += count;
                     }
@@ -450,7 +450,7 @@ public sealed class QualitySessionWebServer : IDisposable {
     }
 
     private static async Task WriteJson(NetworkStream stream, int statusCode, object payload, CancellationToken cancellationToken, IDictionary<string, string> extraHeaders = null) {
-        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = false });
+        var json = QsmJson.Serialize(payload);
         await WriteBytes(stream, statusCode, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(json), cancellationToken, extraHeaders);
     }
 

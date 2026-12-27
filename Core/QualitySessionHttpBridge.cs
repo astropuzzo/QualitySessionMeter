@@ -5,7 +5,6 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -87,7 +86,8 @@ public sealed class QualitySessionHttpBridge : IDisposable {
     }
 
     private async Task HandleClient(TcpClient client, CancellationToken cancellationToken) {
-        using (client) {
+        using (client)
+        using (cancellationToken.Register(client.Close)) {
             client.NoDelay = true;
             using var stream = client.GetStream();
             using var reader = new StreamReader(stream, Encoding.ASCII, false, 4096, leaveOpen: true);
@@ -181,7 +181,7 @@ public sealed class QualitySessionHttpBridge : IDisposable {
     }
 
     private static async Task WriteJson(NetworkStream stream, int statusCode, object payload, CancellationToken cancellationToken) {
-        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = false });
+        var json = QsmJson.Serialize(payload);
         await WriteBytes(stream, statusCode, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(json), cancellationToken);
     }
 

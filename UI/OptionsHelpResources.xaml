@@ -1,425 +1,142 @@
 <ResourceDictionary
     x:Class="NINA.Plugin.QualitySessionMeter.UI.OptionsHelpResources"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:NINA.Plugin.QualitySessionMeter.UI">
 
-    <DataTemplate x:Key="QualitySessionMeter_Options_Polished">
-        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Auto"
-                      HorizontalContentAlignment="Left"
-                      Background="{DynamicResource BackgroundBrush}"
-                      Loaded="OptionsRootLoaded">
-            <StackPanel Margin="12,8,28,28"
-                        Width="980"
-                        HorizontalAlignment="Left"
-                        ToolTipService.ShowDuration="30000"
-                        ToolTipService.InitialShowDelay="450">
+    <BooleanToVisibilityConverter x:Key="QsmVisible"/>
 
-                <TextBlock Text="Options" FontSize="18" Margin="0,0,0,6"/>
-                <Border Height="1" Background="{DynamicResource BorderBrush}" Opacity="0.45" Margin="0,0,0,8"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM checks every finished LIGHT frame and decides whether to keep it. Each block below is one check: what it looks at, when a frame is marked for review and when it is rejected."/>
-                <TextBlock Text="General" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Enable QualitySessionMeter" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.Enabled}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Off: no frame is checked and a Valid Frame Target in the sequencer stops." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Frames to check" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <ComboBox Grid.Column="1" SelectedIndex="{Binding Settings.MonitoringScopeIndex}" Width="300" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <ComboBoxItem Content="Advanced Sequencer LIGHTs"/>
-                        <ComboBoxItem Content="All saved LIGHTs"/>
-                    </ComboBox>
-                    <TextBlock Grid.Column="2" Text="All saved LIGHTs also checks frames taken by hand. Those are never renamed or moved." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Monitor only" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.MonitorOnly}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="On: every frame is judged and reported, but no file is renamed or moved." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Rejected files" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <ComboBox Grid.Column="1" SelectedIndex="{Binding Settings.RejectedFileActionIndex}" Width="300" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <ComboBoxItem Content="Keep in place"/>
-                        <ComboBoxItem Content="Add BAD_ to the file name"/>
-                        <ComboBoxItem Content="Move to a Rejected folder"/>
-                    </ComboBox>
-                    <TextBlock Grid.Column="2" Text="Nothing is ever deleted. A rename or move can be undone from the QSM panel." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Reference frames" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Star count, sky background and star brightness are judged against earlier good frames of the same target, filter, exposure and camera setup."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Frames needed to start" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MinimumLearningFrames, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="frames. Until then frames show as PROVISIONAL; they are accepted or rejected once enough of them agree. Allowed: 2 up to the next value." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Frames kept as reference" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.BaselineWindow, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="most recent good frames. Allowed: 4 to 50." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Session reports" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Save reports" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <ComboBox Grid.Column="1" SelectedIndex="{Binding Settings.SessionStorageModeIndex}" Width="300" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <ComboBoxItem Content="In the N.I.N.A. data folder"/>
-                        <ComboBoxItem Content="In a folder I choose"/>
-                        <ComboBoxItem Content="Beside the images (default)"/>
-                    </ComboBox>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="430"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Folder I choose" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.SessionOutputDirectory, UpdateSourceTrigger=LostFocus}" Margin="0,0,10,0"/>
-                    <Button Grid.Column="2" Content="Browse…" Click="ChooseSessionFolder" HorizontalAlignment="Left" Padding="12,4"/>
-                </Grid>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Each session gets its own folder, QualitySessionMeter / date and time, with the report, the frame table and the charts. A change here applies from the next session."/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding SessionReportStatus}"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.72" Text="{Binding SessionReportFolder}"/>
-                <TextBlock Text="Guiding" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM uses the guide errors recorded while the shutter was open: how far the guide star moved from the point the guider holds it on. They are measured as an angle on the sky, in arcseconds. The guide graph of N.I.N.A. and PHD2 can show the same unit. When the stars of a frame are still round, star analysis can clear a guiding flag and the frame is kept for review."/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding GuideLimitsInPixels}"/>
-                <TextBlock Text="Guide RMS" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject on guide RMS" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.EnableGuideRms}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="The average guide error over the whole exposure." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject above" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxGuideRms, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="arcseconds." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Long excursion" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject long excursions" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.EnableSustainedExcursion}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="The guide star stays away from its target for a while. A single short spike does not count." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Counts as an excursion above" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.ExcursionThreshold, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="arcseconds from the guide target." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject when it lasts" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.ExcursionMinimumDuration, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="seconds or more without a break." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Large jump" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject large jumps" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.EnableHardExcursion}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="One guide reading far from the target, however short." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.HardExcursionThreshold, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="arcseconds. Never lower than the excursion value above." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Stars and sky" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="These two checks use the star count and the sky level that N.I.N.A. measures for every frame."/>
-                <TextBlock Text="Star count" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject when stars go missing" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.EnableStarCount}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Fewer detected stars than in the reference frames, as cloud causes." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from a loss of" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxStarLossPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent of the stars in the reference frames. Allowed: 1 to 95." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Confirm with star brightness" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.VerifyStarCountWithFlux}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="On: a lower count is confirmed or cleared by measuring the same stars in earlier frames. Needs star analysis." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Sky background" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Watch the sky background" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.EnableBackground}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="A brighter sky marks a frame for review. It never rejects a frame alone, and a darker sky is always fine." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Mark for review from" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxBackgroundIncreasePercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent brighter than the reference frames. Allowed: 1 to 500." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Star analysis" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM measures the stars themselves in the centre and in four outer areas of every frame. With this off, only guiding, star count and sky background are checked."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Enable star analysis" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.ImageEvidenceEnabled}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Stars to measure" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.ShapeTargetStars, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="in the centre of the frame. Allowed: 20 to 200. A verdict needs at least 20." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Star shape" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Elongated, trailed or doubled stars reject a frame even when guiding looked fine."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from an elongation of" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.ShapeMaxEccentricity, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="eccentricity. 0 is a round star, values near 1 are a line. Allowed: 0.30 to 0.90. Most measured stars must reach it." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from a tail of" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.ShapeMaxTailPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent of the star peak, on one side of the star. Allowed: 0.5 to 10." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from a second peak of" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.ShapeMaxDoublePeakPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent of the star peak, close to the star. Allowed: 2 to 30." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from a distant copy of" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.ShapeMaxRemotePeakPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent of the star peak, repeated beside most stars. Allowed: 0.2 to 5." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Round stars can clear a guiding flag. That needs an elongation at least 0.05 below the limit and clean stars in at least four of the five areas. A guide RMS above three times its limit, or an excursion lasting a quarter of the exposure, is never cleared."/>
-                <TextBlock Text="Star brightness" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM measures the brightness of the same stars from frame to frame. Cloud dims them before it hides them."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject loss of star brightness" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectSignalDegradation}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Off: a loss is still measured and shown, but it rejects nothing." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from a sudden loss of" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxMeasuredFluxLossPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent, compared with the last good frames. Allowed: 5 to 80." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from a loss of" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxCloudSignalLossPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent when stars are missing as well, at least half the star-count limit. Allowed: 10 to 50." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject below" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MinimumSessionSignalPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent of the brightness measured at the start of the session. Allowed: 5 to 80." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="A slow change, such as a target sinking towards the horizon, moves the reference with it and is not a sudden loss. A rejected frame never becomes a reference."/>
-                <TextBlock Text="Wide stars" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="QSM compares the stars of each frame with the sharpest frames of the same night. Stars get wider when the target is low in the sky, when the seeing gets worse or when the focus drifts."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Mark for review from" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.StarSizeReviewRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="times the width of the sharpest stars. The frame is kept. Allowed: 1.1 to 4." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject wide stars" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectWideStars}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Off: no frame is rejected for star width. Wide stars are only marked for review." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxStarSizeRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="times the width of the sharpest stars. Allowed: 1.2 to 4." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding Settings.StarSizeExample}"/>
-                <TextBlock Text="Signal weight" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="How much a frame adds to the stack: the signal to noise of the stars divided by their width, squared. It is the same idea as PixInsight's PSF Signal Weight. Thin cloud, a brighter sky, a low target and soft stars all lower it. Each frame is compared with the best frames of the same target, filter and exposure, from this night and from earlier nights. A rejection needs seven earlier frames to compare with; before that a frame is marked for review."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Mark for review below" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.SignalWeightReviewPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent of the best frames. The frame is kept. Allowed: 5 to 100; never below the rejection limit." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject low signal weight" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectLowSignalWeight}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Off: no frame is rejected for signal weight. Low frames are only marked for review." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject below" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MinSignalWeightPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent of the best frames. Allowed: 5 to 95." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Compare with earlier nights" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.CompareSignalWithEarlierNights}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Off: each night is compared with its own best frames only, so a whole night under a worse sky is not rejected." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Use nights from the last" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.EarlierNightsDays, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="days. A target taken again later starts from its new nights. Allowed: 1 to 365." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Saved nights" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <Button Grid.Column="1" Content="Forget earlier nights" Click="ForgetEarlierNights" HorizontalAlignment="Left" Padding="12,4"/>
-                    <TextBlock Grid.Column="2" Text="Use it after changing the optics, the camera or the filter behind the same name. Each target starts again from its next night." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="A night under the Moon is darker than a moonless night of the same target, and most of it can fall below the limit. To keep such a night, turn Compare with earlier nights off for it; that night is then not saved either."/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding Settings.SignalWeightExample}"/>
-                <TextBlock Text="Halo around bright stars" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Thin cloud, fog and dew on the optics put a glow around bright stars. QSM measures the glow around the brightest star of the frame and compares it with the same star earlier in the night. A value of 1 is a clean star."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Mark for review from" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.HaloReviewRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="times the normal glow of that star. The frame is kept. Allowed: 1.5 to 20." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject halo" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.RejectStellarHalo}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Off: no frame is rejected for a halo. A halo is only marked for review." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Reject from" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.MaxHaloRatio, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="times the normal glow of that star. Allowed: 2 to 20." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="This check needs a star bright enough to saturate the sensor. In a frame without one it stays silent and changes nothing. In field tests a thin veil measured 2 to 4 times the normal glow and thick haze 5 to 9."/>
-                <TextBlock Text="Suggested limits" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="After enough good frames QSM can work out guiding, star-count and sky limits that fit your mount and your sky, and show them in the panel."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Suggestions" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <ComboBox Grid.Column="1" SelectedIndex="{Binding Settings.AdaptiveThresholdModeIndex}" Width="300" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <ComboBoxItem Content="Off"/>
-                        <ComboBoxItem Content="Show them and let me apply (recommended)"/>
-                        <ComboBoxItem Content="Apply them automatically"/>
-                    </ComboBox>
-                    <TextBlock Grid.Column="2" Text="Automatic applies one suggestion per target and setup." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Good frames needed" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.CalibrationWindow, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="accepted frames of the same target and setup. Allowed: 8 to 50." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Highest values a suggestion may set" FontWeight="SemiBold" Margin="16,14,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="These cap what a suggestion can propose. They are not rejection limits."/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="{Binding GuideCapsInPixels}"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Guide RMS" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.AutoSafetyMaxGuideRms, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="arcseconds. Allowed: 0.5 to 10." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Long excursion" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.AutoSafetyMaxExcursion, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="arcseconds. Allowed: 1 to 20." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Large jump" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.AutoSafetyMaxHardExcursion, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="arcseconds. Allowed: up to 30, never below the long excursion." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Star loss" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.AutoSafetyMaxStarLossPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent. Allowed: 10 to 80." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Sky background" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.AutoSafetyMaxBackgroundPercent, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="percent. Allowed: 10 to 100." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Extras" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Early warnings" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.PredictiveWarningsEnabled}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="The panel warns when star count, sky or quality is heading for a limit. A warning never rejects a frame." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Use weather data" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.EnvironmentalCorrelationEnabled}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Records the weather N.I.N.A. knows and adds it to the explanation of a frame. Weather never rejects a frame." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <TextBlock Text="Web dashboard" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="A read-only page for a phone or another computer on the same network. Nothing can be changed from it."/>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Enable web dashboard" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.WebDashboardEnabled}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Port" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding Settings.WebDashboardPort, UpdateSourceTrigger=LostFocus}" Width="100" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Default 18974. Changing it restarts the page." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="430"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Address" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBox Grid.Column="1" Text="{Binding WebDashboardAddress, Mode=OneWay}" IsReadOnly="True" IsReadOnlyCaretVisible="True" Width="410" HorizontalAlignment="Left"/>
-                    <Button Grid.Column="2" Content="Copy" Click="CopyDashboardAddress" Width="72" HorizontalAlignment="Left" Margin="8,0,0,0"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Status" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBlock Grid.Column="1" Text="{Binding WebDashboardStatus}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Require a password" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <CheckBox Grid.Column="1" IsChecked="{Binding Settings.WebDashboardRequirePassword}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Off: anyone on your network can open the page. The connection is not encrypted, so do not expose it to the internet." TextWrapping="Wrap" VerticalAlignment="Center" Opacity="0.72"/>
-                </Grid>
-                <Grid Margin="16,5,0,5">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="Password" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <PasswordBox Grid.Column="1" Width="300" HorizontalAlignment="Left" LostKeyboardFocus="DashboardPasswordLostFocus"/>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left">
-                        <TextBlock Text="{Binding Settings.WebDashboardPasswordStatus}" VerticalAlignment="Center" Opacity="0.72" Margin="0,0,8,0"/>
-                        <Button Content="Clear" Click="ClearDashboardPassword" Width="64"/>
+    <DataTemplate x:Key="QualitySessionMeter_OptionsPage">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" TextElement.Foreground="{DynamicResource PrimaryBrush}">
+            <StackPanel Margin="12,8,24,28" MaxWidth="820" HorizontalAlignment="Left">
+                <local:SettingRow Label="Check my frames" Help="QSM looks at every LIGHT frame as soon as it is saved and says whether it is worth keeping."><CheckBox IsChecked="{Binding Settings.Enabled}"/></local:SettingRow>
+                <local:SettingRow Label="Settings" Help="Simple asks only how strict QSM should be. Expert shows every limit. Your own limits are kept when you switch.">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton GroupName="QsmMode" Content="Simple" IsChecked="{Binding Settings.IsSimple}" Foreground="{DynamicResource PrimaryBrush}" VerticalContentAlignment="Center" Margin="0,0,20,0"/>
+                        <RadioButton GroupName="QsmMode" Content="Expert" IsChecked="{Binding Settings.IsExpert}" Foreground="{DynamicResource PrimaryBrush}" VerticalContentAlignment="Center"/>
                     </StackPanel>
-                </Grid>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Type a new password and leave the field to save it. Only a salted hash is stored. Changing or clearing it signs out every browser."/>
-                <TextBlock Text="Help" FontSize="14" FontWeight="SemiBold" Margin="0,22,0,2"/>
-                <TextBlock Margin="16,2,10,6" Width="900" HorizontalAlignment="Left" TextWrapping="Wrap" Opacity="0.8" Text="Documentation, metric definitions and the issue tracker: github.com/astropuzzo/QualitySessionMeter"/>
+                </local:SettingRow>
+                <StackPanel Visibility="{Binding Settings.IsSimple, Converter={StaticResource QsmVisible}}">
+                    <TextBlock Text="How strict" FontSize="15" FontWeight="SemiBold" Margin="0,20,0,4"/>
+                    <RadioButton GroupName="QsmStrictness" IsChecked="{Binding Settings.IsTolerant}" Margin="0,4,0,4" VerticalContentAlignment="Top" Foreground="{DynamicResource PrimaryBrush}">
+                        <StackPanel Margin="4,0,0,0"><TextBlock Text="Tolerant" FontWeight="SemiBold"/><TextBlock Text="Rejects only frames that are clearly ruined. For short nights, poor seeing or a target you rarely get." TextWrapping="Wrap" MaxWidth="720" Opacity="0.8"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton GroupName="QsmStrictness" IsChecked="{Binding Settings.IsBalanced}" Margin="0,4,0,4" VerticalContentAlignment="Top" Foreground="{DynamicResource PrimaryBrush}">
+                        <StackPanel Margin="4,0,0,0"><TextBlock Text="Balanced" FontWeight="SemiBold"/><TextBlock Text="Rejects frames that would weaken the stack and keeps the rest. A good start for most nights." TextWrapping="Wrap" MaxWidth="720" Opacity="0.8"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton GroupName="QsmStrictness" IsChecked="{Binding Settings.IsStrict}" Margin="0,4,0,4" VerticalContentAlignment="Top" Foreground="{DynamicResource PrimaryBrush}">
+                        <StackPanel Margin="4,0,0,0"><TextBlock Text="Strict" FontWeight="SemiBold"/><TextBlock Text="Rejects thin veils, faint halos and slightly soft stars too. For long projects with frames to spare." TextWrapping="Wrap" MaxWidth="720" Opacity="0.8"/></StackPanel>
+                    </RadioButton>
+                    <TextBlock Text="{Binding Settings.StrictnessTitle, StringFormat='What {0} rejects'}" FontWeight="SemiBold" Margin="0,10,0,2"/>
+                    <ItemsControl ItemsSource="{Binding Settings.LevelLines}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Margin="0,2,0,2"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                    <TextBlock Text="Frames a little below these limits are kept and marked for review." TextWrapping="Wrap" Opacity="0.8" Margin="0,4,0,0"/>
+                </StackPanel>
+                <TextBlock Text="Night and files" FontSize="15" FontWeight="SemiBold" Margin="0,20,0,4"/>
+                <local:SettingRow Label="Judge each night alone" Help="Turn this on to keep a night with the Moon or a poor sky. When it is off, frames are also compared with the best ones of the same target from the last 30 days."><CheckBox IsChecked="{Binding Settings.JudgeNightAlone}"/></local:SettingRow>
+                <local:SettingRow Label="Rejected files" Help="Nothing is ever deleted, and the QSM panel can undo a rename or a move."><ComboBox SelectedIndex="{Binding Settings.RejectedFileChoice}" Width="330"><ComboBoxItem Content="Only mark them in the report"/><ComboBoxItem Content="Add BAD_ to the file name"/><ComboBoxItem Content="Move them to a Rejected folder"/></ComboBox></local:SettingRow>
+                <local:SettingRow Label="Frames to check" Help="Frames taken by hand are checked with the second choice, but their files are never renamed or moved."><ComboBox SelectedIndex="{Binding Settings.MonitoringScopeIndex}" Width="330"><ComboBoxItem Content="LIGHT frames of the Advanced Sequencer"/><ComboBoxItem Content="Every saved LIGHT frame"/></ComboBox></local:SettingRow>
+                <TextBlock Text="Reports and phone" FontSize="15" FontWeight="SemiBold" Margin="0,20,0,4"/>
+                <local:SettingRow Label="Save reports" Help="Each session gets a folder with a report you can open in the browser and a table of every frame."><ComboBox SelectedIndex="{Binding Settings.SessionStorageModeIndex}" Width="330"><ComboBoxItem Content="In the N.I.N.A. data folder"/><ComboBoxItem Content="In a folder I choose"/><ComboBoxItem Content="Beside the images"/></ComboBox></local:SettingRow>
+                <local:SettingRow Label="Folder" Visibility="{Binding Settings.UsesChosenFolder, Converter={StaticResource QsmVisible}}"><StackPanel Orientation="Horizontal"><TextBox Text="{Binding Settings.SessionOutputDirectory, UpdateSourceTrigger=LostFocus}" Width="330" Margin="0,0,8,0" AutomationProperties.Name="Report folder"/><Button Click="ChooseSessionFolder"><TextBlock Text="Browse…" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,4"/></Button></StackPanel></local:SettingRow>
+                <TextBlock Text="{Binding SessionReportStatus}" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Opacity="0.8" Margin="210,0,0,4"/>
+                <local:SettingRow Label="Show on phone or tablet" Help="A read-only page for other devices on your network. Nothing can be changed from it."><CheckBox IsChecked="{Binding Settings.WebDashboardEnabled}"/></local:SettingRow>
+                <StackPanel Visibility="{Binding Settings.WebDashboardEnabled, Converter={StaticResource QsmVisible}}">
+                <local:SettingRow Label="Address"><StackPanel Orientation="Horizontal"><TextBox Text="{Binding WebDashboardAddress, Mode=OneWay}" IsReadOnly="True" Width="330" Margin="0,0,8,0" AutomationProperties.Name="Address of the page"/><Button Click="CopyDashboardAddress"><TextBlock Text="Copy" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,4"/></Button></StackPanel></local:SettingRow>
+                <TextBlock Text="{Binding WebDashboardStatus}" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Opacity="0.8" Margin="210,0,0,4"/>
+                <local:SettingRow Label="Ask for a password" Help="Without a password anyone on your network can open the page. The connection is not encrypted, so do not open it to the internet."><CheckBox IsChecked="{Binding Settings.WebDashboardRequirePassword}"/></local:SettingRow>
+                <local:SettingRow Label="Password" Visibility="{Binding Settings.WebDashboardRequirePassword, Converter={StaticResource QsmVisible}}" Help="Type a new password and leave the field to save it."><StackPanel Orientation="Horizontal"><PasswordBox Width="200" LostKeyboardFocus="DashboardPasswordLostFocus" AutomationProperties.Name="New password"/><TextBlock Text="{Binding Settings.WebDashboardPasswordStatus}" VerticalAlignment="Center" Margin="10,0"/><Button Click="ClearDashboardPassword"><TextBlock Text="Clear" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,4"/></Button></StackPanel></local:SettingRow>
+                </StackPanel>
+                <StackPanel Visibility="{Binding Settings.IsExpert, Converter={StaticResource QsmVisible}}">
+                <TextBlock Text="Limits" FontSize="15" FontWeight="SemiBold" Margin="0,20,0,4"/>
+                <TextBlock Text="Each block is one check: when a frame is marked for review and when it is rejected." TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+                <local:SettingRow Label="Start again from" Help="Replaces all the limits below with the values of that level."><StackPanel Orientation="Horizontal"><Button Click="CopyLevel" Tag="0" Margin="0,0,8,0"><TextBlock Text="Tolerant" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,4"/></Button><Button Click="CopyLevel" Tag="1" Margin="0,0,8,0"><TextBlock Text="Balanced" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,4"/></Button><Button Click="CopyLevel" Tag="2"><TextBlock Text="Strict" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,4"/></Button></StackPanel></local:SettingRow>
+                <Expander Margin="0,4,0,0" Header="Guiding">
+                    <StackPanel Margin="22,4,0,10">
+                <TextBlock Text="How far the guide star moved while the shutter was open, in arcseconds: an angle on the sky, the unit PHD2 and the guide graph of N.I.N.A. use. Frames whose stars are still round are kept for review." TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left"/>
+                <TextBlock Text="{Binding GuideLimitsInPixels}" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Margin="0,6,0,4"/>
+                <local:SettingRow Label="Reject on average error"><CheckBox IsChecked="{Binding Settings.EnableGuideRms}"/></local:SettingRow>
+                <local:SettingRow Label="above" Unit="arcseconds"><TextBox Text="{Binding Settings.MaxGuideRms, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject on a large jump"><CheckBox IsChecked="{Binding Settings.EnableHardExcursion}"/></local:SettingRow>
+                <local:SettingRow Label="of" Unit="arcseconds" Help="One reading this far off, however short."><TextBox Text="{Binding Settings.HardExcursionThreshold, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject on a long excursion"><CheckBox IsChecked="{Binding Settings.EnableSustainedExcursion}"/></local:SettingRow>
+                <local:SettingRow Label="farther than" Unit="arcseconds"><TextBox Text="{Binding Settings.ExcursionThreshold, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="for at least" Unit="seconds"><TextBox Text="{Binding Settings.ExcursionMinimumDuration, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                    </StackPanel>
+                </Expander>
+                <Expander Margin="0,4,0,0" Header="Star shape">
+                    <StackPanel Margin="22,4,0,10">
+                <local:SettingRow Label="Measure the stars" Help="The checks on shape, width, halo and signal weight need this."><CheckBox IsChecked="{Binding Settings.ImageEvidenceEnabled}"/></local:SettingRow>
+                <local:SettingRow Label="Reject an elongation of" Help="0 is a round star, 1 a line. Most of the measured stars must reach it."><TextBox Text="{Binding Settings.ShapeMaxEccentricity, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject a tail of" Unit="% of the star peak"><TextBox Text="{Binding Settings.ShapeMaxTailPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject a second peak of" Unit="% of the star peak" Help="Close to the star, as after a jump."><TextBox Text="{Binding Settings.ShapeMaxDoublePeakPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject a distant copy of" Unit="% of the star peak" Help="Repeated beside most stars."><TextBox Text="{Binding Settings.ShapeMaxRemotePeakPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Stars to measure" Help="In the centre of the frame, 60 to 200."><TextBox Text="{Binding Settings.ShapeTargetStars, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                    </StackPanel>
+                </Expander>
+                <Expander Margin="0,4,0,0" Header="Star width">
+                    <StackPanel Margin="22,4,0,10">
+                <TextBlock Text="Compared with the sharpest frames of the night. A low target, poor seeing or drifting focus widen the stars." TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left"/>
+                <local:SettingRow Label="Mark for review from" Unit="times the sharpest"><TextBox Text="{Binding Settings.StarSizeReviewRatio, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject wide stars"><CheckBox IsChecked="{Binding Settings.RejectWideStars}"/></local:SettingRow>
+                <local:SettingRow Label="from" Unit="times the sharpest"><TextBox Text="{Binding Settings.MaxStarSizeRatio, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <TextBlock Text="{Binding Settings.StarSizeExample}" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Opacity="0.8"/>
+                    </StackPanel>
+                </Expander>
+                <Expander Margin="0,4,0,0" Header="Clouds and sky">
+                    <StackPanel Margin="22,4,0,10">
+                <TextBlock Text="Star count and sky level come from N.I.N.A. and are compared with the last good frames of the same target, filter and setup. QSM also measures the light of the same stars from frame to frame." TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left"/>
+                <local:SettingRow Label="Reject missing stars"><CheckBox IsChecked="{Binding Settings.EnableStarCount}"/></local:SettingRow>
+                <local:SettingRow Label="from a loss of" Unit="% of the stars"><TextBox Text="{Binding Settings.MaxStarLossPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Confirm with star light" Help="Fewer stars alone can be a detection problem. The light of the stars that remain confirms or clears it."><CheckBox IsChecked="{Binding Settings.VerifyStarCountWithFlux}"/></local:SettingRow>
+                <local:SettingRow Label="Reject dimmed stars"><CheckBox IsChecked="{Binding Settings.RejectSignalDegradation}"/></local:SettingRow>
+                <local:SettingRow Label="from a sudden loss of" Unit="% of their light"><TextBox Text="{Binding Settings.MaxMeasuredFluxLossPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="or a loss of" Unit="% of their light" Help="When stars are missing as well."><TextBox Text="{Binding Settings.MaxCloudSignalLossPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="or below" Unit="% of the light at the start of the session"><TextBox Text="{Binding Settings.MinimumSessionSignalPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Watch the sky level" Help="A brighter sky only marks a frame for review."><CheckBox IsChecked="{Binding Settings.EnableBackground}"/></local:SettingRow>
+                <local:SettingRow Label="from" Unit="% brighter"><TextBox Text="{Binding Settings.MaxBackgroundIncreasePercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                    </StackPanel>
+                </Expander>
+                <Expander Margin="0,4,0,0" Header="Halo around bright stars">
+                    <StackPanel Margin="22,4,0,10">
+                <TextBlock Text="Thin cloud, fog and dew put a glow around bright stars before anything else changes. It is compared with the normal glow of the same star, and needs a star bright enough to saturate the sensor." TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left"/>
+                <local:SettingRow Label="Mark for review from" Unit="times the normal glow"><TextBox Text="{Binding Settings.HaloReviewRatio, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject a halo"><CheckBox IsChecked="{Binding Settings.RejectStellarHalo}"/></local:SettingRow>
+                <local:SettingRow Label="from" Unit="times the normal glow"><TextBox Text="{Binding Settings.MaxHaloRatio, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                    </StackPanel>
+                </Expander>
+                <Expander Margin="0,4,0,0" Header="Signal weight">
+                    <StackPanel Margin="22,4,0,10">
+                <TextBlock Text="What the frame adds to a weighted stack: star signal over sky noise, divided by the star width, squared. It follows the PSF Signal Weight of PixInsight." TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left"/>
+                <local:SettingRow Label="Mark for review below" Unit="% of the best frames"><TextBox Text="{Binding Settings.SignalWeightReviewPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Reject a low weight"><CheckBox IsChecked="{Binding Settings.RejectLowSignalWeight}"/></local:SettingRow>
+                <local:SettingRow Label="below" Unit="% of the best frames"><TextBox Text="{Binding Settings.MinSignalWeightPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Use nights from the last" Unit="days" Help="Unless each night is judged alone."><TextBox Text="{Binding Settings.EarlierNightsDays, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Saved nights" Help="Use this after changing the telescope, the camera, or the filter behind the same name."><Button Click="ForgetEarlierNights"><TextBlock Text="Forget them" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,4"/></Button></local:SettingRow>
+                    </StackPanel>
+                </Expander>
+                <Expander Margin="0,4,0,0" Header="Reference and suggestions">
+                    <StackPanel Margin="22,4,0,10">
+                <local:SettingRow Label="Frames needed to start" Help="Until then frames are provisional."><TextBox Text="{Binding Settings.MinimumLearningFrames, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Frames to compare with" Help="The most recent good ones, 4 to 50."><TextBox Text="{Binding Settings.BaselineWindow, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Suggested limits" Help="After enough steady frames QSM works out guiding, star and sky limits for your mount. They are never tighter than the Strict level."><ComboBox SelectedIndex="{Binding Settings.AdaptiveThresholdModeIndex}" Width="260"><ComboBoxItem Content="Off"/><ComboBoxItem Content="Show them in the panel"/></ComboBox></local:SettingRow>
+                <local:SettingRow Label="Steady frames needed"><TextBox Text="{Binding Settings.CalibrationWindow, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <TextBlock Text="A suggestion can never go above:" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                <local:SettingRow Label="Guide average error" Unit="arcseconds"><TextBox Text="{Binding Settings.AutoSafetyMaxGuideRms, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Long excursion" Unit="arcseconds"><TextBox Text="{Binding Settings.AutoSafetyMaxExcursion, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Large jump" Unit="arcseconds"><TextBox Text="{Binding Settings.AutoSafetyMaxHardExcursion, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Missing stars" Unit="%"><TextBox Text="{Binding Settings.AutoSafetyMaxStarLossPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Brighter sky" Unit="%"><TextBox Text="{Binding Settings.AutoSafetyMaxBackgroundPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                    </StackPanel>
+                </Expander>
+                <Expander Margin="0,4,0,0" Header="Other">
+                    <StackPanel Margin="22,4,0,10">
+                <local:SettingRow Label="Use weather data" Help="Writes the weather N.I.N.A. knows into the report. It never rejects a frame."><CheckBox IsChecked="{Binding Settings.EnvironmentalCorrelationEnabled}"/></local:SettingRow>
+                <local:SettingRow Label="Early warnings" Help="Notes in the report when a value is heading for its limit."><CheckBox IsChecked="{Binding Settings.PredictiveWarningsEnabled}"/></local:SettingRow>
+                <local:SettingRow Label="Port of the phone page" Help="18974 unless another program uses it."><TextBox Text="{Binding Settings.WebDashboardPort, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                    </StackPanel>
+                </Expander>
+                </StackPanel>
+                <TextBlock Text="Guide and problem reports: github.com/astropuzzo/QualitySessionMeter" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Opacity="0.8" Margin="0,20,0,0"/>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

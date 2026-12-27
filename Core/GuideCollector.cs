@@ -21,7 +21,7 @@ public sealed class GuideCollector : IDisposable {
         if (step == null || disposed) return;
 
         double scale = double.NaN;
-        try { scale = guiderMediator.GetInfo()?.PixelScale ?? double.NaN; } catch { }
+        try { scale = Compatibility.HostApi.GuidePixelScale(guiderMediator); } catch { }
 
         var sample = new GuideSample {
             TimestampUtc = DateTime.UtcNow,
@@ -49,6 +49,14 @@ public sealed class GuideCollector : IDisposable {
         var duration = Math.Clamp(lookbackSeconds, 2, 120);
         var end = DateTime.UtcNow;
         return GetExposureMetrics(end.AddSeconds(-duration), duration, excursionThresholdArcsec);
+    }
+
+    /// <summary>True while a guider is connected, or when it sent data in the last two hours and then went silent.</summary>
+    public bool IsGuided {
+        get {
+            lock (sync) if (samples.Count > 0) return true;
+            try { return guiderMediator.GetInfo()?.Connected == true; } catch { return false; }
+        }
     }
 
     public void Clear() { lock (sync) samples.Clear(); }

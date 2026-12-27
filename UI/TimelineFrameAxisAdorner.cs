@@ -18,10 +18,7 @@ namespace NINA.Plugin.QualitySessionMeter.UI;
 /// Presentation-only overlay that adds a readable frame-number axis to the existing QSM
 /// multichannel timeline without changing any quality/session logic.
 ///
-/// The timeline already reserves a 38px event lane above the three data bands. Cause badges
-/// occupy the upper half of that lane; this adorner uses the otherwise-unused lower half for
-/// adaptive Frame # tick labels. This keeps frame identity visible without stealing height from
-/// the Quality/Confidence, Guide RMS, or Stars/Background plots.
+/// Writes the frame numbers in the lane the timeline leaves free above its three bands.
 /// </summary>
 internal sealed class TimelineFrameAxisAdorner : Adorner, IDisposable {
     private readonly QualityTimelineControl timeline;
@@ -69,23 +66,20 @@ internal sealed class TimelineFrameAxisAdorner : Adorner, IDisposable {
 
         // Must stay exactly aligned with QualityTimelineControl's render geometry.
         var labelWidth = Math.Clamp(width * 0.27, 150, 215);
-        var plotWidth = Math.Max(1, width - labelWidth - 1);
-        const double markerLane = 38;
+        var plotWidth = Math.Max(1, width - labelWidth - 12);
+        const double markerLane = 20;
 
-        // EVENT badges occupy roughly y=3..18 and the explanatory event legend occupies y=2..25.
-        // Keep the Frame # axis in the bottom row of the reserved lane so the two concepts never
-        // visually collide, even at 100% DPI on a narrow AvalonDock panel.
-        const double labelY = 26.0;
-        const double tickTop = 31.5;
+        const double labelY = 0;
+        const double tickTop = 15;
 
-        var foreground = ThemeBrush("ButtonForegroundBrush", 220, 224, 230);
-        var secondary = ThemeBrush("ButtonForegroundBrush", 190, 196, 204);
+        var foreground = ThemeBrush("PrimaryBrush", 220, 224, 230);
+        var secondary = ThemeBrush("PrimaryBrush", 190, 196, 204);
         var accent = ThemeBrush("PrimaryBrush", 138, 180, 248);
         var border = ThemeBrush("BorderBrush", 80, 88, 98);
         var tickPen = new Pen(border, 0.8);
 
         // Explicit axis name in the legend lane so the numbers are not ambiguous.
-        dc.DrawText(Format("FRAME #", 7.6, secondary, FontWeights.SemiBold), new Point(3, labelY));
+        dc.DrawText(Format("Frame", 11, secondary, FontWeights.Normal), new Point(3, labelY));
 
         // A subtle baseline visually associates the labels with the timeline's x positions.
         dc.DrawLine(tickPen, new Point(labelWidth, markerLane - 0.5), new Point(labelWidth + plotWidth, markerLane - 0.5));
@@ -107,8 +101,8 @@ internal sealed class TimelineFrameAxisAdorner : Adorner, IDisposable {
             dc.DrawLine(tickPen, new Point(x, tickTop), new Point(x, markerLane));
 
             var isLatest = index == frames.Length - 1;
-            var label = Format("#" + frames[index].FrameIndex.ToString(CultureInfo.InvariantCulture),
-                isLatest ? 8.2 : 7.8,
+            var label = Format(frames[index].FrameIndex.ToString(CultureInfo.InvariantCulture),
+                11,
                 isLatest ? accent : foreground,
                 isLatest ? FontWeights.SemiBold : FontWeights.Normal);
 

@@ -49,7 +49,7 @@ internal static class CompactStarFit {
         double error = 0, amplitude = Math.Exp(p[0]) / peak; int index = 0;
         var derivative = new double[Parameters];
         for (int y = -Radius; y <= Radius; y++) for (int x = -Radius; x <= Radius; x++) {
-            Array.Clear(derivative); double model = 0;
+            Array.Clear(derivative, 0, derivative.Length); double model = 0;
             // Midpoint quadrature over each sample's footprint. The same model handles
             // monochrome pixels and the aligned Bayer-cell averages used by capture.
             for (int sy = -1; sy <= 1; sy++) for (int sx = -1; sx <= 1; sx++) {

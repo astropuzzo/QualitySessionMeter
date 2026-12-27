@@ -1,9 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same checks run on the libraries of N.I.N.A. 3 (net8.0) and N.I.N.A. 2 (net48). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <TargetFrameworks>net8.0-windows7.0;net48</TargetFrameworks>
+    <RollForward>Major</RollForward>
+    <LangVersion>latest</LangVersion>
     <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1701;NU1603;MSB3277</NoWarn>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\QualitySessionMeter.csproj" AdditionalProperties="QsmDevelopmentBuild=false" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\QualitySessionMeter.csproj" />
+    <Using Remove="System.Net.Http" />
+    <Using Include="System.IO" />
+    <Compile Include="..\Compatibility\NetFramework.cs" Link="NetFramework.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Net.Http" />
+    <!-- N.I.N.A. 2 ships its logger next to the application; the package does not bring it along. -->
+    <PackageReference Include="Serilog.Sinks.File" Version="5.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="4.0.1" />
+  </ItemGroup>
 </Project>

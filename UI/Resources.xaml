@@ -2,6 +2,7 @@
     x:Class="NINA.Plugin.QualitySessionMeter.UI.Resources"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="clr-namespace:NINA.Plugin.QualitySessionMeter.Models"
     xmlns:local="clr-namespace:NINA.Plugin.QualitySessionMeter.UI">
 
     <!-- Same closed figures as PluginIcon: N.I.N.A. fills icon geometry. -->
@@ -12,312 +13,210 @@
         <PathGeometry Figures="M 32.0,18.0 Q 34.2,30.8 47.0,33.0 Q 34.2,35.2 32.0,48.0 Q 29.8,35.2 17.0,33.0 Q 29.8,30.8 32.0,18.0 Z"/>
     </GeometryGroup>
 
-    <SolidColorBrush x:Key="QsmCard" Color="#171A20"/>
-    <SolidColorBrush x:Key="QsmCardBorder" Color="#2A3039"/>
-    <SolidColorBrush x:Key="QsmPrimaryText" Color="#F1F3F4"/>
-    <SolidColorBrush x:Key="QsmSecondaryText" Color="#9AA0A6"/>
-    <SolidColorBrush x:Key="QsmAccent" Color="#8AB4F8"/>
+    <local:VerdictColorConverter x:Key="QsmVerdictColor"/>
 
-    <DataTemplate x:Key="QsmStarEvidenceCell">
-        <TextBlock Text="{Binding SecondPassText}" Padding="2" ToolTipService.ShowDuration="60000">
-            <TextBlock.ToolTip>
-                <StackPanel MaxWidth="540">
-                    <TextBlock Text="{Binding FrameIdentity}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding DecisionSummary}" TextWrapping="Wrap" Margin="0,4,0,4"/>
-                    <TextBlock Text="{Binding ImageEvidence.Detail}" TextWrapping="Wrap"/>
-                    <Image Source="{Binding ImageEvidence.Preview}" Width="405" MaxHeight="162" Stretch="Uniform" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                            <Image Source="{Binding ImageEvidence.ExtendedPreview}" Width="220" MaxHeight="220" Stretch="Uniform" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                    <TextBlock Text="{Binding ImageEvidence.PreviewCaption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                </StackPanel>
-            </TextBlock.ToolTip>
-        </TextBlock>
-    </DataTemplate>
-
+    <!-- Text and borders use the theme colours of N.I.N.A. (PrimaryBrush on BackgroundBrush), so every theme stays readable.
+         QSM adds only the verdict colours, each beside a word. -->
     <DataTemplate x:Key="NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Loaded="DockableLoaded">
-            <StackPanel Margin="6">
+        <ScrollViewer DataContext="{Binding Panel}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" TextElement.Foreground="{DynamicResource PrimaryBrush}">
+            <StackPanel Margin="8">
 
-                <Border Visibility="{Binding PastNightVisibility}" Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{StaticResource QsmAccent}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding PastNightVisibility}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Back to the live session" Command="{Binding ShowLiveSessionCommand}" Padding="10,4" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding PastNightText}" Foreground="{StaticResource QsmPrimaryText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Command="{Binding ShowLiveSessionCommand}" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Back to the live session" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                        <TextBlock Text="{Binding PastNightText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
 
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding OffVisibility}">
                     <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="QSM is off" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="Turn it on to check every LIGHT frame as it is saved. Until you choose otherwise in Options, no file is renamed or moved." TextWrapping="Wrap" Margin="0,4,0,10"/>
+                        <Button Command="{Binding TurnOnCommand}" HorizontalAlignment="Left"><TextBlock Text="Turn on QSM" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding WaitingVisibility}">
+                    <StackPanel>
+                        <TextBlock Text="Waiting for the first LIGHT frame" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding ModeText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding HasFrame}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" MinWidth="64">
+                                <TextBlock Text="Quality" TextWrapping="Wrap" FontSize="12" Opacity="0.8"/>
+                                <TextBlock Text="{Binding ShownFrame.QualityHeadlineText}" FontSize="30" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding ShownFrame.QualityNoteText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" MaxWidth="110" HorizontalAlignment="Left"/>
+                            </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="Last frame" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                    <Rectangle Width="12" Height="12" RadiusX="2" RadiusY="2" Fill="{Binding VerdictBrush}" VerticalAlignment="Center" Margin="0,2,8,0"/>
-                                    <TextBlock Text="{Binding CurrentFrame.StatusLabel, FallbackValue=WAITING, TargetNullValue=WAITING}" Foreground="{StaticResource QsmPrimaryText}" FontSize="22" FontWeight="SemiBold"/>
-                                </StackPanel>
-                                <TextBlock Text="{Binding CurrentFrame.DecisionSummary, FallbackValue=Waiting for the first LIGHT frame., TargetNullValue=Waiting for the first LIGHT frame.}" Foreground="{StaticResource QsmPrimaryText}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                <TextBlock Text="{Binding CurrentFrame.FrameIdentity, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                <DockPanel Margin="0,0,0,4"><Button DockPanel.Dock="Right" Command="{Binding ShowLastFrameCommand}" Visibility="{Binding BackToLastVisibility}"><TextBlock Text="Show the last frame" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="10,3"/></Button><TextBlock Text="{Binding ShownTitle}" FontSize="12" Opacity="0.8"/></DockPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Width="16" Height="16" RadiusX="2" RadiusY="2" Fill="{Binding ShownFrame.Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding ShownFrame.StatusLabel}" FontSize="20" FontWeight="SemiBold"/></StackPanel>
+                                <TextBlock Text="{Binding ShownFrame.WhyText}" TextWrapping="Wrap" FontSize="14" Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding ShownFrame.FrameIdentity}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding ModeText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="24,0,4,0" MinWidth="120">
-                                <TextBlock Text="Quality" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                                <TextBlock Text="{Binding CurrentFrame.QualityHeadlineText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="34" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding CurrentFrame.QualityNoteText, FallbackValue=no frame yet}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                                <TextBlock Text="Evidence strength" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" Margin="0,8,0,0" ToolTip="How firmly the measurements support this verdict. It is not the chance that the frame is good."/>
-                                <TextBlock Text="{Binding CurrentFrame.ConfidenceText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}"/>
+                        </DockPanel>
+                        <WrapPanel Margin="0,10,0,0">
+                            <ItemsControl ItemsSource="{Binding ShownFrame.Checks}" MaxWidth="700" Margin="0,0,14,0" VerticalAlignment="Top">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Width="218" Margin="0,0,14,8" Padding="0,6,0,0">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding State, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding StateText}" FontSize="12"/></StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Value}" FontSize="16" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="12" Opacity="0.8"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Visibility="{Binding StarPreviewVisibility}">
+                                <Image Source="{Binding ShownFrame.ImageEvidence.Preview}" Width="270" Height="108" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                <TextBlock Text="The typical star of this frame, and six of them." TextWrapping="Wrap" FontSize="12" Opacity="0.8" MaxWidth="270" HorizontalAlignment="Left"/>
                             </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="{Binding SessionTitle}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding SessionLine}" TextWrapping="Wrap" Margin="0,3,0,8"/>
+                        <Grid Height="10" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding AcceptedShare}"/><ColumnDefinition Width="{Binding ReviewShare}"/><ColumnDefinition Width="{Binding RejectedShare}"/><ColumnDefinition Width="{Binding OtherShare}"/></Grid.ColumnDefinitions>
+                            <Rectangle Grid.Column="0" Fill="{Binding Source={x:Static models:CheckState.Passed}, Converter={StaticResource QsmVerdictColor}}"/><Rectangle Grid.Column="1" Fill="{Binding Source={x:Static models:CheckState.Review}, Converter={StaticResource QsmVerdictColor}}"/><Rectangle Grid.Column="2" Fill="{Binding Source={x:Static models:CheckState.Rejected}, Converter={StaticResource QsmVerdictColor}}"/><Rectangle Grid.Column="3" Fill="{Binding Source={x:Static models:CheckState.NotMeasured}, Converter={StaticResource QsmVerdictColor}}"/>
                         </Grid>
-                        <TextBlock Text="{Binding CurrentFrame.ImageEvidence.Detail, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                        <WrapPanel Margin="0,6,0,0" Visibility="{Binding StarPreviewVisibility}">
-                            <StackPanel Margin="0,0,14,0">
-                                <Image Source="{Binding CurrentFrame.ImageEvidence.Preview}" Width="405" MaxHeight="162" Stretch="Uniform" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                                <TextBlock Text="{Binding CurrentFrame.ImageEvidence.PreviewCaption}" Foreground="{StaticResource QsmSecondaryText}" TextWrapping="Wrap" MaxWidth="405" FontSize="11"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <Image Source="{Binding CurrentFrame.ImageEvidence.ExtendedPreview}" Width="162" MaxHeight="162" Stretch="Uniform" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                                <TextBlock Text="{Binding CurrentFrame.ImageEvidence.ExtendedCaption}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            </StackPanel>
+                        <WrapPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.Passed}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Accepted, StringFormat={}{0} accepted}"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.Review}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Review, StringFormat={}{0} to review}"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.Rejected}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Rejected, StringFormat={}{0} rejected}"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4" Visibility="{Binding ProvisionalVisibility}"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.NotMeasured}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Provisional, StringFormat={}{0} provisional}"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4" Visibility="{Binding NotAssessedVisibility}"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.NotMeasured}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding NotAssessed, StringFormat={}{0} not assessed}"/></StackPanel>
                         </WrapPanel>
-                        <TextBlock Text="{Binding ModeText}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        <local:VerdictStripControl ItemsSource="{Binding Frames}" SelectedFrame="{Binding SelectedFrame}" Height="120" Margin="0,8,0,0"/>
+                        <TextBlock Text="One bar per frame, as tall as its quality. Letters: G guiding, S star shape, W star width, C clouds and sky, H halo, L low signal weight, ? to review. Click a bar to see its frame above." TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="Measured in this frame" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <WrapPanel Margin="0,8,0,0">
-                        <StackPanel Width="150" Margin="0,0,14,10">
-                            <TextBlock Text="Guide RMS" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding CurrentFrame.GuideRmsText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="{Binding CurrentFrame.ExcursionText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="0,0,14,10">
-                            <TextBlock Text="Stars" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding CurrentFrame.StarsText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="{Binding CurrentFrame.StarDeltaText, StringFormat={}{0} vs reference, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="0,0,14,10">
-                            <TextBlock Text="Sky background" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding CurrentFrame.BackgroundText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="{Binding CurrentFrame.BackgroundDeltaText, StringFormat={}{0} vs reference, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="0,0,14,10">
-                            <TextBlock Text="Star width" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding CurrentFrame.StarWidthText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="{Binding CurrentFrame.StarWidthRatioText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="0,0,14,10">
-                            <TextBlock Text="Star brightness" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding CurrentFrame.SignalText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="{Binding CurrentFrame.SignalNoteText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="0,0,14,10">
-                            <TextBlock Text="Halo" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding CurrentFrame.HaloText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="{Binding CurrentFrame.HaloNoteText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="0,0,14,10">
-                            <TextBlock Text="Signal weight" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding CurrentFrame.SignalWeightText, FallbackValue=N/A, TargetNullValue=N/A}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="{Binding CurrentFrame.SignalWeightNoteText, FallbackValue=''}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
-                    <StackPanel>
-                        <TextBlock Text="This session" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <WrapPanel Margin="0,8,0,0">
-                        <StackPanel Width="120" Margin="0,0,14,6">
-                            <TextBlock Text="Captured" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding Captured}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                        </StackPanel>
-                        <StackPanel Width="120" Margin="0,0,14,6">
-                            <TextBlock Text="Accepted" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding Accepted}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                        </StackPanel>
-                        <StackPanel Width="120" Margin="0,0,14,6">
-                            <TextBlock Text="To review" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding Warning}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                        </StackPanel>
-                        <StackPanel Width="120" Margin="0,0,14,6">
-                            <TextBlock Text="Rejected" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding Rejected}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                        </StackPanel>
-                        <StackPanel Width="120" Margin="0,0,14,6">
-                            <TextBlock Text="Provisional" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding Learning}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                        </StackPanel>
-                        <StackPanel Width="120" Margin="0,0,14,6">
-                            <TextBlock Text="Frames kept" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding AcceptanceRate, StringFormat={}{0:0}%}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="accepted or to review" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Width="120" Margin="0,0,14,6">
-                            <TextBlock Text="Mean quality" Foreground="{StaticResource QsmSecondaryText}" FontSize="11"/>
-                            <TextBlock Text="{Binding SessionQuality, StringFormat={}{0:0}}" Foreground="{StaticResource QsmPrimaryText}" FontSize="16"/>
-                            <TextBlock Text="of the frames kept" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Visibility="{Binding CalibrationSuggestionVisibility}" Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="Suggested limits" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding CalibrationStatus}" Foreground="{StaticResource QsmPrimaryText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding CalibrationValues}" Foreground="{StaticResource QsmSecondaryText}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                            <Button Content="Apply these limits" Command="{Binding ApplyCalibrationCommand}" IsEnabled="{Binding CalibrationAvailable}" Margin="0,0,6,0" Padding="10,4" ToolTip="Writes the suggested values to Plugin Options. You can change them there at any time."/>
-                            <Button Content="Ignore" Command="{Binding IgnoreCalibrationCommand}" IsEnabled="{Binding CalibrationAvailable}" Padding="10,4" ToolTip="Hides this suggestion for the current target and setup."/>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
-                    <Grid Height="270">
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <TextBlock Text="Timeline" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Grid.Row="1" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" Text="One column per frame. Dashed coloured lines are the limits in use and 0% is the level of the reference frames. Hover the plot for exact values."/>
-                        <local:QualityTimelineControl Grid.Row="2"
-                                                      ItemsSource="{Binding Frames}"
-                                                      MaxGuideRms="{Binding Settings.MaxGuideRms}"
-                                                      MaxStarLossPercent="{Binding Settings.MaxStarLossPercent}"
-                                                      MaxBackgroundIncreasePercent="{Binding Settings.MaxBackgroundIncreasePercent}"
-                                                      MaxBackgroundDecreasePercent="{Binding Settings.MaxBackgroundDecreasePercent}"
-                                                      EnableGuideRms="{Binding Settings.EnableGuideRms}"
-                                                      EnableStarCount="{Binding Settings.EnableStarCount}"
-                                                      EnableBackground="{Binding Settings.EnableBackground}"
-                                                      Margin="0,4,0,0"/>
-                    </Grid>
-                </Border>
-
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
-                    <StackPanel>
-                        <TextBlock Text="Rejected frames" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding ReviewMessage}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                        <DataGrid ItemsSource="{Binding RejectedFrames}" SelectedItem="{Binding SelectedRejectedFrame, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single" Height="200">
+                        <DockPanel>
+                            <ComboBox DockPanel.Dock="Right" SelectedIndex="{Binding FrameFilter}" Width="150" AutomationProperties.Name="Frames to list">
+                                <ComboBoxItem Content="All frames"/><ComboBoxItem Content="Rejected"/><ComboBoxItem Content="To review"/>
+                            </ComboBox>
+                            <TextBlock Text="Frames" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DataGrid Visibility="{Binding SimpleVisibility}" ItemsSource="{Binding ListedFrames}" SelectedItem="{Binding SelectedFrame, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single" MaxHeight="320" MinHeight="90" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding FrameIndex}" Width="42"/>
+                                <DataGridTemplateColumn Header="Verdict" SortMemberPath="Status" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Top"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding StatusLabel}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Why" Binding="{Binding ReasonText}" Width="2*"/>
+                                <DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="64" SortMemberPath="OverallQuality"/>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
-                                <DataGridTextColumn Header="Why" Binding="{Binding ReasonText}" Width="3*"/>
-                                <DataGridTextColumn Header="File action" Binding="{Binding FileDispositionText}" Width="130"/>
-                                <DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="62"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <DockPanel Margin="0,8,0,0">
-                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                                <Button Content="Open in the Image tab" Command="{Binding OpenSelectedRejectedCommand}" IsEnabled="{Binding CanReviewSelectedRejected}" Margin="4,0" Padding="10,4"/>
-                                <Button Content="Undo the rename or move" Command="{Binding RestoreSelectedRejectedCommand}" IsEnabled="{Binding CanRestoreSelectedRejected}" Margin="4,0,0,0" Padding="10,4" ToolTip="Puts the file back under its original name and place. The rejection stays on record in the session report."/>
-                            </StackPanel>
-                            <TextBlock Text="Select a row to load that frame in the Image tab of N.I.N.A." Foreground="{StaticResource QsmSecondaryText}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                        </DockPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
-                    <StackPanel>
-                        <TextBlock Text="All frames" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Text="Newest last. Hover the Star shape column for the measured star profile." Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                        <DataGrid ItemsSource="{Binding Frames}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" Height="260">
+                        <DataGrid Visibility="{Binding ExpertVisibility}" ItemsSource="{Binding ListedFrames}" SelectedItem="{Binding SelectedFrame, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single" MaxHeight="320" MinHeight="90" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding FrameIndex}" Width="42"/>
-                                <DataGridTextColumn Header="Verdict" Binding="{Binding StatusLabel}" Width="140"/>
-                                <DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="62"/>
+                                <DataGridTemplateColumn Header="Verdict" SortMemberPath="Status" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Top"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding StatusLabel}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Why" Binding="{Binding ReasonText}" Width="2*"/>
-                                <DataGridTextColumn Header="Guide RMS" Binding="{Binding GuideRmsText}" Width="80"/>
-                                <DataGridTextColumn Header="Stars" Binding="{Binding StarDeltaText}" Width="70"/>
-                                <DataGridTextColumn Header="Sky" Binding="{Binding BackgroundDeltaText}" Width="70"/>
-                                <DataGridTextColumn Header="Star width" Binding="{Binding StarWidthRatioText}" Width="110"/>
-                                <DataGridTextColumn Header="Halo" Binding="{Binding HaloText}" Width="95"/>
-                                <DataGridTextColumn Header="Signal weight" Binding="{Binding SignalWeightText}" Width="110"/>
-                                <DataGridTemplateColumn Header="Star shape" CellTemplate="{StaticResource QsmStarEvidenceCell}" Width="130"/>
+                                <DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="64" SortMemberPath="OverallQuality"/>
+                                <DataGridTextColumn Header="Guide RMS" Binding="{Binding GuideRmsText}" Width="80" SortMemberPath="GuideRmsArcsec"/>
+                                <DataGridTextColumn Header="Stars" Binding="{Binding StarDeltaText}" Width="70" SortMemberPath="StarDeviationPercent"/>
+                                <DataGridTextColumn Header="Sky" Binding="{Binding BackgroundDeltaText}" Width="70" SortMemberPath="BackgroundDeviationPercent"/>
+                                <DataGridTextColumn Header="Star width" Binding="{Binding StarWidthRatioText}" Width="110" SortMemberPath="ImageEvidence.StarSizeRatio"/>
+                                <DataGridTextColumn Header="Halo" Binding="{Binding HaloText}" Width="95" SortMemberPath="ImageEvidence.HaloRatio"/>
+                                <DataGridTextColumn Header="Signal weight" Binding="{Binding SignalWeightText}" Width="105" SortMemberPath="ImageEvidence.SignalWeightRatio"/>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                        <TextBlock Text="{Binding EmptyListText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <TextBlock Text="{Binding ListMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,8"/>
+                        <WrapPanel>
+                            <Button Command="{Binding OpenSelectedCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanOpenSelected}"><TextBlock Text="Open in the Image tab" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding RestoreSelectedCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanRestoreSelected}" ToolTip="Puts the file back under its original name and place. The report keeps the verdict."><TextBlock Text="Undo the rename or move" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding CalibrationVisibility}">
                     <StackPanel>
-                        <TextBlock Text="Events" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Text="Frames in a row with the same problem, grouped. The latest 12 are shown." Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                        <DataGrid ItemsSource="{Binding Events}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" Height="150">
+                        <TextBlock Text="Suggested limits" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding CalibrationStatus}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding CalibrationValues}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,8"/>
+                        <WrapPanel>
+                            <Button Command="{Binding ApplyCalibrationCommand}" Margin="0,0,8,6" IsEnabled="{Binding CalibrationAvailable}"><TextBlock Text="Use these limits" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding IgnoreCalibrationCommand}" Margin="0,0,8,6" IsEnabled="{Binding CalibrationAvailable}"><TextBlock Text="Ignore for this target" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding ExpertVisibility}">
+                    <StackPanel>
+                        <TextBlock Text="Details" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="Guiding, stars and sky frame by frame. Dashed lines are your limits; 0% is the level of the last good frames." TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,0"/>
+                        <local:QualityTimelineControl Height="230" Margin="0,4,0,10" ItemsSource="{Binding Frames}" MaxGuideRms="{Binding Settings.MaxGuideRms}" MaxStarLossPercent="{Binding Settings.MaxStarLossPercent}" MaxBackgroundIncreasePercent="{Binding Settings.MaxBackgroundIncreasePercent}" EnableGuideRms="{Binding Settings.EnableGuideRms}" EnableStarCount="{Binding Settings.EnableStarCount}" EnableBackground="{Binding Settings.EnableBackground}"/>
+                        <TextBlock Text="Problems that lasted" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <DataGrid ItemsSource="{Binding Events}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" MaxHeight="170" Margin="0,4,0,0">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Event" Binding="{Binding Id}" Width="58"/>
-                                <DataGridTextColumn Header="Time" Binding="{Binding TimeRangeText}" Width="100"/>
-                                <DataGridTextColumn Header="What" Binding="{Binding TypeText}" Width="190"/>
-                                <DataGridTextColumn Header="Frames" Binding="{Binding AffectedFrames}" Width="62"/>
-                                <DataGridTextColumn Header="Severity" Binding="{Binding SeverityText}" Width="80"/>
-                                <DataGridTextColumn Header="Main finding" Binding="{Binding PrimaryCause}" Width="*"/>
+                                <DataGridTextColumn Header="Time" Binding="{Binding TimeRangeText}" Width="110"/>
+                                <DataGridTextColumn Header="What" Binding="{Binding PrimaryCause}" Width="*"/>
+                                <DataGridTextColumn Header="Frames" Binding="{Binding FramesText}" Width="170"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="Best frames" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                            <DataGrid ItemsSource="{Binding BestAccepted}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" Height="125" Margin="0,8,0,0">
-                                <DataGrid.Columns><DataGridTextColumn Header="#" Binding="{Binding FrameIndex}" Width="42"/><DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="62"/><DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="*"/></DataGrid.Columns>
-                            </DataGrid>
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Weakest frames kept" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                            <DataGrid ItemsSource="{Binding WorstAccepted}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" Height="125" Margin="0,8,0,0">
-                                <DataGrid.Columns><DataGridTextColumn Header="#" Binding="{Binding FrameIndex}" Width="42"/><DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="62"/><DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="*"/></DataGrid.Columns>
-                            </DataGrid>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="Review a past night" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Text="Checks the frames of a night that is already on disk against the limits in use now, then shows that night in this panel. Choose any LIGHT frame of the night: every frame in its folder is checked. If QSM wrote a report that night, the two sets of verdicts are compared. No image file is renamed or moved." Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                        <StackPanel Orientation="Horizontal" Visibility="{Binding PastSessionIdleVisibility}">
-                            <Button Content="Choose a LIGHT frame of that night…" Command="{Binding ReviewPastSessionCommand}" Padding="10,4"/>
-                        </StackPanel>
+                        <TextBlock Text="Check a past night" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="Judges a night already on disk with the limits in use now and shows it here. Pick any LIGHT frame of that night. No image file is changed." TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,8"/>
+                        <WrapPanel Visibility="{Binding PastSessionIdleVisibility}">
+                            <Button Command="{Binding ReviewPastSessionCommand}" Margin="0,0,8,6"><TextBlock Text="Choose a frame of that night…" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                        </WrapPanel>
                         <StackPanel Visibility="{Binding PastSessionRunningVisibility}">
                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding PastSessionProgress, Mode=OneWay}" Height="8"/>
                             <DockPanel Margin="0,6,0,0">
-                                <Button DockPanel.Dock="Right" Content="Stop" Command="{Binding CancelPastSessionCommand}" Padding="10,4" Margin="8,0,0,0"/>
-                                <TextBlock Text="{Binding PastSessionProgressText}" Foreground="{StaticResource QsmSecondaryText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <Button DockPanel.Dock="Right" Command="{Binding CancelPastSessionCommand}" Margin="8,0,0,0"><TextBlock Text="Stop" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                                <TextBlock Text="{Binding PastSessionProgressText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             </DockPanel>
                         </StackPanel>
-                        <StackPanel Visibility="{Binding PastSessionResultVisibility}" Margin="0,10,0,0">
-                            <TextBlock Text="{Binding PastSessionSummary}" Foreground="{StaticResource QsmPrimaryText}" TextWrapping="Wrap"/>
-                            <DataGrid ItemsSource="{Binding PastSessionChanges}" Visibility="{Binding PastSessionChangesVisibility}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" MaxHeight="240" Margin="0,8,0,0">
+                        <StackPanel Visibility="{Binding PastSessionResultVisibility}" Margin="0,6,0,0">
+                            <TextBlock Text="{Binding PastSessionSummary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <DataGrid ItemsSource="{Binding PastSessionChanges}" Visibility="{Binding PastSessionChangesVisibility}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" MaxHeight="220" Margin="0,0,0,8">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="#" Binding="{Binding Result.FrameIndex}" Width="42"/>
                                     <DataGridTextColumn Header="Before" Binding="{Binding PreviousLabel}" Width="140"/>
-                                    <DataGridTextColumn Header="Now" Binding="{Binding Result.StatusLabel}" Width="170"/>
+                                    <DataGridTextColumn Header="Now" Binding="{Binding Result.StatusLabel}" Width="150"/>
                                     <DataGridTextColumn Header="Why" Binding="{Binding Result.DecisionSummary}" Width="3*"/>
                                     <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <Button Content="Show this night in the panel" Command="{Binding ShowPastNightCommand}" IsEnabled="{Binding CanShowPastNight}" Padding="10,4" Margin="0,0,6,0"/>
-                                <Button Content="Open the review report" Command="{Binding OpenPastSessionReportCommand}" IsEnabled="{Binding PastSessionHasReport}" Padding="10,4" Margin="0,0,6,0"/>
-                                <Button Content="Open its folder" Command="{Binding OpenPastSessionFolderCommand}" IsEnabled="{Binding PastSessionHasReport}" Padding="10,4"/>
-                            </StackPanel>
+                            <WrapPanel>
+                                <Button Command="{Binding ShowPastNightCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanShowPastNight}"><TextBlock Text="Show this night" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                                <Button Command="{Binding OpenPastSessionReportCommand}" Margin="0,0,8,6" IsEnabled="{Binding PastSessionHasReport}"><TextBlock Text="Open its report" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                                <Button Command="{Binding OpenPastSessionFolderCommand}" Margin="0,0,8,6" IsEnabled="{Binding PastSessionHasReport}"><TextBlock Text="Open its folder" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            </WrapPanel>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource SecondaryBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="Session report" Foreground="{StaticResource QsmPrimaryText}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding SessionFolder}" Foreground="{StaticResource QsmSecondaryText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,8"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="Open the report" Command="{Binding OpenReportCommand}" Padding="10,4" Margin="0,0,6,0"/>
-                            <Button Content="Open the folder" Command="{Binding OpenSessionFolderCommand}" Padding="10,4" Margin="0,0,6,0"/>
-                            <Button Content="Start a new session" Command="{Binding ResetSessionCommand}" IsEnabled="{Binding CanStartNewSession}" Padding="10,4" ToolTip="Clears the frames shown here and the learned references. Reports already written stay on disk."/>
-                        </StackPanel>
+                        <TextBlock Text="Session report" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding ReportText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,8"/>
+                        <WrapPanel>
+                            <Button Command="{Binding OpenReportCommand}" Margin="0,0,8,6" IsEnabled="{Binding HasReport}"><TextBlock Text="Open the report" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding OpenSessionFolderCommand}" Margin="0,0,8,6" IsEnabled="{Binding HasReport}"><TextBlock Text="Open the folder" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding ResetSessionCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanStartNewSession}" ToolTip="Empties this panel and the frames QSM compares with. Reports already written stay on disk."><TextBlock Text="Start a new session" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>

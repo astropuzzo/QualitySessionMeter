@@ -5,8 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -46,6 +44,7 @@ public sealed class SessionStore {
             results.Clear();
             sessionFolder = null;
             sessionCreatedUtc = default;
+            csvIncomplete = false;
             StorageWarning = "";
         }
         eventGrouping.Reset();
@@ -72,13 +71,28 @@ public sealed class SessionStore {
     }
 
     public async Task AppendAsync(FrameQualityResult result) {
+        Add(result);
+        await WriteAsync(result, summary: true);
+    }
+
+    public void Add(FrameQualityResult result) {
         lock (sync) results.Add(result);
         eventGrouping.Add(result);
+    }
 
+    private bool csvIncomplete;
+
+    /// <param name="summary">False while more frames wait: the table row is written now, the report with the last of them.</param>
+    public async Task WriteAsync(FrameQualityResult result, bool summary) {
         await ioLock.WaitAsync();
         try {
             EnsureSession(result);
-            await AppendCsvAsync(result);
+            // A row that could not be written, for example while the table was open in Excel, is recovered with the next frame.
+            bool complete = !csvIncomplete;
+            csvIncomplete = true;
+            if (complete) await AppendCsvAsync(result); else await RewriteCsvAsync(Results);
+            csvIncomplete = false;
+            if (!summary) return;
             await WriteSummaryAsync();
             await WriteEventsCsvAsync();
             await WriteSvgAsync();
@@ -173,16 +187,16 @@ public sealed class SessionStore {
     private async Task AppendCsvAsync(FrameQualityResult r) {
         var path = Path.Combine(SessionFolder, "frames.csv");
         bool exists = File.Exists(path);
-        await using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
-        await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+        using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(stream, new UTF8Encoding(false));
         if (!exists) await writer.WriteLineAsync(CsvHeader);
         await writer.WriteLineAsync(CsvLine(r));
     }
 
     private async Task RewriteCsvAsync(IEnumerable<FrameQualityResult> frames) {
         var path = Path.Combine(SessionFolder, "frames.csv");
-        await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
-        await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(stream, new UTF8Encoding(false));
         await writer.WriteLineAsync(CsvHeader);
         foreach (var frame in frames) await writer.WriteLineAsync(CsvLine(frame));
     }
@@ -262,17 +276,14 @@ public sealed class SessionStore {
             frames = copy
         };
 
-        var options = new JsonSerializerOptions { WriteIndented = true };
-        options.Converters.Add(new JsonStringEnumConverter());
-        options.Converters.Add(new FiniteDoubleJsonConverter());
-        await File.WriteAllTextAsync(Path.Combine(SessionFolder, "session.json"), JsonSerializer.Serialize(summary, options), new UTF8Encoding(false));
+        await File.WriteAllTextAsync(Path.Combine(SessionFolder, "session.json"), QsmJson.SerializeReport(summary), new UTF8Encoding(false));
     }
 
     private async Task WriteEventsCsvAsync() {
         var path = Path.Combine(SessionFolder, "events.csv");
         var events = eventGrouping.Events;
-        await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
-        await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(stream, new UTF8Encoding(false));
         await writer.WriteLineAsync("Event,Type,StartUtc,EndUtc,FirstFrame,LastFrame,AffectedFrames,Rejected,Warning,Errors,MeanConfidence,PeakConfidence,Severity,PrimaryCause,Open,FrameIndices");
         foreach (var e in events) {
             string[] fields = {

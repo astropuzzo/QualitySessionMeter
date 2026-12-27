@@ -21,29 +21,17 @@
     <DataTemplate DataType="{x:Type seq:QsmValidFrameTargetCondition}">
         <nina:SequenceBlockView>
             <nina:SequenceBlockView.SequenceItemContent>
-                <Grid MinWidth="600" ToolTipService.ShowDuration="30000">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="82"/><ColumnDefinition Width="24"/><ColumnDefinition Width="220"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Valid target" FontWeight="SemiBold"
-                               ToolTip="Number of genuinely valid QSM-classified frames this repeated container must accumulate before the condition completes. Physical captures can exceed this number because only ACCEPTED and ACCEPTED (REVIEW) frames advance it. PROVISIONAL frames count once their reference is validated; REJECTED and NOT ASSESSED frames never count."/>
-                    <TextBox Grid.Row="0" Grid.Column="1" Margin="6,0,0,0" Text="{Binding TargetValidFrames, UpdateSourceTrigger=LostFocus}" TextAlignment="Right"
-                             ToolTip="Requested valid-frame count. Example: target 300 means QSM keeps the repeated acquisition running until 300 valid frames have been counted, regardless of how many rejected or unassessed frames were physically captured."/>
-
-                    <StackPanel Grid.Row="0" Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right"
-                                ToolTip="Live QSM progress and the latest classification consumed by this condition.">
-                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding ProgressText}"/>
-                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Opacity="0.72" Text="{Binding LastStatus}"/>
+                <StackPanel MinWidth="420">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock VerticalAlignment="Center" Text="Repeat until"/>
+                        <TextBox Width="60" Margin="8,0,8,0" Text="{Binding TargetValidFrames, UpdateSourceTrigger=LostFocus}" TextAlignment="Right" AutomationProperties.Name="Good frames wanted"/>
+                        <TextBlock VerticalAlignment="Center" Text="frames are good enough to keep"/>
+                        <TextBlock Margin="20,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding ProgressText}"/>
+                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Opacity="0.8" Text="{Binding LastStatus}"/>
                     </StackPanel>
-
-                    <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="6" Margin="0,6,0,0" Opacity="0.72" TextWrapping="Wrap"
-                               Text="QSM waits for the classification belonging to the controlled LIGHT from this iteration. It never decrements N.I.N.A.'s native Take Exposure counter; it owns a separate valid-frame target."
-                               ToolTip="Safety model: one eligible controlled LIGHT per repeated iteration is the supported pattern. If the matching QSM result is missing, the condition fails safe instead of capturing indefinitely."/>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="6" Margin="0,5,0,0" Opacity="0.82" Text="{Binding BreakdownText}"
-                               ToolTip="Captured frames by verdict. PROVISIONAL frames move to accepted or rejected when their reference is validated, and the valid count updates then."/>
-                </Grid>
+                    <TextBlock Margin="0,6,0,0" Opacity="0.8" TextWrapping="Wrap" Text="{Binding BreakdownText}"/>
+                    <TextBlock Margin="0,4,0,0" Opacity="0.8" TextWrapping="Wrap" Text="Put one LIGHT exposure in the repeated block. Rejected frames are taken again; provisional ones count once QSM has judged them."/>
+                </StackPanel>
             </nina:SequenceBlockView.SequenceItemContent>
         </nina:SequenceBlockView>
     </DataTemplate>
@@ -51,7 +39,7 @@
     <DataTemplate x:Key="NINA.Plugin.QualitySessionMeter.Sequencer.QsmValidFrameTargetCondition_Mini">
         <mini:MiniSequenceItem>
             <mini:MiniSequenceItem.SequenceItemContent>
-                <StackPanel Orientation="Horizontal" ToolTip="QSM Valid Frame Target: valid progress followed by the latest consumed classification. REJECTED, ERROR and LEARNING do not advance the target.">
+                <StackPanel Orientation="Horizontal">
                     <TextBlock FontWeight="SemiBold" Text="{Binding ProgressText}"/>
                     <TextBlock Margin="8,0,0,0" Opacity="0.72" Text="{Binding LastStatus}"/>
                 </StackPanel>
@@ -63,12 +51,12 @@
         <nina:SequenceBlockView>
             <nina:SequenceBlockView.SequenceItemContent>
                 <Grid MinWidth="520" ToolTipService.ShowDuration="30000"
-                      ToolTip="Retired compatibility item. Does not wait or control acquisition.">
+                      ToolTip="This item no longer does anything and can be removed.">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <TextBlock FontWeight="SemiBold" Text="{Binding LastAction}"/>
                     <TextBlock Grid.Row="1" Margin="0,5,0,0" Opacity="0.72" TextWrapping="Wrap" Text="{Binding LastDetail}"/>
                     <TextBlock Grid.Row="2" Margin="0,5,0,0" Opacity="0.58" FontSize="11" TextWrapping="Wrap"
-                               Text="Retired in QSM 1.4. This saved item completes immediately and can be removed from the sequence."/>
+                               Text="This item no longer does anything. Remove it from the sequence."/>
                 </Grid>
             </nina:SequenceBlockView.SequenceItemContent>
         </nina:SequenceBlockView>
@@ -78,7 +66,7 @@
         <mini:MiniSequenceItem>
             <mini:MiniSequenceItem.SequenceItemContent>
                 <TextBlock FontWeight="SemiBold" Text="{Binding LastAction}"
-                           ToolTip="Retired compatibility item: no waiting, continue capturing."/>
+                           ToolTip="This item no longer does anything and can be removed."/>
             </mini:MiniSequenceItem.SequenceItemContent>
         </mini:MiniSequenceItem>
     </DataTemplate>

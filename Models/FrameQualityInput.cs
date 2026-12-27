@@ -23,6 +23,8 @@ public sealed class FrameQualityInput {
     public double BackgroundMedian { get; init; } = double.NaN;
     public BaselineSnapshot Baseline { get; init; }
     public GuideExposureMetrics Guide { get; init; }
+    /// <summary>False for a mount that is not guided: missing guide data is then normal.</summary>
+    public bool GuideExpected { get; init; } = true;
     public ImageEvidence ImageEvidence { get; init; }
 
     public FrameQualityInput WithBaseline(BaselineSnapshot baseline, ImageEvidence evidence = null) => new() {
@@ -30,6 +32,6 @@ public sealed class FrameQualityInput {
         ExposureSeconds = ExposureSeconds, Gain = Gain, BinX = BinX, BinY = BinY, Camera = Camera, StarCount = StarCount,
         CameraOffset = CameraOffset, ReadoutModeIndex = ReadoutModeIndex, PierSide = PierSide, AltitudeDegrees = AltitudeDegrees,
         ImageWidth = ImageWidth, ImageHeight = ImageHeight,
-        BackgroundMedian = BackgroundMedian, Baseline = baseline, Guide = Guide, ImageEvidence = evidence ?? ImageEvidence
+        BackgroundMedian = BackgroundMedian, Baseline = baseline, Guide = Guide, GuideExpected = GuideExpected, ImageEvidence = evidence ?? ImageEvidence
     };
 }

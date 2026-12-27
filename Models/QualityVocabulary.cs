@@ -1,3 +1,4 @@
+using NINA.Plugin.QualitySessionMeter.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -55,23 +56,6 @@ public static class QualityVocabulary {
         _ => null
     };
 
-    public static string ChannelLabel(QualityChannel channel) => channel switch {
-        QualityChannel.Guiding => "Guiding",
-        QualityChannel.StarShape => "Star shape",
-        QualityChannel.Transparency => "Transparency",
-        QualityChannel.SkyBackground => "Sky background",
-        _ => "Analysis data"
-    };
-
-    /// <summary>One-letter timeline marker per channel. Letters avoid font-dependent symbols.</summary>
-    public static string ChannelCode(QualityChannel channel) => channel switch {
-        QualityChannel.Guiding => "G",
-        QualityChannel.StarShape => "S",
-        QualityChannel.Transparency => "T",
-        QualityChannel.SkyBackground => "B",
-        _ => "!"
-    };
-
     public static IReadOnlyList<QualityChannel> Channels(IEnumerable<string> codes) =>
         (codes ?? Array.Empty<string>()).Select(ChannelOf).Where(c => c.HasValue).Select(c => c.Value).Distinct().OrderBy(c => c).ToArray();
 
@@ -85,24 +69,18 @@ public static class QualityVocabulary {
     public static string InSentence(string label) =>
         string.IsNullOrEmpty(label) || (label.Length > 1 && char.IsUpper(label[1])) ? label ?? "" : char.ToLowerInvariant(label[0]) + label[1..];
 
-    /// <summary>The failed channels in plain words, e.g. "Guiding + Transparency". Empty when nothing failed.</summary>
+    /// <summary>The failed checks, e.g. "Guiding + Halo". Empty when nothing failed.</summary>
     public static string Diagnosis(FrameQualityResult frame) {
         if (frame == null) return "";
         if (frame.Status == FrameStatus.Error) return "Analysis data unavailable";
         var codes = frame.Status == FrameStatus.Rejected ? frame.RejectReasons : frame.ReviewReasons;
-        var channels = Channels(codes).Where(c => c != QualityChannel.Data).ToArray();
-        if (channels.Length == 0) return "";
-        if (channels.Length == 1 && channels[0] == QualityChannel.SkyBackground) {
-            return codes.Contains("BACKGROUND_LOW") && !codes.Contains("BACKGROUND_HIGH") ? "Darker sky background" : "Brighter sky background";
-        }
-        return string.Join(" + ", channels.Select(ChannelLabel));
+        return string.Join(" + ", codes.Where(c => ChannelOf(c) is QualityChannel channel && channel != QualityChannel.Data).Select(FrameChecks.CheckOf).Distinct());
     }
 
     public static string StatusLabel(FrameStatus status, bool monitorOnly) => status switch {
         FrameStatus.Accepted => "ACCEPTED",
         FrameStatus.Warning => "ACCEPTED (REVIEW)",
         FrameStatus.Learning => "PROVISIONAL",
-        FrameStatus.Rejected when monitorOnly => "REJECTED (MONITOR ONLY)",
         FrameStatus.Rejected => "REJECTED",
         _ => "NOT ASSESSED"
     };

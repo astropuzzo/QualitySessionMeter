@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text.Json.Serialization;
+using Newtonsoft.Json;
 using System.Windows.Media.Imaging;
 
 namespace NINA.Plugin.QualitySessionMeter.Models;
@@ -73,6 +73,12 @@ public sealed record ImageEvidence {
     public double HaloRatio { get; init; } = double.NaN;
     public int HaloReferenceFrames { get; init; }
     public bool HaloSignificant { get; init; }
+    // Kept so the first frames of a session can be judged once enough of them exist.
+    [JsonIgnore] public double HaloInnerGlow { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloOuterGlow { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloNoise { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloStarX { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloStarY { get; init; } = double.NaN;
     public bool HaloComparable => HaloMeasured && double.IsFinite(HaloRatio);
     // Star width against the sharpest frames of the same session.
     public double StarSizeReference { get; init; } = double.NaN;
@@ -91,8 +97,22 @@ public sealed record ImageEvidence {
     public bool Compromised => Available && ((Eccentricity >= Limits.MaxEccentricity && ElongatedFraction >= Limits.DeformedFraction)
         || TailStrength >= Limits.MaxTailPercent / 100 || DoublePeakStrength >= Limits.MaxDoublePeakPercent / 100 || RemotePeakConfirmed);
     public bool HasRescueMargin => Available && !Compromised && Eccentricity < Limits.RescueMaxEccentricity;
-    public bool HasExtendedRescueEvidence => HasRescueMargin && ExtendedAvailable && GuideSearchCovered && VerifiedRegions >= 4 && CompromisedRegions == 0
-        && (WorstRegionEccentricity < Limits.MaxEccentricity || ShapeReferenceVerified) && TailStrength < Limits.MaxTailPercent / 200
+    // A guiding error moves every star of the frame the same way. One corner slightly over the limit, beside a clean
+    // centre and clean other corners, is the optics. A larger excess or a tail there still needs earlier frames as proof.
+    // Corners are held to 0.60 at most: a stricter limit is a wish for the centre, few telescopes meet it at the edge.
+    private const double OneCornerAllowance = .06, StrictestCorner = .60;
+    public bool FieldIsClean {
+        get {
+            if (CompromisedRegions == 0) return true;
+            if (!HasRescueMargin || VerifiedRegions < 5 || Regions.Length < 5) return false;
+            double limit = Math.Max(Limits.MaxEccentricity, StrictestCorner);
+            bool Marked(StellarRegionEvidence r) => r.TailStrength >= Limits.MaxTailPercent / 100 || r.DoublePeakStrength >= Limits.MaxDoublePeakPercent / 100;
+            var bad = Regions.Where(r => r.RegionId > 0 && r.ShapeAvailable && (r.Eccentricity >= limit || Marked(r))).ToArray();
+            return bad.Length <= 1 && bad.All(r => !Marked(r) && r.Eccentricity < limit + OneCornerAllowance);
+        }
+    }
+    public bool HasExtendedRescueEvidence => HasRescueMargin && ExtendedAvailable && GuideSearchCovered && VerifiedRegions >= 4 && FieldIsClean
+        && (WorstRegionEccentricity < Limits.MaxEccentricity || ShapeReferenceVerified || (CompromisedRegions > 0 && FieldIsClean)) && TailStrength < Limits.MaxTailPercent / 200
         && DoublePeakStrength < Limits.MaxDoublePeakPercent / 200;
     public string Summary => !Available ? "Not measured" : Compromised ? "Distorted stars" : HasRescueMargin ? "Round stars" : "Borderline star shapes";
     public string ExtendedCaption => ExtendedAvailable ? "Extended profile · enhanced contrast" : "";

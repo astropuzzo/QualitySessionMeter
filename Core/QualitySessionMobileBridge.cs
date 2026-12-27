@@ -1,4 +1,6 @@
+#if !NETFRAMEWORK
 using NINA.Plugin.Interfaces;
+#endif
 using NINA.Plugin.QualitySessionMeter.Models;
 using System;
 using System.Collections.Generic;
@@ -12,7 +14,12 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// Communication stays inside N.I.N.A. through IMessageBroker; QSM does not open another network port.
 /// A companion/server plugin may expose the returned plain Dictionary/List payload through its own API.
 /// </summary>
-public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
+// N.I.N.A. 2 has no message broker. The snapshot is then served only by the web pages.
+public sealed class QualitySessionMobileBridge
+#if !NETFRAMEWORK
+    : ISubscriber, IDisposable
+#endif
+{
     public const int ContractVersion = 1;
     public const string RequestSnapshotTopic = "QualitySessionMeter.ApiV1.RequestSnapshot";
     public const string SnapshotTopic = "QualitySessionMeter.ApiV1.Snapshot";
@@ -20,6 +27,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
     private const int DefaultRecentFrames = 160;
     private const double LiveGuideWindowSeconds = 20;
     private const int MaxLiveGuideSamples = 120;
+#if !NETFRAMEWORK
     private readonly IMessageBroker broker;
     private bool disposed;
 
@@ -45,6 +53,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
 
         await broker.Publish(response);
     }
+#endif
 
     public static IDictionary<string, object> BuildSnapshot() {
         var runtime = QualitySessionRuntimeRegistry.Current;
@@ -60,7 +69,6 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
 
         var settings = runtime.Settings;
         // The remote monitor must follow the same active session the in-host UI is showing.
-        // In a field-test build Synthetic Lab writes to an isolated SessionStore, not the live one.
         var allFrames = runtime.ObservableStore?.Results?.ToArray() ?? Array.Empty<FrameQualityResult>();
         var recentFrames = allFrames.TakeLast(DefaultRecentFrames).ToArray();
         var current = allFrames.LastOrDefault();
@@ -87,10 +95,11 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
                 ["enabled"] = settings.Enabled,
                 ["monitorOnly"] = settings.MonitorOnly,
                 ["monitoringScope"] = settings.MonitoringScope.ToString(),
-                ["syntheticMode"] = runtime.IsSyntheticMode,
-                ["syntheticRunning"] = runtime.IsSyntheticRunning,
-                ["syntheticStatus"] = runtime.SyntheticStatus,
-                ["syntheticSessionName"] = runtime.SyntheticSessionName
+                // Contract version 1 promises these four fields.
+                ["syntheticMode"] = false,
+                ["syntheticRunning"] = false,
+                ["syntheticStatus"] = "OFF",
+                ["syntheticSessionName"] = ""
             },
             ["summary"] = new Dictionary<string, object> {
                 ["captured"] = allFrames.Length,
@@ -185,6 +194,10 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
     private static IDictionary<string, object> MobileFrame(FrameQualityResult frame) => new Dictionary<string, object> {
         ["assessmentVersion"] = frame.AssessmentVersion,
         ["decisionSummary"] = frame.DecisionSummary,
+        ["why"] = frame.WhyText,
+        ["checks"] = frame.Checks.Select(c => new Dictionary<string, object> {
+            ["name"] = c.Name, ["state"] = c.State.ToString(), ["stateText"] = c.StateText, ["value"] = c.Value, ["note"] = c.Note
+        }).ToArray(),
         ["reviewReasons"] = frame.ReviewReasons,
         ["guideFalsePositive"] = frame.GuideFalsePositive,
         ["starCountFalsePositive"] = frame.StarCountFalsePositive,
@@ -290,7 +303,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         ["finalFileName"] = frame.FinalFileName,
         ["fileDisposition"] = frame.FileDispositionText,
         ["badFileApplied"] = frame.IsBadFileApplied,
-        ["syntheticFile"] = frame.IsSyntheticFile,
+        ["syntheticFile"] = false,
         ["sequenceTitle"] = frame.SequenceTitle ?? "",
         ["maxGuideExcursionArcsec"] = JsonNumber(frame.MaxGuideExcursionArcsec),
         ["guidePattern"] = frame.GuidePatternText,
@@ -323,6 +336,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
     private static object JsonNumber(double value) => Finite(value) ? (object)value : null;
     private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
+#if !NETFRAMEWORK
     public void Dispose() {
         if (disposed) return;
         disposed = true;
@@ -350,4 +364,5 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         public string Topic { get; }
         public object Content { get; }
     }
+#endif
 }

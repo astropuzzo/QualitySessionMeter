@@ -21,11 +21,12 @@ public sealed class SignalWeightReferenceEngine {
 
     public ImageEvidence Compare(BaselineKey context, ImageEvidence evidence, DateTime time, SignalWeightHistory earlierNights = null, double arcsecPerPixel = double.NaN,
         double earlierNightsDays = DefaultEarlierNightsDays) {
-        if (!evidence.Available || !(evidence.MedianFlux > 0) || !double.IsFinite(evidence.MedianFlux)) return evidence;
+        double light = StarLight(evidence);
+        if (!evidence.Available || !(light > 0) || !double.IsFinite(light)) return evidence;
         double noise = evidence.Regions.FirstOrDefault(r => r.RegionId == 0)?.Noise ?? double.NaN;
         double width = evidence.FwhmPixels;
         if (!(noise > 0) || !double.IsFinite(noise) || !(width > 0) || !double.IsFinite(width)) return evidence;
-        double value = Math.Pow(evidence.MedianFlux / noise / width, 2);
+        double value = Math.Pow(light / noise / width, 2);
         // The sky is the same on both sides of the meridian.
         var key = context with { PierSide = "" };
         if (!history.TryGetValue(key, out var entries)) history[key] = entries = new List<Entry>();
@@ -41,13 +42,22 @@ public sealed class SignalWeightReferenceEngine {
         earlierNights?.Record(key, time, value, arcsecPerPixel);
         if (prior.Length < MinimumReferenceFrames) return evidence with { SignalWeight = value, SignalWeightReferenceFrames = prior.Length };
         // The median of the five best: one lucky frame is not the target's best, and cloudy frames cannot lower it.
-        int count = Math.Min(BestCount, prior.Length);
-        double best = count % 2 == 1 ? prior[count / 2] : (prior[count / 2 - 1] + prior[count / 2]) / 2;
+        double best = BestOf(prior);
         return (evidence with { SignalWeight = value, SignalWeightReference = best, SignalWeightRatio = value / best, SignalWeightReferenceFrames = prior.Length })
             .WithSignalWeightDetail();
     }
 
+    // The whole light of each star, so a wide star is not mistaken for a faint one, and always the same number of the brightest
+    // stars, so neither the seeing nor the "Stars to measure" setting changes which part of the sky is weighed.
+    private const int WeighedStars = 60;
+    private static double StarLight(ImageEvidence evidence) {
+        var fluxes = evidence.Catalog.Where(s => !s.WasForcedMeasurement && !s.Saturated && s.Flux > 0).Select(s => s.Flux).OrderDescending().Take(WeighedStars).ToArray();
+        return fluxes.Length >= 20 ? LocalPixelBackground.MedianOf(fluxes) : evidence.MedianFlux;
+    }
+
     private static DateTime Second(DateTime time) => new(time.Ticks - time.Ticks % TimeSpan.TicksPerSecond, DateTimeKind.Utc);
+
+    internal static double BestOf(IEnumerable<double> weights) => LocalPixelBackground.MedianOf(weights.OrderDescending().Take(BestCount));
 
     public void Clear() => history.Clear();
 }

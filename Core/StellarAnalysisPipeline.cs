@@ -37,8 +37,9 @@ public sealed class StellarAnalysisPipeline {
             evidence=ExtendedStarAnalyzer.Verify(sample,evidence,guide?.HasData==true?guide.MaxExcursionArcsec:double.NaN);
         if(settings.VerifyStarCountWithFlux || settings.RejectSignalDegradation)evidence=references.Compare(context,sample,evidence,time,side);
         else evidence=references.CompareShapes(context,evidence,time,side);
-        evidence=halos.Compare(context,sample,evidence,time);
+        // Width first: a defocused frame must not set the normal glow of a star.
         evidence=sizes.Compare(context,evidence,time);
+        evidence=halos.Compare(context,sample,evidence,time);
         double scale=sample!=null && sample.PixelsPerSample>0?sample.ArcsecPerSample/sample.PixelsPerSample:double.NaN;
         evidence=signalWeight.Compare(context,evidence,time,settings.CompareSignalWithEarlierNights?earlierNights:null,scale,settings.EarlierNightsDays);
         return evidence with {ElapsedMilliseconds=clock.Elapsed.TotalMilliseconds};

@@ -9,6 +9,7 @@ public sealed class FrameQualityResult {
     public string AssessmentVersion { get; set; } = "1.3";
     public ImageEvidence ImageEvidence { get; set; } = new();
     public string DecisionSummary { get; set; } = "";
+    public List<FrameCheck> Checks { get; set; } = new();
     public string ThresholdsUsed { get; set; } = "";
     public List<string> ReviewReasons { get; set; } = new();
     public bool GuideFalsePositive { get; set; }
@@ -16,6 +17,14 @@ public sealed class FrameQualityResult {
     public string SecondPassText => GuideFalsePositive || StarCountFalsePositive
         ? Status == FrameStatus.Rejected ? "Flag cleared; another rule failed" : "Flag cleared by star analysis"
         : ImageEvidence.Summary;
+    /// <summary>The reason alone, for places that already show the verdict.</summary>
+    public string WhyText {
+        get {
+            int colon = DecisionSummary.IndexOf(": ", StringComparison.Ordinal);
+            string why = colon is > 0 and < 24 ? DecisionSummary.Substring(colon + 2) : DecisionSummary;
+            return why.Length == 0 ? "" : char.ToUpperInvariant(why[0]) + why.Substring(1);
+        }
+    }
     public string FrameIdentity => $"Frame #{FrameIndex} · {FileName}";
     public int FrameIndex { get; set; }
     public DateTime TimestampUtc { get; set; }
@@ -40,7 +49,7 @@ public sealed class FrameQualityResult {
     public bool QsmControlled { get; set; }
     public bool FileActionEligible { get; set; }
     public bool ProvenanceFrozen { get; set; }
-    [System.Text.Json.Serialization.JsonIgnore]
+    [Newtonsoft.Json.JsonIgnore]
     public string QsmControlToken { get; set; } = "";
 
     public int StarCount { get; set; } = -1;
@@ -202,11 +211,9 @@ public sealed class FrameQualityResult {
         ? OriginalFileName
         : System.IO.Path.GetFileName(FinalPath);
 
-    public bool IsSyntheticFile => (OriginalPath ?? "").StartsWith("SYNTHETIC://", StringComparison.OrdinalIgnoreCase);
-
     public bool IsBadFileApplied {
         get {
-            if (Status != FrameStatus.Rejected || IsSyntheticFile) return false;
+            if (Status != FrameStatus.Rejected) return false;
             var path = FinalPath ?? OriginalPath ?? "";
             var file = System.IO.Path.GetFileName(path);
             var directory = System.IO.Path.GetDirectoryName(path) ?? "";
@@ -218,7 +225,6 @@ public sealed class FrameQualityResult {
 
     public string FileDispositionText {
         get {
-            if (IsSyntheticFile) return "Synthetic";
             if (Status != FrameStatus.Rejected) return "";
             var path = FinalPath ?? OriginalPath ?? "";
             if (System.IO.Path.GetFileName(path).StartsWith("BAD_", StringComparison.OrdinalIgnoreCase)) return "Renamed BAD_";

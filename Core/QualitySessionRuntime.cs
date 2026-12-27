@@ -4,9 +4,6 @@ using NINA.Equipment.Model;
 using NINA.Image.ImageAnalysis;
 using NINA.Plugin.QualitySessionMeter.Models;
 using NINA.Plugin.QualitySessionMeter.Settings;
-#if QSM_DEVELOPMENT
-using NINA.Plugin.QualitySessionMeter.Synthetic;
-#endif
 using NINA.Profile.Interfaces;
 using NINA.Sequencer.Interfaces.Mediator;
 using NINA.WPF.Base.Interfaces.Mediator;
@@ -38,37 +35,21 @@ public sealed class QualitySessionRuntime : IDisposable {
     public string SessionStorageError { get; private set; } = "";
     private readonly SemaphoreSlim processingLock = new(1, 1);
     private readonly object controlSync = new();
-    private readonly HashSet<string> controlTokens = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTime> controlTokens = new(StringComparer.Ordinal);
+    private readonly FieldNames fieldNames = new();
     private readonly HashSet<string> reservedControlTokens = new(StringComparer.Ordinal);
     private readonly object sourceSync = new();
     private readonly List<PendingFrameSource> pendingSources = new();
-    private readonly HashSet<string> appliedCalibrationContexts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> ignoredCalibrationContexts = new(StringComparer.OrdinalIgnoreCase);
     private IWeatherDataMediator weatherDataMediator;
     private int frameIndex;
+    private int waitingFrames;
     private bool disposed;
     private CalibrationSuggestion currentCalibrationSuggestion = new();
-
-#if QSM_DEVELOPMENT
-    private CancellationTokenSource syntheticCts;
-    private BaselineEngine syntheticBaseline;
-    private SessionStore syntheticSessionStore;
-    private QualitySettings syntheticSettings;
-    private int syntheticProcessed;
-    private int syntheticTotal;
-    private int syntheticFailures;
-    private string syntheticStatus = "OFF";
-    private string syntheticLastScenario = "";
-    private string syntheticFailureSummary = "";
-    private string syntheticSessionName = "";
-#endif
 
     public event EventHandler<FrameQualityResult> FrameProcessed;
     public event EventHandler<FrameQualityResult> FrameReviewChanged;
     public event EventHandler<IReadOnlyList<FrameReclassification>> FramesReclassified;
-#if QSM_DEVELOPMENT
-    public event EventHandler SyntheticStateChanged;
-#endif
     public event EventHandler CalibrationSuggestionChanged;
     public event EventHandler SessionReset;
 
@@ -76,33 +57,11 @@ public sealed class QualitySessionRuntime : IDisposable {
     public SessionStore Store => sessionStore;
     public SessionStore ObservableStore {
         get {
-#if QSM_DEVELOPMENT
-            if (IsSyntheticMode && syntheticSessionStore != null) return syntheticSessionStore;
-#endif
             return sessionStore;
         }
     }
     public CalibrationSuggestion CurrentCalibrationSuggestion => currentCalibrationSuggestion;
-#if QSM_DEVELOPMENT
-    public bool IsSyntheticMode { get; private set; }
-    public bool IsSyntheticRunning { get; private set; }
-    public int SyntheticProcessed => syntheticProcessed;
-    public int SyntheticTotal => syntheticTotal;
-    public int SyntheticFailures => syntheticFailures;
-    public string SyntheticStatus => syntheticStatus;
-    public string SyntheticLastScenario => syntheticLastScenario;
-    public string SyntheticFailureSummary => syntheticFailureSummary;
-    public string SyntheticSessionName => syntheticSessionName;
-    public string ActiveSessionFolder => IsSyntheticMode
-        ? syntheticSessionStore?.SessionFolder ?? ""
-        : sessionStore.SessionFolder;
-#else
-    public bool IsSyntheticMode => false;
-    public bool IsSyntheticRunning => false;
-    public string SyntheticStatus => "OFF";
-    public string SyntheticSessionName => "";
     public string ActiveSessionFolder => sessionStore.SessionFolder;
-#endif
     public bool IsSequencerControlArmed { get { lock (controlSync) return controlTokens.Count > 0; } }
 
     public QualitySessionRuntime(
@@ -128,9 +87,9 @@ public sealed class QualitySessionRuntime : IDisposable {
     public void AttachWeatherMediator(IWeatherDataMediator mediator) => weatherDataMediator = mediator;
 
     public string ArmSequencerControl() {
-        if (!settings.Enabled || IsSyntheticMode) return "";
+        if (!settings.Enabled) return "";
         var token = Guid.NewGuid().ToString("N");
-        lock (controlSync) controlTokens.Add(token);
+        lock (controlSync) controlTokens[token] = DateTime.UtcNow;
         Logger.Info($"QualitySessionMeter: armed Valid Frame Target block {token[..8]}.");
         return token;
     }
@@ -146,11 +105,7 @@ public sealed class QualitySessionRuntime : IDisposable {
     public GuideExposureMetrics GetRecentGuideMetrics(double lookbackSeconds = 10) =>
         guideCollector.GetRecentMetrics(lookbackSeconds, settings.ExcursionThreshold);
 
-
     public async Task<string> RestoreRejectedFileAsync(FrameQualityResult frame) {
-#if QSM_DEVELOPMENT
-        if (IsSyntheticMode) throw new InvalidOperationException("Synthetic Lab frames do not have real files to restore.");
-#endif
         if (frame == null) throw new ArgumentNullException(nameof(frame));
         var restored = await rejectedFileService.RestoreAsync(frame);
         frame.FinalPath = restored;
@@ -163,7 +118,6 @@ public sealed class QualitySessionRuntime : IDisposable {
         var suggestion = currentCalibrationSuggestion;
         if (suggestion?.Available != true) return;
         CalibrationSuggestionEngine.Apply(suggestion, settings);
-        appliedCalibrationContexts.Add(suggestion.Context ?? "");
         currentCalibrationSuggestion = suggestion.AsApplied();
         Logger.Info($"QualitySessionMeter calibration applied for {suggestion.Context}: RMS {settings.MaxGuideRms:0.00}, excursion {settings.ExcursionThreshold:0.00}, hard {settings.HardExcursionThreshold:0.00}, star loss {settings.MaxStarLossPercent:0.0}%, bg +{settings.MaxBackgroundIncreasePercent:0.0}/-{settings.MaxBackgroundDecreasePercent:0.0}%.");
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
@@ -177,9 +131,11 @@ public sealed class QualitySessionRuntime : IDisposable {
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool TryReserveControlToken(out string token) {
+    // A frame still being saved when a block starts was exposed before it and does not belong to it.
+    private bool TryReserveControlToken(DateTime exposureStartUtc, out string token) {
         lock (controlSync) {
-            token = controlTokens.FirstOrDefault(x => !reservedControlTokens.Contains(x)) ?? "";
+            token = controlTokens.Where(t => !reservedControlTokens.Contains(t.Key) && (exposureStartUtc == DateTime.MinValue || t.Value <= exposureStartUtc))
+                .OrderBy(t => t.Value).Select(t => t.Key).FirstOrDefault() ?? "";
             if (string.IsNullOrWhiteSpace(token)) return false;
             reservedControlTokens.Add(token);
             return true;
@@ -190,21 +146,20 @@ public sealed class QualitySessionRuntime : IDisposable {
 
     private bool HasAdvancedSequenceEvidence() {
         try {
-            if (!sequenceMediator.IsAdvancedSequenceRunning()) return false;
-            var running = sequenceMediator.GetAdvancedSequencerCurrentRunningItems();
-            return running != null && running.Count > 0;
+            return Compatibility.HostApi.IsSequenceRunning(sequenceMediator);
         } catch {
             return false;
         }
     }
 
-    private FrameSourceInfo CaptureSource(string sequenceTitle) {
-        bool controlled = TryReserveControlToken(out var token);
+    private FrameSourceInfo CaptureSource(string sequenceTitle, DateTime exposureStart) {
+        bool controlled = TryReserveControlToken(NormalizeUtc(exposureStart), out var token);
         var resolved = FrameSourcePolicy.Resolve(
             settings.MonitoringScope,
             controlled,
             sequenceTitle,
-            HasAdvancedSequenceEvidence());
+            // Asking the sequencer can wait on a lock the running block holds, so it is asked only when nothing else tells.
+            !controlled && string.IsNullOrWhiteSpace(sequenceTitle) && HasAdvancedSequenceEvidence());
         return new FrameSourceInfo {
             Kind = resolved.Kind,
             SequenceTitle = resolved.SequenceTitle,
@@ -246,13 +201,12 @@ public sealed class QualitySessionRuntime : IDisposable {
     }
 
     private async Task BeforeFinalizeImageSaved(object sender, BeforeFinalizeImageSavedEventArgs e) {
-        if (IsSyntheticMode) return;
         if (!settings.Enabled || e?.Image?.RawImageData?.MetaData?.Image == null) return;
         if (e.Image.RawImageData.MetaData.Image.ImageType != CaptureSequence.ImageTypes.LIGHT) return;
 
         var meta = e.Image.RawImageData.MetaData;
         var raw = e.Image.RawImageData;
-        var source = CaptureSource(meta.Sequence?.Title ?? "");
+        var source = CaptureSource(meta.Sequence?.Title ?? "", meta.Image.ExposureStart);
         // Geometry belongs to acquisition metadata and survives disabled or unavailable pixel analysis.
         source.ImageWidth = raw.Properties.Width;
         source.ImageHeight = raw.Properties.Height;
@@ -263,7 +217,7 @@ public sealed class QualitySessionRuntime : IDisposable {
             try {
                 double pixelScale = meta.Telescope?.FocalLength > 0 && meta.Camera?.PixelSize > 0
                     ? 206.264806 * meta.Camera.PixelSize * Math.Max(1,meta.Camera.BinX) / meta.Telescope.FocalLength : double.NaN;
-                source.ImageSample = ImageEvidenceAnalyzer.Capture(raw.Data?.FlatArray, raw.Properties.Width, raw.Properties.Height, raw.Properties.IsBayered,pixelScale);
+                source.ImageSample = ImageEvidenceAnalyzer.Capture(raw.Data?.FlatArray, raw.Properties.Width, raw.Properties.Height, raw.Properties.IsBayered,pixelScale,raw.Properties.BitDepth);
             } catch (Exception ex) {
                 Logger.Warning($"QSM raw image evidence unavailable: {ex.Message}");
             }
@@ -290,7 +244,6 @@ public sealed class QualitySessionRuntime : IDisposable {
     }
 
     private void ImageSaved(object sender, ImageSavedEventArgs e) {
-        if (IsSyntheticMode) return;
         if (!settings.Enabled || e?.MetaData?.Image == null) return;
         if (e.MetaData.Image.ImageType != CaptureSequence.ImageTypes.LIGHT) return;
 
@@ -310,9 +263,11 @@ public sealed class QualitySessionRuntime : IDisposable {
     }
 
     private async Task ProcessImageAsync(ImageSavedEventArgs e, FrameSourceInfo source) {
+        Interlocked.Increment(ref waitingFrames);
         await processingLock.WaitAsync();
+        Interlocked.Decrement(ref waitingFrames);
 
-        if (IsSyntheticMode || !settings.Enabled) {
+        if (!settings.Enabled) {
             source.ImageSample = null;
             processingLock.Release();
             return;
@@ -325,13 +280,14 @@ public sealed class QualitySessionRuntime : IDisposable {
             var meta = e.MetaData;
             var start = NormalizeUtc(meta.Image.ExposureStart);
             if (start != DateTime.MinValue) frameTimestampUtc = start;
+            StartNewNightAfterPause(frameTimestampUtc);
 
             var guide = guideCollector.GetExposureMetrics(start, e.Duration, settings.ExcursionThreshold);
             var sample = source.ImageSample;
             string pierSide = meta.Telescope?.SideOfPier.ToString() ?? "Unknown";
 
             var key = new BaselineKey(
-                meta.Target?.Name,
+                fieldNames.Resolve(meta.Target?.Name, meta.Telescope?.Coordinates?.RADegrees ?? double.NaN, meta.Telescope?.Coordinates?.Dec ?? double.NaN),
                 e.Filter ?? meta.FilterWheel?.Filter,
                 e.Duration,
                 meta.Camera?.Gain ?? -1,
@@ -339,7 +295,7 @@ public sealed class QualitySessionRuntime : IDisposable {
                 meta.Camera?.BinY ?? 1,
                 meta.Camera?.Name,
                 meta.Camera?.Offset ?? -1,
-                meta.Camera?.ReadoutModeIndex ?? -1,
+                Compatibility.HostApi.ReadoutMode(meta.Camera),
                 source.ImageWidth,
                 source.ImageHeight,
                 source.SampleStep,
@@ -378,6 +334,7 @@ public sealed class QualitySessionRuntime : IDisposable {
                 BackgroundMedian = e.Statistics?.Median ?? double.NaN,
                 Baseline = snapshot,
                 Guide = guide,
+                GuideExpected = guideCollector.IsGuided,
                 ImageEvidence = imageEvidence
             };
 
@@ -429,8 +386,12 @@ public sealed class QualitySessionRuntime : IDisposable {
                 }
             }
 
+            // The verdict goes out first. A sequence waiting for it must not depend on how fast the report disk is.
+            sessionStore.Add(result);
+            FrameProcessed?.Invoke(this, result);
             try {
-                await sessionStore.AppendAsync(result);
+                // With frames queued up, only the last one of the queue refreshes the report.
+                await sessionStore.WriteAsync(result, summary: Volatile.Read(ref waitingFrames) == 0);
                 SessionStorageError = sessionStore.StorageWarning;
             } catch (Exception ex) {
                 SessionStorageError = "Session report could not be saved: " + ex.Message;
@@ -438,7 +399,6 @@ public sealed class QualitySessionRuntime : IDisposable {
                 // Report I/O must not replace a completed image assessment with an analysis error.
             }
             UpdateCalibrationSuggestion();
-            FrameProcessed?.Invoke(this, result);
 
             try {
                 await ReviewReferenceAsync(key, result);
@@ -464,12 +424,22 @@ public sealed class QualitySessionRuntime : IDisposable {
                 ProbableCause = "Analysis failed",
                 MonitorOnly = settings.MonitorOnly
             };
-            try { await sessionStore.AppendAsync(result); } catch { }
+            sessionStore.Add(result);
             FrameProcessed?.Invoke(this, result);
+            try { await sessionStore.WriteAsync(result, summary: true); } catch (Exception io) { Logger.Warning($"QualitySessionMeter report not written: {io.Message}"); }
         } finally {
             source.ImageSample = null;
             processingLock.Release();
         }
+    }
+
+    // N.I.N.A. often stays open for days. After six hours without a frame the references start again, and so does the report.
+    private void StartNewNightAfterPause(DateTime frameTimeUtc) {
+        var last = sessionStore.Results.LastOrDefault();
+        if (last == null || frameTimeUtc - last.TimestampUtc <= TimeSpan.FromHours(6)) return;
+        sessionStore.Reset();
+        SessionStorageError = "";
+        SessionReset?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task ReviewReferenceAsync(BaselineKey key, FrameQualityResult latest) {
@@ -514,219 +484,10 @@ public sealed class QualitySessionRuntime : IDisposable {
         var suggestion = calibrationEngine.Evaluate(sessionStore.Results, settings);
         if (suggestion.Available && ignoredCalibrationContexts.Contains(suggestion.Context)) suggestion = new CalibrationSuggestion();
 
-        if (settings.AdaptiveThresholdMode == AdaptiveThresholdMode.Automatic &&
-            suggestion.Available &&
-            !appliedCalibrationContexts.Contains(suggestion.Context)) {
-            CalibrationSuggestionEngine.Apply(suggestion, settings);
-            appliedCalibrationContexts.Add(suggestion.Context);
-            Logger.Info($"QualitySessionMeter automatically applied bounded calibration for {suggestion.Context}.");
-        }
         if (suggestion.Available && CalibrationSuggestionEngine.IsInEffect(suggestion, settings)) suggestion = suggestion.AsApplied();
         currentCalibrationSuggestion = suggestion;
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
     }
-
-#if QSM_DEVELOPMENT
-    public Task RunCanonicalSyntheticSessionAsync(int frameDelayMs = 150) =>
-        RunSyntheticSessionAsync(SyntheticSessionGenerator.CanonicalScenarioId, frameDelayMs);
-
-    public async Task RunSyntheticSessionAsync(string scenarioId, int frameDelayMs = 150) {
-        if (disposed || IsSyntheticRunning) return;
-
-        var scenario = SyntheticSessionGenerator.GetScenario(scenarioId);
-
-        await processingLock.WaitAsync();
-        try {
-            syntheticCts?.Cancel();
-            syntheticCts?.Dispose();
-            syntheticCts = new CancellationTokenSource();
-            syntheticBaseline = new BaselineEngine();
-            syntheticSettings = SyntheticSessionGenerator.CreateCanonicalSettings();
-
-            var syntheticRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "NINA",
-                "QualitySessionMeter",
-                "SyntheticSessions",
-                Sanitize(scenario.Id));
-            syntheticSessionStore = new SessionStore(syntheticRoot);
-
-            syntheticProcessed = 0;
-            syntheticFailures = 0;
-            syntheticFailureSummary = "";
-            syntheticLastScenario = "";
-            syntheticSessionName = scenario.DisplayName;
-            syntheticStatus = "RUNNING";
-            IsSyntheticMode = true;
-            IsSyntheticRunning = true;
-            syntheticTotal = scenario.Frames.Count;
-            RaiseSyntheticStateChanged();
-        } finally {
-            processingLock.Release();
-        }
-
-        var definitions = scenario.Frames;
-        var failures = new List<string>();
-        var baseTime = new DateTime(2026, 9, 7, 20, 0, 0, DateTimeKind.Utc);
-        var token = syntheticCts.Token;
-
-        try {
-            for (int i = 0; i < definitions.Count; i++) {
-                token.ThrowIfCancellationRequested();
-                var definition = definitions[i];
-                syntheticLastScenario = definition.Name;
-
-                var start = baseTime.AddMinutes(i * 4);
-                var key = new BaselineKey(
-                    definition.Target,
-                    definition.Filter,
-                    definition.ExposureSeconds,
-                    100,
-                    1,
-                    1,
-                    "SyntheticCam");
-
-                var snapshot = syntheticBaseline.GetSnapshot(key, syntheticSettings.MinimumLearningFrames);
-                var guideSamples = definition.GuideFactory?.Invoke(start, definition.ExposureSeconds)
-                    ?? Array.Empty<GuideSample>();
-                var guide = GuideMetricsCalculator.Calculate(guideSamples, start, definition.ExposureSeconds, syntheticSettings.ExcursionThreshold);
-
-                var input = new FrameQualityInput {
-                    FrameIndex = i + 1,
-                    TimestampUtc = start,
-                    OriginalPath = $"SYNTHETIC://{scenario.Id}/frame_{i + 1:000}_{Sanitize(definition.Name)}.fits",
-                    Target = definition.Target,
-                    Filter = definition.Filter,
-                    ExposureSeconds = definition.ExposureSeconds,
-                    Gain = 100,
-                    BinX = 1,
-                    BinY = 1,
-                    Camera = "SyntheticCam",
-                    StarCount = definition.StarCount,
-                    BackgroundMedian = definition.BackgroundMedian,
-                    Baseline = snapshot,
-                    Guide = guide
-                };
-
-                var result = qualityEngine.Evaluate(input, syntheticSettings);
-                result.MonitorOnly = true;
-
-                if (ExposureAssessment.CanTrainBaseline(result)) {
-                    syntheticBaseline.AddAccepted(key, input.StarCount, input.BackgroundMedian, syntheticSettings.BaselineWindow);
-                }
-
-                string mismatch = ValidateSyntheticResult(definition, result);
-                if (!string.IsNullOrWhiteSpace(mismatch)) {
-                    failures.Add($"Frame {i + 1} — {definition.Name}: {mismatch}");
-                    syntheticFailures++;
-                }
-
-                await syntheticSessionStore.AppendAsync(result);
-                syntheticProcessed++;
-                FrameProcessed?.Invoke(this, result);
-                RaiseSyntheticStateChanged();
-
-                if (frameDelayMs > 0) await Task.Delay(Math.Clamp(frameDelayMs, 0, 5000), token);
-            }
-
-            syntheticFailureSummary = failures.Count == 0
-                ? $"All {scenario.DisplayName} frames matched the expected result."
-                : string.Join(Environment.NewLine, failures.Take(8)) + (failures.Count > 8 ? Environment.NewLine + "…" : "");
-            syntheticStatus = failures.Count == 0
-                ? $"PASS {syntheticProcessed}/{syntheticTotal}"
-                : $"FAIL {syntheticFailures} of {syntheticTotal}";
-
-            await WriteSyntheticVerdictAsync(scenario, failures);
-        } catch (OperationCanceledException) {
-            syntheticStatus = $"STOPPED {syntheticProcessed}/{syntheticTotal}";
-            syntheticFailureSummary = "Synthetic session stopped by user.";
-        } catch (Exception ex) {
-            syntheticStatus = "LAB ERROR";
-            syntheticFailureSummary = ex.Message;
-            Logger.Error(ex);
-        } finally {
-            IsSyntheticRunning = false;
-            RaiseSyntheticStateChanged();
-        }
-    }
-
-    public void StopSyntheticSession() => syntheticCts?.Cancel();
-
-    public void ExitSyntheticMode() {
-        syntheticCts?.Cancel();
-        IsSyntheticRunning = false;
-        IsSyntheticMode = false;
-        syntheticStatus = "OFF";
-        syntheticLastScenario = "";
-        syntheticFailureSummary = "";
-        syntheticSessionName = "";
-        RaiseSyntheticStateChanged();
-    }
-
-    private async Task WriteSyntheticVerdictAsync(SyntheticSessionDefinition scenario, IReadOnlyList<string> failures) {
-        if (syntheticSessionStore == null || string.IsNullOrWhiteSpace(syntheticSessionStore.SessionFolder)) return;
-
-        var sb = new StringBuilder();
-        sb.AppendLine("# QualitySessionMeter Synthetic Lab verdict");
-        sb.AppendLine();
-        sb.AppendLine($"Scenario: {scenario.DisplayName} ({scenario.Id})");
-        sb.AppendLine(scenario.Description);
-        sb.AppendLine();
-        sb.AppendLine(failures.Count == 0 ? "VERDICT: PASS" : "VERDICT: FAIL");
-        sb.AppendLine($"Frames: {syntheticProcessed}/{syntheticTotal}");
-        sb.AppendLine($"Mismatches: {failures.Count}");
-        sb.AppendLine($"Expected profile: {scenario.ExpectedSummary}");
-        sb.AppendLine();
-        sb.AppendLine("This session was generated entirely inside QualitySessionMeter. No camera or real image file was used.");
-        if (failures.Count > 0) {
-            sb.AppendLine();
-            sb.AppendLine("Failures:");
-            foreach (var failure in failures) sb.AppendLine("- " + failure);
-        }
-
-        await File.WriteAllTextAsync(Path.Combine(syntheticSessionStore.SessionFolder, "SYNTHETIC_VERDICT.md"), sb.ToString());
-    }
-
-    private static string ValidateSyntheticResult(SyntheticFrameDefinition expected, FrameQualityResult actual) {
-        var problems = new List<string>();
-        if (actual.Status != expected.ExpectedStatus) problems.Add($"expected {expected.ExpectedStatus}, got {actual.Status}");
-
-        var expectedReasons = expected.ExpectedReasons ?? Array.Empty<string>();
-        foreach (var reason in expectedReasons) {
-            if (!actual.RejectReasons.Contains(reason, StringComparer.Ordinal)) problems.Add($"missing reason {reason}");
-        }
-
-        if (expected.ExpectedStatus == FrameStatus.Rejected) {
-            var extra = actual.RejectReasons.Where(x => !expectedReasons.Contains(x, StringComparer.Ordinal)).ToArray();
-            if (extra.Length > 0) problems.Add("unexpected reason(s): " + string.Join(", ", extra));
-        }
-
-        if (!string.IsNullOrWhiteSpace(expected.ExpectedErrorContains) &&
-            (actual.ErrorMessage?.Contains(expected.ExpectedErrorContains, StringComparison.Ordinal) != true)) {
-            problems.Add($"expected error containing {expected.ExpectedErrorContains}, got '{actual.ErrorMessage}'");
-        }
-
-        if (expected.ExpectedStarBaseline.HasValue &&
-            (double.IsNaN(actual.StarBaseline) || Math.Abs(actual.StarBaseline - expected.ExpectedStarBaseline.Value) > 0.001)) {
-            problems.Add($"star baseline expected {expected.ExpectedStarBaseline.Value:0.###}, got {actual.StarBaseline:0.###}");
-        }
-
-        if (expected.ExpectedBackgroundBaseline.HasValue &&
-            (double.IsNaN(actual.BackgroundBaseline) || Math.Abs(actual.BackgroundBaseline - expected.ExpectedBackgroundBaseline.Value) > 0.001)) {
-            problems.Add($"background baseline expected {expected.ExpectedBackgroundBaseline.Value:0.###}, got {actual.BackgroundBaseline:0.###}");
-        }
-
-        return string.Join("; ", problems);
-    }
-
-    private static string Sanitize(string value) {
-        if (string.IsNullOrWhiteSpace(value)) return "scenario";
-        var chars = value.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray();
-        return new string(chars);
-    }
-
-    private void RaiseSyntheticStateChanged() => SyntheticStateChanged?.Invoke(this, EventArgs.Empty);
-#endif
 
     public void ResetSession() {
         processingLock.Wait();
@@ -737,14 +498,10 @@ public sealed class QualitySessionRuntime : IDisposable {
             sessionStore.Reset();
             SessionStorageError = "";
             Interlocked.Exchange(ref frameIndex, 0);
-            appliedCalibrationContexts.Clear();
             ignoredCalibrationContexts.Clear();
             currentCalibrationSuggestion = new CalibrationSuggestion();
             lock (sourceSync) pendingSources.Clear();
-            lock (controlSync) {
-                controlTokens.Clear();
-                reservedControlTokens.Clear();
-            }
+            fieldNames.Clear();
         } finally {
             processingLock.Release();
         }
@@ -781,10 +538,6 @@ public sealed class QualitySessionRuntime : IDisposable {
     public void Dispose() {
         if (disposed) return;
         disposed = true;
-#if QSM_DEVELOPMENT
-        syntheticCts?.Cancel();
-        syntheticCts?.Dispose();
-#endif
         imageSaveMediator.BeforeFinalizeImageSaved -= BeforeFinalizeImageSaved;
         imageSaveMediator.ImageSaved -= ImageSaved;
         guideCollector.Dispose();

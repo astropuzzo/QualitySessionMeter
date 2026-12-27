@@ -28,7 +28,7 @@ public static class ReferenceValidation {
             double stars = StarTrend && time.HasValue ? StarAtOrigin + StarSlope * minutes : Stars;
             double background = BackgroundTrend && time.HasValue ? BackgroundAtOrigin + BackgroundSlope * minutes : Background;
             return new BaselineSnapshot {
-                StarSamples = Samples, BackgroundSamples = Samples,
+                StarSamples = double.IsFinite(stars) && stars > 0 ? Samples : 0, BackgroundSamples = Samples,
                 StarsReady = double.IsFinite(stars) && stars > 0,
                 BackgroundReady = double.IsFinite(background) && background > 0,
                 StarMedian = stars, BackgroundMedian = background

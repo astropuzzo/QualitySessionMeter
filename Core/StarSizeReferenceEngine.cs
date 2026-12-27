@@ -31,10 +31,11 @@ public sealed class StarSizeReferenceEngine {
         if (entries.Count > Retained) entries.RemoveRange(0, entries.Count - Retained);
         if (prior.Length < MinimumReferenceFrames) return evidence with { StarSizeReferenceFrames = prior.Length };
         // The median of the five sharpest: one lucky frame is not the session's sharpness, and a percentile would climb as wide frames pile up.
-        int count = Math.Min(SharpestCount, prior.Length);
-        double sharpest = count % 2 == 1 ? prior[count / 2] : (prior[count / 2 - 1] + prior[count / 2]) / 2;
+        double sharpest = Sharpest(prior);
         return (evidence with { StarSizeReference = sharpest, StarSizeRatio = evidence.FwhmPixels / sharpest, StarSizeReferenceFrames = prior.Length }).WithStarSizeDetail();
     }
+
+    internal static double Sharpest(IEnumerable<double> widths) => LocalPixelBackground.MedianOf(widths.Order().Take(SharpestCount));
 
     public void Clear() => history.Clear();
 }

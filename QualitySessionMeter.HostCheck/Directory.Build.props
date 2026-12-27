@@ -1,0 +1,4 @@
+<Project>
+  <!-- One intermediate folder per N.I.N.A. version, so several checks can run side by side. -->
+  <PropertyGroup><BaseIntermediateOutputPath>obj\$(HostVersion)\</BaseIntermediateOutputPath></PropertyGroup>
+</Project>

@@ -20,175 +20,162 @@ public static class HtmlReportWriter {
         frames ??= Array.Empty<FrameQualityResult>();
         events ??= Array.Empty<SessionEvent>();
 
-        var accepted = frames.Where(x => x.Status == FrameStatus.Accepted).ToArray();
-        var usable = frames.Where(x => x.IsUsable).ToArray();
-        int toReview = frames.Count(x => x.Status == FrameStatus.Warning);
-        int provisional = frames.Count(x => x.Status == FrameStatus.Learning);
-        var best = accepted.OrderByDescending(x => x.OverallQuality).ThenByDescending(x => x.ConfidenceScore).Take(8).ToArray();
-        var worst = accepted.OrderBy(x => x.OverallQuality).ThenBy(x => x.ConfidenceScore).Take(8).ToArray();
-        int rejected = frames.Count(x => x.Status == FrameStatus.Rejected);
-        double acceptance = usable.Length + rejected == 0 ? 0 : usable.Length * 100.0 / (usable.Length + rejected);
-        double meanQuality = usable.Select(x => x.OverallQuality).DefaultIfEmpty(0).Average();
+        int Count(FrameStatus status) => frames.Count(x => x.Status == status);
+        int accepted = Count(FrameStatus.Accepted), review = Count(FrameStatus.Warning), rejected = Count(FrameStatus.Rejected);
+        int judged = accepted + review + rejected;
+        double hours = frames.Where(x => x.IsUsable).Sum(x => Math.Max(0, x.ExposureSeconds)) / 3600;
 
         var sb = new StringBuilder(64 * 1024);
         sb.AppendLine("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>");
         sb.AppendLine("<title>QualitySessionMeter session report</title>");
-        sb.AppendLine("<style>");
-        sb.AppendLine("*{box-sizing:border-box}body{margin:0;background:#0f1115;color:#f1f3f4;font:14px 'Segoe UI',Arial,sans-serif}main{max-width:1440px;margin:auto;padding:24px}h1{margin:0;font-size:28px}h2{font-size:17px;margin:0 0 12px}.label{font-size:12px;color:#9aa0a6;margin:0 0 7px}.note{font-size:12px;color:#9aa0a6}.muted{color:#9aa0a6}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));gap:10px}.card{background:#171a20;border:1px solid #2a3039;border-radius:10px;padding:14px}.section{margin-top:12px}.big{font-size:28px;font-weight:650}.good{color:#81c995}.bad{color:#f28b82}.accent{color:#8ab4f8}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:#bdc1c6;margin:0 0 8px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.reject-key{display:inline-block;color:#ffd7d3;background:#542329;border:1px solid #f28b82;border-radius:5px;padding:3px 8px;margin-right:5px;font-size:12px}.rank{display:grid;grid-template-columns:50px 1fr 90px;gap:8px;padding:7px 0;border-top:1px solid #2a3039}.rank:first-of-type{border-top:0}.event{display:grid;grid-template-columns:55px 170px 1fr 78px 72px;gap:8px;padding:8px 0;border-bottom:1px solid #2a3039}.pill{border:1px solid #353b45;border-radius:999px;padding:3px 8px;font-size:12px}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}input,select,button{background:#11151b;color:#f1f3f4;border:1px solid #343b46;border-radius:6px;padding:7px 9px}button{cursor:pointer}.tablewrap{max-height:600px;overflow:auto;border:1px solid #2a3039;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:12px}th{position:sticky;top:0;background:#171a20;color:#9aa0a6;text-align:left;padding:8px;border-bottom:1px solid #353b45}td{padding:7px 8px;border-bottom:1px solid #242933;white-space:nowrap}td:last-child{white-space:normal;min-width:260px;max-width:540px}tr:hover td{background:#1d222a}.cause{display:grid;grid-template-columns:minmax(150px,260px) 1fr 40px;gap:8px;align-items:center;margin:7px 0}.bar{height:8px;background:#252b34;border-radius:5px;overflow:hidden}.fill{height:100%;background:#8ab4f8}.footer{margin-top:16px;color:#737a84;font-size:12px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.event{grid-template-columns:55px 1fr 70px}.event .optional{display:none}}");
-        sb.AppendLine(".top{flex-wrap:wrap}.card,.two>*{min-width:0}.rank{grid-template-columns:50px minmax(0,1fr) 90px}.rank>span{min-width:0;overflow-wrap:anywhere}.chartscroll,.regionwrap{overflow-x:auto;max-width:100%}.regional-evidence td:last-child{min-width:0;white-space:nowrap}@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){main{padding:12px}.cause{grid-template-columns:minmax(100px,1fr) 1fr 32px}.tools>*{max-width:100%}}");
-        sb.AppendLine("</style></head><body><main>");
+        sb.AppendLine("<style>" + Style + "</style></head><body><main>");
+        sb.Append("<header><h1>QualitySessionMeter</h1><p class='soft'>").Append(H(When(frames, createdUtc))).Append(", checked by QSM ").Append(H(ExposureAssessment.Version)).AppendLine("</p></header>");
 
-        sb.Append("<div class='top'><div><h1>QualitySessionMeter</h1><div class='muted'>Session report, checks version " + ExposureAssessment.Version + "</div></div><div class='muted'>")
-          .Append(H((createdUtc == default ? DateTime.UtcNow : createdUtc).ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)))
-          .AppendLine("</div></div>");
+        sb.AppendLine("<section><h2>Session</h2>");
+        sb.Append("<p>").Append(Frames(frames.Count));
+        if (judged > 0) sb.Append(FormattableString.Invariant($", {(accepted + review) * 100.0 / judged:0}% of the judged ones kept, {hours:0.0} h of good exposure"));
+        sb.AppendLine(".</p><div class='counts'>");
+        Tally(sb, "Accepted", accepted, "accepted", true);
+        Tally(sb, "Warning", review, "to review", true);
+        Tally(sb, "Rejected", rejected, "rejected", true);
+        Tally(sb, "Learning", Count(FrameStatus.Learning), "provisional", false);
+        Tally(sb, "Error", Count(FrameStatus.Error), "not assessed", false);
+        sb.AppendLine("</div>" + Strip(frames));
+        sb.AppendLine("<p class='soft'>One bar per frame, as tall as its quality. Letters: " + H(RejectionVisual.Legend) + ", ? to review.</p></section>");
 
-        sb.AppendLine("<div class='grid'>");
-        Metric(sb, "Captured", frames.Count.ToString(CultureInfo.InvariantCulture), "");
-        Metric(sb, "Accepted", accepted.Length.ToString(CultureInfo.InvariantCulture), "good");
-        Metric(sb, "To review", toReview.ToString(CultureInfo.InvariantCulture), "");
-        Metric(sb, "Rejected", rejected.ToString(CultureInfo.InvariantCulture), rejected > 0 ? "bad" : "good");
-        Metric(sb, "Provisional", provisional.ToString(CultureInfo.InvariantCulture), "");
-        Metric(sb, "Frames kept", acceptance.ToString("0", CultureInfo.InvariantCulture) + "%", "", "accepted or to review");
-        Metric(sb, "Mean quality", meanQuality.ToString("0", CultureInfo.InvariantCulture), "", "of the frames kept");
-        sb.AppendLine("</div>");
-
-        sb.AppendLine("<section class='card section'><h2>Timeline</h2>");
-        sb.AppendLine("<div class='legend'><span><i class='dot' style='background:#8ab4f8'></i>Quality</span><span><i class='dot' style='background:#c58af9'></i>Evidence</span><span><i class='dot' style='background:#81c995'></i>Guide RMS</span><span><i class='dot' style='background:#fdd663'></i>Stars Δ</span><span><i class='dot' style='background:#f28b82'></i>Background Δ</span></div>");
-        sb.AppendLine($"<div class='legend'><span><b class='reject-key'>REJECTED</b>{H(RejectionVisual.Legend)}</span></div>");
-        sb.AppendLine("<div class='chartscroll'>" + BuildTimeline(frames) + "</div>");
-        sb.AppendLine("</section>");
-
-        sb.AppendLine("<div class='two section'>");
-        sb.AppendLine("<section class='card'><h2>Best frames</h2>");
-        Ranking(sb, best);
-        sb.AppendLine("</section><section class='card'><h2>Weakest accepted frames</h2>");
-        Ranking(sb, worst);
-        sb.AppendLine("</section></div>");
-
-        sb.AppendLine("<div class='two section'>");
-        sb.AppendLine("<section class='card'><h2>Events</h2>");
-        if (events.Count == 0) sb.AppendLine("<div class='muted'>No frame was rejected, marked for review or left unassessed.</div>");
-        foreach (var e in events) {
-            sb.Append("<div class='event'><b>").Append(H(e.Id)).Append("</b><span>").Append(H(e.TypeText)).Append("</span><span class='optional'>")
-              .Append(H(e.PrimaryCause)).Append("</span><span>").Append(e.AffectedFrames).Append(" frames</span><span class='pill'>")
-              .Append(H(e.SeverityText)).AppendLine("</span></div>");
+        sb.AppendLine("<div class='two'><section><h2>What went wrong</h2>");
+        Findings(sb, frames);
+        sb.AppendLine("</section><section><h2>Problems that lasted</h2>");
+        if (events.Count == 0) sb.AppendLine("<p class='soft'>None.</p>");
+        else {
+            sb.AppendLine("<table><thead><tr><th>Time</th><th>What</th><th>Frames</th></tr></thead><tbody>");
+            foreach (var e in events) sb.Append("<tr><td>").Append(H(e.TimeRangeText)).Append("</td><td>").Append(H(e.PrimaryCause)).Append("</td><td>").Append(H(e.FramesText)).AppendLine("</td></tr>");
+            sb.AppendLine("</tbody></table>");
         }
-        sb.AppendLine("</section><section class='card'><h2>Why frames were rejected or marked for review</h2>");
-        Causes(sb, frames);
         sb.AppendLine("</section></div>");
 
-        sb.AppendLine("<section class='card section'><h2>All frames</h2>");
-        sb.AppendLine("<div class='tools'><input id='q' placeholder='Search file name or reason' aria-label='Search file name or reason' oninput='filterRows()'><select id='status' aria-label='Show one verdict' onchange='filterRows()'><option value=''>All verdicts</option><option>ACCEPTED</option><option>ACCEPTED (REVIEW)</option><option>PROVISIONAL</option><option>REJECTED</option><option>REJECTED (MONITOR ONLY)</option><option>NOT ASSESSED</option></select><button onclick=\"sortRows('frame')\">Sort by frame number</button><button onclick=\"sortRows('quality')\">Sort by quality, best first</button></div>");
-        sb.AppendLine("<div class='tablewrap'><table id='frames'><thead><tr><th>#</th><th>File</th><th>Verdict</th><th>Quality</th><th>Evidence</th><th>Guide RMS</th><th>Guide pattern</th><th>Trend</th><th>Stars</th><th>Sky</th><th>Star width</th><th>Halo</th><th>Signal weight</th><th>In words</th></tr></thead><tbody>");
+        sb.AppendLine("<section><h2>Guiding, stars and sky</h2><div class='scroll'>" + Chart(frames) + "</div></section>");
+
+        sb.AppendLine("<section><h2>Frames</h2><div class='tools'><label>Show <select id='verdict'><option value=''>all frames</option><option value='REJECTED'>rejected</option><option value='WARNING'>to review</option><option value='ACCEPTED'>accepted</option></select></label>"
+            + "<label>Order <select id='order'><option value='frame'>by frame</option><option value='quality'>worst quality first</option></select></label><label>Find <input id='find' type='search' placeholder='file name or reason'></label></div>");
+        sb.AppendLine("<div class='scroll'><table id='frames'><thead><tr><th>#</th><th>Verdict</th><th>Why</th><th>Quality</th><th>Guide RMS</th><th>Stars</th><th>Sky</th><th>Star width</th><th>Halo</th><th>Signal weight</th><th>File</th></tr></thead>");
         foreach (var f in frames) {
-            string search = $"{f.FileName} {f.StatusLabel} {f.ReasonText} {f.GuidePatternText} {f.TrendText}".ToLowerInvariant();
-            string causeIcon = RejectionVisual.GetIcons(f);
-            string decision = !string.IsNullOrWhiteSpace(f.DecisionSummary) ? f.DecisionSummary : f.ReasonText;
-            string causeText = string.IsNullOrWhiteSpace(causeIcon) ? decision : $"[{causeIcon}] {decision}";
-            sb.Append("<tr data-frame='").Append(f.FrameIndex).Append("' data-quality='").Append(N(f.OverallQuality)).Append("' data-status='").Append(A(f.StatusLabel)).Append("' data-search='").Append(A(search)).Append("'>")
-              .Append("<td>").Append(f.FrameIndex).Append("</td><td>").Append(H(f.FileName)).Append("</td><td>").Append(H(f.StatusLabel)).Append("</td><td>").Append(H(f.QualityText)).Append("</td><td>").Append(H(f.ConfidenceText)).Append("</td><td>").Append(H(f.GuideRmsText)).Append("</td><td title='").Append(A(f.GuidePatternDetail)).Append("'>").Append(H(f.GuidePatternText)).Append("</td><td>").Append(H(f.TrendText)).Append("</td><td>").Append(H(f.StarDeltaText)).Append("</td><td>").Append(H(f.BackgroundDeltaText)).Append("</td><td>").Append(H(f.StarWidthRatioText)).Append("</td><td>").Append(H(f.ImageEvidence.HaloComparable ? f.HaloText : "")).Append("</td><td>").Append(H(f.ImageEvidence.SignalWeightComparable ? f.SignalWeightText : "")).Append("</td><td>").Append(H(causeText)).Append(StarProof(f)).AppendLine("</td></tr>");
+            string why = f.Status == FrameStatus.Accepted ? "" : f.WhyText.Length > 0 ? f.WhyText : f.ReasonText;
+            sb.Append("<tbody data-frame='").Append(f.FrameIndex).Append("' data-quality='").Append(N(f.OverallQuality)).Append("' data-status='").Append(f.Status.ToString().ToUpperInvariant())
+              .Append("' data-search='").Append(A($"{f.FileName} {f.StatusLabel} {why} {f.ReasonText}".ToLowerInvariant())).Append("'><tr>");
+            Cell(sb, f.FrameIndex.ToString(CultureInfo.InvariantCulture));
+            sb.Append("<td class='state'><i class='").Append(f.Status).Append("'></i>").Append(H(f.StatusLabel)).Append("</td><td class='why'>").Append(H(why)).Append("</td>");
+            foreach (string value in new[] { f.QualityText, f.GuideRmsText, f.StarDeltaText, f.BackgroundDeltaText, f.StarWidthRatioText, f.HaloText, f.SignalWeightText, f.FileName }) Cell(sb, value);
+            sb.Append("</tr><tr class='more'><td></td><td colspan='10'><details><summary>Measurements of frame ").Append(f.FrameIndex).Append("</summary>").Append(Measurements(f)).AppendLine("</details></td></tr></tbody>");
         }
-        sb.AppendLine("</tbody></table></div></section>");
-        sb.AppendLine("<div class='footer'>Timeline markers: " + H(RejectionVisual.Legend) + ". A change in sky background alone never rejects a frame. Star measurements come from five sampled regions, not from every pixel.</div>");
-        sb.AppendLine("<script>function filterRows(){const q=document.getElementById('q').value.toLowerCase(),s=document.getElementById('status').value;document.querySelectorAll('#frames tbody tr').forEach(r=>r.style.display=(!q||r.dataset.search.includes(q))&&(!s||r.dataset.status===s)?'':'none')}function sortRows(k){const b=document.querySelector('#frames tbody');[...b.rows].sort((a,c)=>k==='quality'?Number(c.dataset.quality)-Number(a.dataset.quality):Number(a.dataset.frame)-Number(c.dataset.frame)).forEach(r=>b.appendChild(r))}</script>");
-        sb.AppendLine("</main></body></html>");
+        sb.AppendLine("</table></div></section>");
+        sb.AppendLine("<script>" + Script + "</script></main></body></html>");
 
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
         await File.WriteAllTextAsync(path, sb.ToString(), new UTF8Encoding(false));
     }
 
-    private static string StarProof(FrameQualityResult frame) {
-        var e=frame.ImageEvidence;
-        string metrics="";
-        if(e.Attempted) {
-            string state=e.PhotometryState switch {
-                PhotometryState.Reliable=>"Measured",PhotometryState.SpatiallyVariable=>"Uneven signal",
-                PhotometryState.ReferenceLearning=>"Reference learning",PhotometryState.InsufficientMatches=>"Comparison unavailable",_=>"Not measured"
-            };
-            metrics="<p>Stellar signal: "+H(state)+" · "+e.PhotometryRegionsMeasured+"/"+e.PhotometryRegionsExpected+" sampled regions</p>";
-            if(e.ExpectedReferenceStars>0)metrics+="<p>Reference stars: "+e.ExpectedReferenceStars+" · no longer detected: "+e.MissingReferenceStars+"</p>";
-            if(e.SpatialSignalInconsistent)metrics+="<p>Stellar signal varies between sampled regions or stars.</p>";
-            if(e.ShapeReferenceVerified)metrics+="<p>Stable peripheral elongation · "+e.StableOpticalRegions+" regions.</p>";
-            var context = new[] { frame.CameraOffset>=0?"Offset "+frame.CameraOffset:"",frame.ReadoutModeIndex>=0?"Readout "+frame.ReadoutModeIndex:"",
-                frame.ImageWidth>0&&frame.ImageHeight>0?frame.ImageWidth+" × "+frame.ImageHeight:"",frame.PierSide };
-            if(context.Any(x=>!string.IsNullOrEmpty(x)))metrics+="<p>"+H(string.Join(" · ",context.Where(x=>!string.IsNullOrEmpty(x))))+"</p>";
-            if(e.Regions.Length>0) {
-                metrics+="<div class='regionwrap'><table class='regional-evidence'><thead><tr><th>Region</th><th>Signal</th><th>Eccentricity / reference</th><th>Stars / reference</th><th>Not detected</th><th>Sky ADU</th><th>Noise ADU</th></tr></thead><tbody>";
-                foreach(var region in e.Regions.OrderBy(r=>r.RegionId))metrics+="<tr><td>"+(region.RegionId==0?"Center":"Outer "+region.RegionId)+"</td><td>"
-                    +(region.PhotometryAvailable?H(region.RelativeFlux.ToString("P0",CultureInfo.InvariantCulture)):"Unavailable")+"</td><td>"
-                    +H(Finite(region.Eccentricity)?region.Eccentricity.ToString("0.00",CultureInfo.InvariantCulture):"N/A")+" / "
-                    +H(Finite(region.ShapeReferenceEccentricity)?region.ShapeReferenceEccentricity.ToString("0.00",CultureInfo.InvariantCulture):"N/A")
-                    +(region.ShapeReferenceFrames>0?"<br><small>"+region.ShapeReferenceFrames+" prior frames</small>":"")+"</td><td>"
-                    +region.MatchedStars+" / "+region.ExpectedReferenceStars+"</td><td>"+region.MissingReferenceStars+"</td><td>"+H(Finite(region.Background)?region.Background.ToString("0",CultureInfo.InvariantCulture):"N/A")
-                    +"</td><td>"+H(Finite(region.Noise)?region.Noise.ToString("0.0",CultureInfo.InvariantCulture):"N/A")+"</td></tr>";
-                metrics+="</tbody></table></div><p>Five sampled regions; not a measurement of every pixel.</p>";
-            }
-        }
-        var proof = frame.ImageEvidence.PreviewPngBase64;
-        if (string.IsNullOrEmpty(proof) || proof.Length > 50000 || !System.Text.RegularExpressions.Regex.IsMatch(proof, @"^[A-Za-z0-9+/=]+$"))
-            return string.IsNullOrEmpty(metrics)?"":"<details style='white-space:normal;max-width:620px'><summary>Stellar measurements</summary>"+metrics+"</details>";
-        var extended = frame.ImageEvidence.ExtendedPreviewPngBase64;
-        var wide = !string.IsNullOrEmpty(extended) && extended.Length < 100000 && System.Text.RegularExpressions.Regex.IsMatch(extended,@"^[A-Za-z0-9+/=]+$")
-            ? "<p>Extended stellar profile</p><img style='width:290px;max-width:100%;image-rendering:pixelated' alt='Extended stellar profile' src='data:image/png;base64,"+extended+"'>" : "";
-        return "<details style='white-space:normal;max-width:620px'><summary>Stellar measurements</summary>"+metrics+"<img style='width:405px;max-width:100%;image-rendering:pixelated' alt='Measured stellar evidence' src='data:image/png;base64," + proof + "'><p>" + H(frame.ImageEvidence.PreviewCaption) + "</p>"+wide+"<p>"+H(frame.ImageEvidence.Detail)+"</p></details>";
+    private const string Style = ":root{color-scheme:dark;--bg:#14181c;--card:#1c2227;--line:#3d474f;--text:#eceff1;--soft:#b6c0c7;--ok:#2e9e5b;--review:#b7791f;--bad:#e05252;--none:#7d858c}"
+        + "@media print{:root{color-scheme:light;--bg:#fff;--card:#fff;--line:#bbb;--text:#111;--soft:#444}.tools{display:none}}"
+        + "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 'Segoe UI',system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:20px;display:grid;gap:14px}"
+        + "header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}p{margin:0}.soft{color:var(--soft)}"
+        + "section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px}"
+        + ".counts,.tools{display:flex;flex-wrap:wrap;gap:6px 20px;margin:8px 0}.tools{gap:12px 20px;margin-bottom:12px}i{display:inline-block;width:11px;height:11px;border-radius:2px;background:var(--none);margin-right:7px}"
+        + "i.Accepted,i.Passed{background:var(--ok)}i.Warning,i.Review{background:var(--review)}i.Rejected{background:var(--bad)}"
+        + "table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 12px 6px 0;vertical-align:top}th{font-weight:600;border-bottom:1px solid var(--line)}#frames tbody{border-bottom:1px solid var(--line)}#frames td{white-space:nowrap}#frames td.why{white-space:normal;min-width:260px}"
+        + "#frames .more td{padding-top:0;white-space:normal}summary{cursor:pointer;color:var(--soft)}:focus-visible{outline:3px solid var(--text);outline-offset:2px}select,input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--none);border-radius:4px;padding:6px 8px}"
+        + ".scroll{overflow-x:auto}svg{display:block;width:100%;height:auto}svg text{fill:var(--text);font-size:12px}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 18px;margin:8px 0;max-width:1100px}.checks div{border-top:1px solid var(--line);padding:6px 0}"
+        + ".proof{width:min(405px,100%);image-rendering:pixelated;display:block;margin:8px 0}.regions{width:auto}";
+
+    private const string Script = "const body=document.getElementById('frames'),rows=[...body.tBodies],get=id=>document.getElementById(id);function show(){const v=get('verdict').value,q=get('find').value.toLowerCase();"
+        + "const quality=r=>r.dataset.quality===''?999:Number(r.dataset.quality);rows.sort((a,b)=>get('order').value==='quality'?quality(a)-quality(b):a.dataset.frame-b.dataset.frame).forEach(r=>{r.hidden=!!(v&&r.dataset.status!==v)||!!(q&&!r.dataset.search.includes(q));body.append(r)})}"
+        + "['verdict','order'].forEach(id=>get(id).addEventListener('change',show));get('find').addEventListener('input',show);";
+
+    private static string When(IReadOnlyList<FrameQualityResult> frames, DateTime createdUtc) {
+        var times = frames.Select(f => f.TimestampUtc).Where(t => t != default).OrderBy(t => t).ToArray();
+        string Local(DateTime utc, string format) => utc.ToLocalTime().ToString(format, CultureInfo.InvariantCulture);
+        return times.Length == 0 ? "Session of " + Local(createdUtc == default ? DateTime.UtcNow : createdUtc, "yyyy-MM-dd")
+            : $"Session of {Local(times[0], "yyyy-MM-dd")}, frames from {Local(times[0], "HH:mm")} to {Local(times[^1], "HH:mm")}";
     }
-    private static string BuildTimeline(IReadOnlyList<FrameQualityResult> frames) {
-        const int width = 1320, height = 414, left = 46, right = 14, top = 48, band = 105, gap = 16;
-        int plotW = width - left - right;
-        var sb = new StringBuilder();
-        sb.Append($"<svg viewBox='0 0 {width} {height}' style='min-width:820px;width:100%;height:auto;background:#101318;border-radius:8px'>");
-        Band(sb, left, top, plotW, band, "Quality / Evidence");
-        Band(sb, left, top + band + gap, plotW, band, "Guide RMS");
-        Band(sb, left, top + 2 * (band + gap), plotW, band, "Stars Δ / Background Δ");
-        if (frames.Count > 0) {
-            double guideMax = Math.Max(2.0, frames.Where(x => Finite(x.GuideRmsArcsec)).Select(x => x.GuideRmsArcsec).DefaultIfEmpty(2).Max() * 1.1);
-            Line(sb, frames, left, top, plotW, band, x => x.OverallQuality, 0, 100, "#8ab4f8", false);
-            Line(sb, frames, left, top, plotW, band, x => x.ConfidenceScore, 0, 100, "#c58af9", true);
-            Line(sb, frames, left, top + band + gap, plotW, band, x => x.GuideRmsArcsec, 0, guideMax, "#81c995", false);
-            Line(sb, frames, left, top + 2 * (band + gap), plotW, band, x => x.StarDeviationPercent, -50, 50, "#fdd663", false);
-            Line(sb, frames, left, top + 2 * (band + gap), plotW, band, x => x.BackgroundDeviationPercent, -50, 50, "#f28b82", false);
-            RejectionMarkers(sb, frames, left, top, plotW, height - top);
+
+    private static string Frames(int count) => count == 1 ? "1 frame" : count.ToString(CultureInfo.InvariantCulture) + " frames";
+
+    private static void Tally(StringBuilder sb, string cls, int count, string label, bool always) {
+        if (always || count > 0) sb.Append("<span><i class='").Append(cls).Append("'></i>").Append(count).Append(' ').Append(label).Append("</span>");
+    }
+
+    private static void Cell(StringBuilder sb, string value) => sb.Append("<td>").Append(H(value)).Append("</td>");
+
+    private static string Measurements(FrameQualityResult frame) {
+        var sb = new StringBuilder("<div class='checks'>");
+        foreach (var check in frame.Checks) {
+            sb.Append("<div><b>").Append(H(check.Name)).Append("</b><br><i class='").Append(check.State).Append("'></i>").Append(H(check.StateText)).Append("<br>").Append(H(check.Value))
+              .Append("<br><span class='soft'>").Append(H(check.Note)).Append("</span></div>");
         }
-        sb.Append("</svg>");
+        return sb.Append("</div>").Append(StarProof(frame)).ToString();
+    }
+
+    private static string StarProof(FrameQualityResult frame) {
+        var image = frame.ImageEvidence;
+        var sb = new StringBuilder();
+        Picture(sb, image.PreviewPngBase64, 50000, "The typical star of this frame, and six of them.");
+        Picture(sb, image.ExtendedPreviewPngBase64, 100000, "The same stars with their surroundings.");
+        if (image.Regions.Length > 0) {
+            sb.Append("<table class='regions'><thead><tr><th>Part of the image</th><th>Star light</th><th>Elongation</th><th>Stars compared</th><th>Sky</th><th>Noise</th></tr></thead><tbody>");
+            foreach (var region in image.Regions.OrderBy(r => r.RegionId)) {
+                sb.Append("<tr>");
+                Cell(sb, region.RegionId == 0 ? "Center" : "Corner " + region.RegionId);
+                Cell(sb, region.PhotometryAvailable ? Text(region.RelativeFlux * 100, "0") + "%" : "N/A");
+                Cell(sb, Text(region.Eccentricity, "0.00"));
+                Cell(sb, region.ExpectedReferenceStars > 0 ? region.MatchedStars + " of " + region.ExpectedReferenceStars : "N/A");
+                Cell(sb, Text(region.Background, "0"));
+                Cell(sb, Text(region.Noise, "0.0"));
+                sb.Append("</tr>");
+            }
+            sb.Append("</tbody></table>");
+        }
         return sb.ToString();
     }
 
-    private static void RejectionMarkers(
-        StringBuilder sb,
-        IReadOnlyList<FrameQualityResult> frames,
-        double left,
-        double top,
-        double width,
-        double plotHeight) {
+    private static void Picture(StringBuilder sb, string png, int limit, string caption) {
+        if (string.IsNullOrEmpty(png) || png.Length > limit || !System.Text.RegularExpressions.Regex.IsMatch(png, @"^[A-Za-z0-9+/=]+$")) return;
+        sb.Append("<img class='proof' loading='lazy' alt='").Append(A(caption)).Append("' src='data:image/png;base64,").Append(png).Append("'><p class='soft'>").Append(H(caption)).Append("</p>");
+    }
 
+    private static string Strip(IReadOnlyList<FrameQualityResult> frames) {
+        const double width = 1320, ground = 112;
+        double step = width / Math.Max(frames.Count, 24), lastText = -40;
+        var sb = new StringBuilder("<svg viewBox='0 0 1320 130' role='img' aria-label='One bar per frame, as tall as its quality'><line x1='0' x2='1320' y1='112' y2='112' stroke='var(--line)'/>");
         for (int i = 0; i < frames.Count; i++) {
-            var frame = frames[i];
-            if (frame.Status != FrameStatus.Rejected && frame.Status != FrameStatus.Error) continue;
-
-            double x = frames.Count == 1 ? left + width / 2 : left + i * width / (frames.Count - 1.0);
-            string icons = frame.Status == FrameStatus.Error ? RejectionVisual.ErrorIcon : RejectionVisual.GetIcons(frame);
-            string tooltip = RejectionVisual.GetTooltip(frame);
-            int channelCount = Math.Max(1, Math.Min(3, frame.RejectReasons?.Count ?? 1));
-            double badgeWidth = 22 + channelCount * 18;
-            double badgeY = frame.FrameIndex % 2 == 0 ? 4 : 25;
-            double badgeX = x - badgeWidth / 2;
-
-            sb.Append("<g class='rejection-marker'><title>").Append(H(tooltip)).Append("</title>")
-              .Append("<rect x='").Append((x - 2.5).ToString("0.##", CultureInfo.InvariantCulture)).Append("' y='").Append(top.ToString("0.##", CultureInfo.InvariantCulture))
-              .Append("' width='5' height='").Append(plotHeight.ToString("0.##", CultureInfo.InvariantCulture)).Append("' fill='#f28b82' opacity='.18'/>")
-              .Append("<line x1='").Append(x.ToString("0.##", CultureInfo.InvariantCulture)).Append("' y1='").Append(top.ToString("0.##", CultureInfo.InvariantCulture))
-              .Append("' x2='").Append(x.ToString("0.##", CultureInfo.InvariantCulture)).Append("' y2='").Append((top + plotHeight).ToString("0.##", CultureInfo.InvariantCulture)).Append("' stroke='#ff7b72' stroke-width='1.6'/>")
-              .Append("<rect x='").Append(badgeX.ToString("0.##", CultureInfo.InvariantCulture)).Append("' y='").Append(badgeY.ToString("0.##", CultureInfo.InvariantCulture))
-              .Append("' width='").Append(badgeWidth.ToString("0.##", CultureInfo.InvariantCulture)).Append("' height='19' rx='5' fill='#542329' stroke='#f28b82'/>")
-              .Append("<text x='").Append(x.ToString("0.##", CultureInfo.InvariantCulture)).Append("' y='").Append((badgeY + 14).ToString("0.##", CultureInfo.InvariantCulture))
-              .Append("' text-anchor='middle' fill='#fff' font-size='13' font-family='Segoe UI Emoji,Segoe UI,sans-serif'>").Append(H(icons)).Append("</text></g>");
+            var f = frames[i];
+            double tall = Finite(f.OverallQuality) && f.Status is not (FrameStatus.Learning or FrameStatus.Error) ? Math.Max(4, f.OverallQuality * .9) : 20, x = i * step;
+            string color = f.Status switch { FrameStatus.Accepted => "ok", FrameStatus.Warning => "review", FrameStatus.Rejected => "bad", _ => "none" };
+            sb.Append(FormattableString.Invariant($"<rect x='{x + step * .08:0.##}' y='{ground - tall:0.##}' width='{step * .84:0.##}' height='{tall:0.##}' fill='var(--{color})'><title>")).Append(H(RejectionVisual.GetTooltip(f))).Append("</title></rect>");
+            string letters = f.Status == FrameStatus.Warning ? "?" : f.Status is FrameStatus.Rejected or FrameStatus.Error ? RejectionVisual.GetIcons(f) : "";
+            if (letters.Length > 0 && x - lastText >= 9 * letters.Length) {
+                sb.Append(FormattableString.Invariant($"<text x='{x + step / 2:0.##}' y='12' text-anchor='middle'>")).Append(H(letters)).Append("</text>");
+                lastText = x;
+            }
+            if (i == 0 || (i == frames.Count - 1 && x > 40)) sb.Append(FormattableString.Invariant($"<text x='{x + step / 2:0.##}' y='127' text-anchor='{(i == 0 ? "start" : "end")}'>{f.FrameIndex}</text>"));
         }
+        return sb.Append("</svg>").ToString();
     }
 
-    private static void Band(StringBuilder sb, int left, int top, int width, int height, string title) {
-        sb.Append($"<rect x='{left}' y='{top}' width='{width}' height='{height}' fill='#12161c' stroke='#2a3039'/><line x1='{left}' y1='{top + height / 2}' x2='{left + width}' y2='{top + height / 2}' stroke='#30363d'/><text x='{left + 6}' y='{top + 14}' fill='#9aa0a6' font-size='11' font-family='Segoe UI'>{H(title)}</text>");
+    private static string Chart(IReadOnlyList<FrameQualityResult> frames) {
+        const int left = 0, width = 1320, band = 110;
+        double guideMax = Math.Max(2.0, frames.Where(x => Finite(x.GuideRmsArcsec)).Select(x => x.GuideRmsArcsec).DefaultIfEmpty(2).Max() * 1.1);
+        var sb = new StringBuilder("<svg viewBox='0 0 1320 286' style='min-width:720px' role='img' aria-label='Guide RMS, star count and sky level of every frame'>");
+        Band(sb, 20, band, FormattableString.Invariant($"Guide RMS, 0 to {guideMax:0.0} arcseconds"));
+        Band(sb, 170, band, "Stars (yellow) and sky (red) against the last good frames, from -50% to +50%");
+        Line(sb, frames, left, 20, width, band, x => x.GuideRmsArcsec, 0, guideMax, "#81c995", false);
+        Line(sb, frames, left, 170, width, band, x => x.StarDeviationPercent, -50, 50, "#d9a514", false);
+        Line(sb, frames, left, 170, width, band, x => x.BackgroundDeviationPercent, -50, 50, "#e07a70", false);
+        return sb.Append("</svg>").ToString();
     }
+
+    private static void Band(StringBuilder sb, int top, int height, string title) =>
+        sb.Append($"<text x='0' y='{top - 6}'>{H(title)}</text><rect x='0' y='{top}' width='1320' height='{height}' fill='none' stroke='var(--line)'/><line x1='0' y1='{top + height / 2}' x2='1320' y2='{top + height / 2}' stroke='var(--line)' stroke-dasharray='4 5'/>");
 
     private static void Line(StringBuilder sb, IReadOnlyList<FrameQualityResult> frames, double left, double top, double width, double height, Func<FrameQualityResult,double> selector, double min, double max, string color, bool dash) {
         var segment = new List<string>();
@@ -199,30 +186,23 @@ public static class HtmlReportWriter {
             v = Math.Clamp(v, min, max);
             double x = frames.Count == 1 ? left + width / 2 : left + i * width / (frames.Count - 1.0);
             double y = top + height * (1 - (v - min) / Math.Max(0.000001, max - min));
-            segment.Add(string.Create(CultureInfo.InvariantCulture, $"{x:0.##},{y:0.##}"));
+            segment.Add(FormattableString.Invariant($"{x:0.##},{y:0.##}"));
         }
         Flush();
     }
 
-    private static void Ranking(StringBuilder sb, IReadOnlyList<FrameQualityResult> frames) {
-        if (frames.Count == 0) { sb.AppendLine("<div class='muted'>No accepted frames yet.</div>"); return; }
-        foreach (var f in frames) sb.Append("<div class='rank'><span>#").Append(f.FrameIndex).Append("</span><span>").Append(H(f.FileName)).Append("</span><b>Quality ").Append(H(f.QualityText)).AppendLine("</b></div>");
+    private static void Findings(StringBuilder sb, IReadOnlyList<FrameQualityResult> frames) {
+        // One frame can fail several checks; each is counted once per frame.
+        var rows = frames.SelectMany(f => f.RejectReasons.Select(r => (Check: FrameChecks.CheckOf(r), Rejected: true, f.FrameIndex))
+                .Concat(f.Status == FrameStatus.Warning ? f.ReviewReasons.Select(r => (Check: FrameChecks.CheckOf(r), Rejected: false, f.FrameIndex)) : Array.Empty<(string, bool, int)>()))
+            .Distinct().GroupBy(x => x.Check).Select(g => (Check: g.Key, Rejected: g.Count(x => x.Rejected), Review: g.Count(x => !x.Rejected))).OrderByDescending(x => x.Rejected).ThenByDescending(x => x.Review).ToArray();
+        if (rows.Length == 0) { sb.AppendLine("<p class='soft'>Nothing.</p>"); return; }
+        sb.AppendLine("<table><thead><tr><th>Check</th><th>Rejected</th><th>To review</th></tr></thead><tbody>");
+        foreach (var row in rows) sb.Append("<tr><td>").Append(H(row.Check)).Append("</td><td>").Append(row.Rejected).Append("</td><td>").Append(row.Review).AppendLine("</td></tr>");
+        sb.AppendLine("</tbody></table>");
     }
 
-    private static void Causes(StringBuilder sb, IReadOnlyList<FrameQualityResult> frames) {
-        // One frame can fail several rules; each failed rule and review finding is counted once per frame.
-        var groups = frames
-            .SelectMany(x => x.Status == FrameStatus.Rejected ? x.RejectReasons.Distinct().Select(QualityVocabulary.ReasonLabel)
-                : x.Status == FrameStatus.Warning ? x.ReviewReasons.Distinct().Select(r => QualityVocabulary.ReasonLabel(r) + " (review)")
-                : x.Status == FrameStatus.Error ? new[] { "Not assessed" } : Array.Empty<string>())
-            .GroupBy(x => x).Select(x => (Name: x.Key, Count: x.Count())).OrderByDescending(x => x.Count).ToArray();
-        if (groups.Length == 0) { sb.AppendLine("<div class='muted'>No failed rules or review findings.</div>"); return; }
-        int max = groups.Max(x => x.Count);
-        foreach (var g in groups) sb.Append("<div class='cause'><span>").Append(H(g.Name)).Append("</span><div class='bar'><div class='fill' style='width:").Append((100.0 * g.Count / max).ToString("0.0", CultureInfo.InvariantCulture)).Append("%'></div></div><b>").Append(g.Count).AppendLine("</b></div>");
-    }
-
-    private static void Metric(StringBuilder sb, string title, string value, string cls, string note = "") => sb.Append("<div class='card'><div class='label'>").Append(H(title)).Append("</div><div class='big ").Append(cls).Append("'>").Append(H(value)).Append("</div>")
-        .Append(note.Length > 0 ? "<div class='note'>" + H(note) + "</div>" : "").AppendLine("</div>");
+    private static string Text(double value, string format) => Finite(value) ? value.ToString(format, CultureInfo.InvariantCulture) : "N/A";
     private static bool Finite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
     private static string N(double v) => Finite(v) ? v.ToString("0.####", CultureInfo.InvariantCulture) : "";
     private static string H(string v) => WebUtility.HtmlEncode(v ?? "");

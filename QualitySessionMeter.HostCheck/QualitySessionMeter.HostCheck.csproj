@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Loads the plugin file built for one N.I.N.A. version into the libraries of another one.
+       dotnet run -p:HostVersion=3.2.0.9001 -->
+  <PropertyGroup>
+    <HostVersion Condition="'$(HostVersion)' == ''">3.3.0.1075-nightly</HostVersion>
+    <TargetFramework>net8.0-windows7.0</TargetFramework>
+    <TargetFramework Condition="$(HostVersion.StartsWith('2.'))">net48</TargetFramework>
+    <TargetFramework Condition="$(HostVersion.StartsWith('3.3.'))">net10.0-windows7.0</TargetFramework>
+    <PluginFramework>net8.0-windows7.0</PluginFramework>
+    <PluginFramework Condition="'$(TargetFramework)' == 'net48'">net48</PluginFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RollForward>Major</RollForward>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(HostVersion)\</OutputPath>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <NoWarn>$(NoWarn);NU1701;NU1603;MSB3277</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <PackageReference Include="NINA.Plugin" Version="$(HostVersion)" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" Condition="'$(TargetFramework)' == 'net48'" />
+    <Reference Include="System.ComponentModel.Composition" Condition="'$(TargetFramework)' == 'net48'" />
+    <Reference Include="System.Windows.Forms" Condition="'$(TargetFramework)' == 'net48'" />
+    <Reference Include="QualitySessionMeter"><HintPath>..\bin\$(Configuration)\$(PluginFramework)\QualitySessionMeter.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

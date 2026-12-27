@@ -17,7 +17,6 @@ public sealed class CalibrationSuggestionEngine {
             .Where(x => x.SharesContextWith(last))
             .Where(x => x.Status == FrameStatus.Accepted)
             .Where(x => x.OverallQuality >= 80)
-            .Where(x => double.IsNaN(x.ConfidenceScore) || x.ConfidenceScore >= 70)
             .TakeLast(Math.Max(settings.CalibrationWindow, 8))
             .ToArray();
 
@@ -36,24 +35,29 @@ public sealed class CalibrationSuggestionEngine {
         var bgHigh = Finite(stable.Select(x => Math.Max(0, x.BackgroundDeviationPercent))).ToArray();
         var bgLow = Finite(stable.Select(x => Math.Max(0, -x.BackgroundDeviationPercent))).ToArray();
 
+        // A very steady night must not produce a limit that rejects an error too small to widen a star.
+        // The Strict level is that point, so a suggestion never goes below it.
+        double Floor(string name) => LimitPresets.Value(name, Strictness.Strict, settings.ArcsecPerPixel);
+        double floorRms = Floor(nameof(QualitySettings.MaxGuideRms)), floorExcursion = Floor(nameof(QualitySettings.ExcursionThreshold));
+
         double guideMedian = Median(guideRms);
         double guideMad = Mad(guideRms, guideMedian);
         double suggestedRms = double.IsNaN(guideMedian)
             ? settings.MaxGuideRms
-            : Clamp(guideMedian + Math.Max(0.25, 4 * guideMad), 0.60, settings.AutoSafetyMaxGuideRms);
+            : Clamp(guideMedian + Math.Max(0.25, 4 * guideMad), Math.Min(floorRms, settings.AutoSafetyMaxGuideRms), settings.AutoSafetyMaxGuideRms);
 
         double p95Excursion = Percentile(excursions, 0.95);
         double suggestedExcursion = double.IsNaN(p95Excursion)
             ? settings.ExcursionThreshold
-            : Clamp(Math.Max(1.50, p95Excursion * 1.50), 1.0, settings.AutoSafetyMaxExcursion);
+            : Clamp(p95Excursion * 1.50, Math.Min(floorExcursion, settings.AutoSafetyMaxExcursion), settings.AutoSafetyMaxExcursion);
         double suggestedHard = Clamp(
             Math.Max(suggestedExcursion * 2.0, double.IsNaN(p95Excursion) ? settings.HardExcursionThreshold : p95Excursion * 3.0),
             suggestedExcursion,
             settings.AutoSafetyMaxHardExcursion);
 
-        double suggestedStars = SuggestedPercent(starLoss, 15, settings.AutoSafetyMaxStarLossPercent);
-        double suggestedBgHigh = SuggestedPercent(bgHigh, 15, settings.AutoSafetyMaxBackgroundPercent);
-        double suggestedBgLow = SuggestedPercent(bgLow, 15, settings.AutoSafetyMaxBackgroundPercent);
+        double suggestedStars = SuggestedPercent(starLoss, Floor(nameof(QualitySettings.MaxStarLossPercent)), settings.AutoSafetyMaxStarLossPercent);
+        double suggestedBgHigh = SuggestedPercent(bgHigh, Floor(nameof(QualitySettings.MaxBackgroundIncreasePercent)), settings.AutoSafetyMaxBackgroundPercent);
+        double suggestedBgLow = SuggestedPercent(bgLow, Floor(nameof(QualitySettings.MaxBackgroundIncreasePercent)), settings.AutoSafetyMaxBackgroundPercent);
 
         return new CalibrationSuggestion {
             Available = true,
@@ -100,8 +104,8 @@ public sealed class CalibrationSuggestionEngine {
 
     private static double SuggestedPercent(double[] values, double floor, double cap) {
         double p95 = Percentile(values, 0.95);
-        if (double.IsNaN(p95)) return floor;
-        return Clamp(Math.Max(floor, p95 * 3.0 + 3.0), floor, cap);
+        if (double.IsNaN(p95)) return Math.Min(cap, floor);
+        return Math.Min(cap, Math.Max(floor, p95 * 3.0 + 3.0));
     }
 
     private static string ContextText(FrameQualityResult x) =>

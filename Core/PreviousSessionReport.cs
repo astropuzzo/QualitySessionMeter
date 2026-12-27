@@ -43,7 +43,7 @@ public static class PreviousSessionReport {
             foreach (string name in new[] { SessionPathResolver.FolderName, "QSM" }) {
                 string root = Path.Combine(folder.FullName, name);
                 if (!Directory.Exists(root)) continue;
-                found.AddRange(Directory.EnumerateFiles(root, "frames.csv", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
+                found.AddRange(FileSearch.All(root, "frames.csv")
                     .Where(p => !p.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Contains(ReviewFolder, StringComparer.OrdinalIgnoreCase)));
             }
         }

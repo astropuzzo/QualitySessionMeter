@@ -68,7 +68,7 @@ internal static class StarSizeRegressionCheck {
         var review = Assess(1.6, 34);
         check(review.Status == FrameStatus.Warning && review.ReviewReasons.SequenceEqual(new[] { "STAR_SIZE_INCREASE" })
             && review.DecisionSummary == $"Accepted for review: stars {1.6:0.00} times as wide as the sharpest frames of this session, with the target at 34° altitude."
-            && review.ProbableCause == "Star shape" && review.OverallQuality < fine.OverallQuality,
+            && review.ProbableCause == "Star width" && review.OverallQuality < fine.OverallQuality,
             "wide stars are kept for review, with the target's altitude stated");
         check(ExposureAssessment.CanTrainBaseline(review) && ExposureAssessment.CanTrainPhotometry(review), "wide stars do not freeze the session references");
         check(Assess(1.6).DecisionSummary == $"Accepted for review: stars {1.6:0.00} times as wide as the sharpest frames of this session.", "without a mount altitude the verdict states only the width");

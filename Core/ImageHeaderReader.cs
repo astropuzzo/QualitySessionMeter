@@ -28,7 +28,10 @@ public sealed record ReviewHeader {
     // A file without an image type is assumed to be a light frame: older captures omit the keyword.
     public bool IsLight => string.IsNullOrWhiteSpace(ImageType) || ImageType.StartsWith("LIGHT", StringComparison.OrdinalIgnoreCase);
     public bool Bayer => BayerPattern.ToUpperInvariant() is "RGGB" or "BGGR" or "GRBG" or "GBRG";
-    public double ArcsecPerPixel => FocalLength > 0 && PixelSize > 0 ? 206.264806 * PixelSize * Math.Max(1, BinX) / FocalLength : double.NaN;
+    public double RaDegrees { get; init; } = double.NaN;
+    public double DecDegrees { get; init; } = double.NaN;
+    // N.I.N.A. writes XPIXSZ as the binned pixel, so binning is already in it.
+    public double ArcsecPerPixel => FocalLength > 0 && PixelSize > 0 ? 206.264806 * PixelSize / FocalLength : double.NaN;
 }
 
 /// <summary>Reads the FITS keywords of a FITS or XISF file without loading its pixels.</summary>
@@ -46,7 +49,7 @@ public static class ImageHeaderReader {
             ImageType = Text("IMAGETYP"), Target = Text("OBJECT"), Filter = Text("FILTER"), Camera = Text("INSTRUME"),
             PierSide = side.Length > 0 ? side : "Unknown", BayerPattern = Text("BAYERPAT"),
             ExposureSeconds = Number("EXPOSURE", "EXPTIME"), AltitudeDegrees = Number("CENTALT", "OBJCTALT"),
-            FocalLength = Number("FOCALLEN"), PixelSize = Number("XPIXSZ"),
+            RaDegrees = Number("RA"), DecDegrees = Number("DEC"), FocalLength = Number("FOCALLEN"), PixelSize = Number("XPIXSZ"),
             Gain = Whole(-1, "GAIN"), Offset = Whole(-1, "OFFSET"), BinX = Math.Max(1, Whole(1, "XBINNING")), BinY = Math.Max(1, Whole(1, "YBINNING")),
             ExposureStartUtc = start
         };

@@ -204,7 +204,7 @@ public sealed class ConfidenceEngine {
 
         if (!settings.EnableBackground || double.IsNaN(result.BackgroundDeviationPercent)) return;
         // A darker sky has no decision boundary in the exposure assessment.
-        if (settings.UseExposureAssessment && result.BackgroundDeviationPercent < 0) return;
+        if (result.BackgroundDeviationPercent < 0) return;
 
         double threshold = result.BackgroundDeviationPercent >= 0
             ? settings.MaxBackgroundIncreasePercent
@@ -225,7 +225,7 @@ public sealed class ConfidenceEngine {
         List<double> failed) {
 
         var image = result.ImageEvidence;
-        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.PhotometryAvailable != true) return;
+        if (!settings.ImageEvidenceEnabled || image?.PhotometryAvailable != true) return;
 
         double loss = ExposureAssessment.GuardedSignalLossPercent(image);
         double sudden = BoundarySeparation(loss, settings.MaxMeasuredFluxLossPercent);
@@ -253,7 +253,7 @@ public sealed class ConfidenceEngine {
         List<double> failed) {
 
         var image = result.ImageEvidence;
-        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.StarSizeComparable != true) return;
+        if (!settings.ImageEvidenceEnabled || image?.StarSizeComparable != true) return;
 
         double limit = settings.RejectWideStars ? settings.MaxStarSizeRatio : ExposureAssessment.StarSizeReviewRatio(settings);
         double strength = BoundarySeparation(image.StarSizeRatio - 1, limit - 1);
@@ -263,7 +263,7 @@ public sealed class ConfidenceEngine {
 
     private static void AddSignalWeightEvidence(FrameQualityResult result, QualitySettings settings, List<double> all, List<double> failed) {
         var image = result.ImageEvidence;
-        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.SignalWeightComparable != true) return;
+        if (!settings.ImageEvidenceEnabled || image?.SignalWeightComparable != true) return;
         double limit = settings.RejectLowSignalWeight ? settings.MinSignalWeightPercent : settings.SignalWeightReviewPercent;
         double strength = BoundarySeparation(100 - image.SignalWeightRatio * 100, 100 - limit);
         all.Add(strength);
@@ -277,7 +277,7 @@ public sealed class ConfidenceEngine {
         List<double> failed) {
 
         var image = result.ImageEvidence;
-        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.HaloComparable != true || !image.HaloSignificant) return;
+        if (!settings.ImageEvidenceEnabled || image?.HaloComparable != true || !image.HaloSignificant) return;
 
         // Distance is taken on the excess over the clean level, which is where the limits apply.
         double limit = settings.RejectStellarHalo ? settings.MaxHaloRatio : settings.HaloReviewRatio;
@@ -293,7 +293,7 @@ public sealed class ConfidenceEngine {
         List<double> failed) {
 
         var image = result.ImageEvidence;
-        if (!settings.UseExposureAssessment || !settings.ImageEvidenceEnabled || image?.Available != true) return;
+        if (!settings.ImageEvidenceEnabled || image?.Available != true) return;
 
         var limits = image.Limits;
         // Eccentricity saturates near 1, so the margin is taken on the axis ratio it derives from.

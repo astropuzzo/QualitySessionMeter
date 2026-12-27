@@ -56,7 +56,7 @@ static class FrameReviewRegressionCheck {
     }
 
     private sealed class ReviewFactory : IImageDataFactory {
-        private readonly IStarDetection detection = DispatchProxy.Create<IStarDetection, EmptyDetection>();
+        private readonly IStarDetection detection = NoDetection();
         public BaseImageData CreateBaseImageData(ushort[] pixels, int width, int height, int bitDepth, bool isBayered, ImageMetaData metadata)
             => new(pixels, width, height, bitDepth, isBayered, metadata, null, detection, null);
         public BaseImageData CreateBaseImageData(IImageArray pixels, int width, int height, int bitDepth, bool isBayered, ImageMetaData metadata)
@@ -67,10 +67,23 @@ static class FrameReviewRegressionCheck {
 #pragma warning restore CS0618
     }
 
+    // Review never detects stars. The interface differs between N.I.N.A. versions, so it is answered by a proxy.
+#if NETFRAMEWORK
+    private static IStarDetection NoDetection() => (IStarDetection)new EmptyDetection().GetTransparentProxy();
+    private sealed class EmptyDetection : System.Runtime.Remoting.Proxies.RealProxy {
+        public EmptyDetection() : base(typeof(IStarDetection)) { }
+        public override System.Runtime.Remoting.Messaging.IMessage Invoke(System.Runtime.Remoting.Messaging.IMessage message) {
+            var call = (System.Runtime.Remoting.Messaging.IMethodCallMessage)message;
+            return new System.Runtime.Remoting.Messaging.ReturnMessage(null, null, 0, call.LogicalCallContext, call);
+        }
+    }
+#else
+    private static IStarDetection NoDetection() => DispatchProxy.Create<IStarDetection, EmptyDetection>();
     public class EmptyDetection : DispatchProxy {
         protected override object Invoke(MethodInfo method, object[] args) {
             if (method.Name == "CreateAnalysis") return null;
             throw new NotSupportedException(method.Name);
         }
     }
+#endif
 }

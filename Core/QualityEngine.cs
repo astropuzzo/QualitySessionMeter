@@ -12,7 +12,7 @@ public sealed class QualityEngine {
 
     public FrameQualityResult Evaluate(FrameQualityInput input, QualitySettings settings) {
         var result = new FrameQualityResult {
-            AssessmentVersion = settings.UseExposureAssessment ? ExposureAssessment.Version : "1.3",
+            AssessmentVersion = ExposureAssessment.Version,
             ImageEvidence = input.ImageEvidence ?? new ImageEvidence(),
             FrameIndex = input.FrameIndex,
             TimestampUtc = input.TimestampUtc,
@@ -51,10 +51,8 @@ public sealed class QualityEngine {
         };
 
         var reasons = new List<string>();
-        if(settings.UseExposureAssessment) {
-            if(result.StarTrendUsable && result.StarTrendExpected>0) result.StarBaseline=result.StarTrendExpected;
-            if(result.BackgroundTrendUsable && result.BackgroundTrendExpected>0) result.BackgroundBaseline=result.BackgroundTrendExpected;
-        }
+        if (result.StarTrendUsable && result.StarTrendExpected > 0) result.StarBaseline = result.StarTrendExpected;
+        if (result.BackgroundTrendUsable && result.BackgroundTrendExpected > 0) result.BackgroundBaseline = result.BackgroundTrendExpected;
         var dataErrors = new List<string>();
 
         bool guideRequired = settings.EnableGuideRms || settings.EnableSustainedExcursion || settings.EnableHardExcursion;
@@ -65,10 +63,12 @@ public sealed class QualityEngine {
         bool guideAvailable = (!settings.EnableGuideRms || rmsAvailable)
             && (!settings.EnableHardExcursion || peakAvailable)
             && (!settings.EnableSustainedExcursion || (peakAvailable && durationAvailable));
-        bool starDataAvailable = input.StarCount >= 0;
+        // Zero detected stars while QSM measures plenty of them is a detector that does not work here, not a covered sky.
+        bool starDataAvailable = input.StarCount > 0 || (input.StarCount == 0 && !(input.ImageEvidence?.Available == true && (input.Baseline?.StarSamples ?? 0) == 0));
         bool backgroundDataAvailable = double.IsFinite(input.BackgroundMedian) && input.BackgroundMedian > 0;
 
-        if (guideRequired && !guideAvailable) dataErrors.Add("GUIDE_DATA_UNAVAILABLE");
+        // A mount that is not guided has nothing to report; asking for guide data would put every frame up for review.
+        if (guideRequired && !guideAvailable && (guideHasData || input.GuideExpected)) dataErrors.Add("GUIDE_DATA_UNAVAILABLE");
         if (settings.EnableStarCount && !starDataAvailable) dataErrors.Add("STAR_COUNT_UNAVAILABLE");
         if (settings.EnableBackground && !backgroundDataAvailable) dataErrors.Add("BACKGROUND_UNAVAILABLE");
 
@@ -157,19 +157,11 @@ public sealed class QualityEngine {
         result.StarTrendKind = ClassifyStarTrend(input, result, settings, starsReady, starDataAvailable);
         result.BackgroundTrendKind = ClassifyBackgroundTrend(input, result, settings, backgroundReady, backgroundDataAvailable);
 
-        if (!settings.UseExposureAssessment && dataErrors.Count > 0) {
-            result.Status = FrameStatus.Error;
-            result.ErrorMessage = string.Join(", ", dataErrors);
-            result.ProbableCause = QualityVocabulary.Diagnosis(result);
-            confidenceEngine.Apply(input, result, settings);
-            result.DecisionSummary = "Not assessed: " + QualityVocabulary.LabelsInSentence(dataErrors) + ". The file is kept.";
-            return result;
-        }
-
         result.ReviewReasons.AddRange(dataErrors);
         if (dataErrors.Count > 0) result.ErrorMessage = QualityVocabulary.Labels(dataErrors);
 
-        bool learning = !starsReady || !backgroundReady;
+        // A channel without a measurement cannot learn, so it must not keep the frame provisional.
+        bool learning = (!starsReady && starDataAvailable) || (!backgroundReady && backgroundDataAvailable);
         if (reasons.Count > 0) {
             result.Status = FrameStatus.Rejected;
         } else if (learning) {
@@ -180,7 +172,7 @@ public sealed class QualityEngine {
             result.Status = FrameStatus.Accepted;
         }
 
-        if (settings.UseExposureAssessment) ExposureAssessment.Apply(input, result, settings);
+        ExposureAssessment.Apply(input, result, settings);
         if (dataErrors.Count > 0 && result.Status != FrameStatus.Rejected) {
             bool measured = scores.Length > 0 || result.ImageEvidence.Available || result.ImageEvidence.PhotometryAvailable
                 || (measureStars && starDataAvailable) || (settings.EnableBackground && backgroundDataAvailable);
@@ -195,11 +187,10 @@ public sealed class QualityEngine {
             };
         }
         confidenceEngine.Apply(input, result, settings);
-        if (settings.UseExposureAssessment) {
-            result.ConfidenceScore = Math.Min(result.ConfidenceScore, result.ImageEvidence.Available ? 85 : 65);
-            result.ConfidenceReason = "Evidence strength, not a probability that the photograph is good or bad. " + result.DecisionSummary;
-        }
+        result.ConfidenceScore = Math.Min(result.ConfidenceScore, result.ImageEvidence.Available ? 85 : 65);
+        result.ConfidenceReason = "Evidence strength, not a probability that the photograph is good or bad. " + result.DecisionSummary;
         result.ProbableCause = QualityVocabulary.Diagnosis(result);
+        result.Checks = FrameChecks.Build(result, settings);
         return result;
     }
 

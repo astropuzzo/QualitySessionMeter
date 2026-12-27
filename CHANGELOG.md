@@ -1,6 +1,32 @@
 # Changelog
 
-All notable QualitySessionMeter changes are summarized here. Detailed pre-store development history is also available from the repository's GitHub Releases and merged pull requests.
+## [2.0.0.0] - 2026-12-27
+
+Version 2.0.0.0 is for N.I.N.A. 3.1 and later, 1.5.0.0 for N.I.N.A. 2.1 and later. Both have the same features.
+
+New
+
+- Runs on N.I.N.A. 2, on N.I.N.A. 3 stable and on the 3.3 nightlies.
+- Simple settings with three levels: Tolerant, Balanced and Strict. Expert settings show every limit.
+- Every frame is explained by the same six checks in the panel, the report and the phone page: guiding, star shape, star width, clouds and sky, halo, signal weight.
+- New panel, options page, report and phone page. They follow the N.I.N.A. themes, and the phone page has a red-light mode.
+- Click any frame to see why it was kept or rejected.
+
+Changed
+
+- Halos are rejected from 3× the normal glow, before from 4×.
+- Suggested limits are only used when you apply them.
+- Frames without a target name are grouped by sky position.
+
+Fixed
+
+- Sessions that stayed provisional or in review after cloud, a meridian flip or a wrong start.
+- Halo, wide stars and low signal weight in the first frames of a session.
+- Star analysis switched off by a missing focal length, and wrong scaling of 12 and 14-bit cameras.
+- Unguided mounts, and exposures the guider covered only in part.
+- Valid Frame Target missing a verdict that came late or after a new session had started.
+- Saved nights lost with two N.I.N.A. windows open, and rows missing from `frames.csv` while it was open in another program.
+- Text that could not be read in the light and red themes.
 
 ## [1.4.4.2] - 2026-12-06
 

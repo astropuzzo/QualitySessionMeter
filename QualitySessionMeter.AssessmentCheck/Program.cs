@@ -3,13 +3,17 @@ using NINA.Plugin.QualitySessionMeter.Models;
 using NINA.Plugin.QualitySessionMeter.Settings;
 using NINA.Plugin.QualitySessionMeter.Testing;
 using NINA.Plugin.QualitySessionMeter.Sequencer;
+#if !NETFRAMEWORK
 using System.Text.Json;
+#endif
 using System.Diagnostics;
 using System.IO;
 
+#if !NETFRAMEWORK
 if(args.FirstOrDefault()=="--field") { await FieldReplay.Run(args.Skip(1).ToArray()); return; }
+#endif
 
-if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressions" or "--reference-regressions" or "--guardrail-regressions" or "--runtime-regressions" or "--review-regressions" or "--accuracy-regressions" or "--halo-regressions" or "--star-size-regressions" or "--session-review-regressions" or "--report-regressions") {
+if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressions" or "--reference-regressions" or "--guardrail-regressions" or "--runtime-regressions" or "--review-regressions" or "--accuracy-regressions" or "--halo-regressions" or "--star-size-regressions" or "--session-review-regressions" or "--report-regressions" or "--signal-weight-regressions" or "--mode-regressions" or "--recovery-regressions" or "--storage-regressions") {
     int passed = 0;
     void Verify(bool ok, string message) { if (!ok) throw new Exception(message); passed++; Console.WriteLine("PASS " + message); }
     try {
@@ -22,6 +26,9 @@ if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressio
         else if (args[0] == "--halo-regressions") HaloRegressionCheck.Run(Verify);
         else if (args[0] == "--star-size-regressions") StarSizeRegressionCheck.Run(Verify);
         else if (args[0] == "--signal-weight-regressions") SignalWeightRegressionCheck.Run(Verify);
+        else if (args[0] == "--recovery-regressions") await SessionRecoveryCheck.Run(Verify);
+        else if (args[0] == "--storage-regressions") await SessionStorageCheck.Run(Verify);
+        else if (args[0] == "--mode-regressions") ModesRegressionCheck.Run(Verify);
         else if (args[0] == "--session-review-regressions") await SessionReviewRegressionCheck.Run(Verify);
         else if (args[0] == "--report-regressions") await ReportRegressionCheck.Run(Verify);
         else GuardrailRegressionCheck.Run(Verify);
@@ -253,7 +260,7 @@ Check(Track(Signal(1),1000,1000,32).IsUsable,"clear return ends the cloud interv
 settings.MaxCloudSignalLossPercent=30;
 Check(!Assess(matched with {RelativeFlux=.76},1,stars:750,background:1080).RejectReasons.Contains("SKY_SIGNAL_LOSS"),"combined signal loss follows the configured threshold");
 settings.MaxCloudSignalLossPercent=20;
-Check(Assess(matched with {RelativeFlux=.76},1,stars:750,background:1080) is var skyLoss && skyLoss.ProbableCause=="Transparency" && skyLoss.ReasonText.Contains("Signal and star loss"),"signal rejection is displayed as a transparency failure with its rule, not a generic review");
+Check(Assess(matched with {RelativeFlux=.76},1,stars:750,background:1080) is var skyLoss && skyLoss.ProbableCause=="Clouds and sky" && skyLoss.ReasonText.Contains("Signal and star loss"),"signal rejection is displayed as a transparency failure with its rule, not a generic review");
 settings.MaxCloudSignalLossPercent=35;
 
 FrameQualityResult TrendFrame(double flux, double r2) => new QualityEngine().Evaluate(new FrameQualityInput {
@@ -269,19 +276,24 @@ var uncertainSignal=Assess(matched with {RelativeFlux=.79,RelativeFluxUpperBound
 Check(uncertainSignal.Status==FrameStatus.Warning && !ExposureAssessment.CanTrainBaseline(uncertainSignal),"uncertain threshold crossing is reviewed and cannot train the reference");
 Check(Assess(matched with {RelativeFlux=.45,RelativeFluxUpperBound=.48},1).RejectReasons.Contains("STELLAR_FLUX_LOSS"),"clear signal loss remains rejected after measurement allowance");
 ReferenceReviewCheck.Run(Check);
-SamplingRegressionCheck.Run(Check);
-PhotometryRegressionCheck.Run(Check);
-ReferenceRegressionCheck.Run(Check);
-GuardrailRegressionCheck.Run(Check);
-RuntimeGuardRegressionCheck.Run(Check);
-FrameReviewRegressionCheck.Run(Check);
-AccuracyRegressionCheck.Run(Check);
-HaloRegressionCheck.Run(Check);
-StarSizeRegressionCheck.Run(Check);
-SignalWeightRegressionCheck.Run(Check);
-await SessionStorageCheck.Run(Check);
-await SessionReviewRegressionCheck.Run(Check);
-await ReportRegressionCheck.Run(Check);
+// "--core" leaves out the parts that can run on their own, so they can run side by side.
+if (args.FirstOrDefault() != "--core") {
+    SamplingRegressionCheck.Run(Check);
+    PhotometryRegressionCheck.Run(Check);
+    ReferenceRegressionCheck.Run(Check);
+    GuardrailRegressionCheck.Run(Check);
+    RuntimeGuardRegressionCheck.Run(Check);
+    FrameReviewRegressionCheck.Run(Check);
+    AccuracyRegressionCheck.Run(Check);
+    HaloRegressionCheck.Run(Check);
+    StarSizeRegressionCheck.Run(Check);
+    SignalWeightRegressionCheck.Run(Check);
+    ModesRegressionCheck.Run(Check);
+    await SessionRecoveryCheck.Run(Check);
+    await SessionStorageCheck.Run(Check);
+    await SessionReviewRegressionCheck.Run(Check);
+    await ReportRegressionCheck.Run(Check);
+}
 
 var wideClean=Field(1.4,1.4) with {ArcsecPerSample=1,OuterFields=Enumerable.Range(0,4).Select(_=>Field(1.4,1.4)).ToArray()};
 var cleanProof=ExtendedStarAnalyzer.Verify(wideClean,ImageEvidenceAnalyzer.Analyze(wideClean),40);
@@ -299,7 +311,8 @@ Check(Assess(remoteProof,40,2).Status==FrameStatus.Rejected,"confirmed distant i
 Check(captured.OuterFields.Length==4 && captured.OuterFields.All(f=>f.Pixels.All(v=>v==1234)),"owned outer samples preserve Bayer-cell alignment");
 Console.WriteLine($"Total owned pixel copies: {(captured.Pixels.Length+captured.OuterFields.Sum(f=>f.Pixels.Length))*4} bytes");
 
-if (args.Length>0) {
+#if !NETFRAMEWORK
+if (args.Length>0 && args[0] != "--core") {
     var replay = new List<FrameQualityResult>();
     string outDir = args.Length>1 ? Path.GetFullPath(args[1]) : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"replay");
     Directory.CreateDirectory(outDir);
@@ -321,8 +334,8 @@ if (args.Length>0) {
         Check(new[]{561,562,563,564,565,567,695}.Contains(id) ? result.Status==FrameStatus.Rejected : result.GuideFalsePositive && result.Status!=FrameStatus.Rejected, $"real sample {id}: expected excluded/retained group");
         Console.WriteLine(JsonSerializer.Serialize(new { id=row.GetProperty("id").GetInt32(),shape.Stars,shape.AxisRatio,shape.TailStrength,shape.Compromised,result.StatusText,result.OverallQuality,result.DecisionSummary,milliseconds=sw.ElapsedMilliseconds }));
     }
-    var options=new JsonSerializerOptions {WriteIndented=true}; options.Converters.Add(new FiniteDoubleJsonConverter());
-    File.WriteAllText(Path.Combine(outDir,"replay.json"),JsonSerializer.Serialize(replay,options));
+    File.WriteAllText(Path.Combine(outDir,"replay.json"),QsmJson.SerializeReport(replay));
     await HtmlReportWriter.WriteAsync(Path.Combine(outDir,"report.html"),replay,new List<SessionEvent>(),DateTime.UtcNow);
 }
+#endif
 Console.WriteLine($"1.4 CHECKS: {checks} passed");

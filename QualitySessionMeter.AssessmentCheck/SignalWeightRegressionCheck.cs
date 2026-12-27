@@ -44,9 +44,9 @@ internal static class SignalWeightRegressionCheck {
             "another image scale, as with another telescope, does not use the saved nights");
         check(!Compare(new SignalWeightReferenceEngine(), east with { Target = "M 31" }, 48 * 60, 10000, nights: nights).SignalWeightComparable,
             "another target does not use the saved nights");
-        check(nights.Best(east, 1.0, start, 30).Count == 14, "seven best frames are kept of each night");
-        var again = Compare(new SignalWeightReferenceEngine(), east, 0, 20000, nights: nights);
-        check(again.SignalWeightReferenceFrames == nights.Best(east, 1.0, start, 30).Count - 1, "a frame reviewed again is not compared with itself");
+        check(nights.Best(east, 1.0, start.AddDays(2), 30).Count == 14, "seven best frames are kept of each night");
+        var again = Compare(new SignalWeightReferenceEngine(), east, 30, 20000, nights: nights);
+        check(again.SignalWeightReferenceFrames == 3 + 7, "a frame checked again meets the earlier frames of its night and the other nights, never itself or what came after");
         check(!Compare(new SignalWeightReferenceEngine(), east, 40 * 24 * 60, 10000, nights: nights).SignalWeightComparable
             && Compare(new SignalWeightReferenceEngine(), east, 40 * 24 * 60 + 10, 10000, nights: nights, days: 60).SignalWeightReferenceFrames >= 14,
             "nights older than the chosen number of days are not compared");
@@ -56,10 +56,10 @@ internal static class SignalWeightRegressionCheck {
         try {
             new SignalWeightHistory(file).Record(east, start, 50, 1.0);
             var reloaded = new SignalWeightHistory(file);
-            check(reloaded.Best(east with { PierSide = "West", Camera = "Other name", CameraOffset = 10 }, 1.02, start, 30).Count == 1,
+            check(reloaded.Best(east with { PierSide = "West", Camera = "Other name", CameraOffset = 10 }, 1.02, start.AddDays(1), 30).Count == 1,
                 "the saved nights survive a restart and ignore the camera's name, offset and pier side");
             File.WriteAllText(file, "not json");
-            check(new SignalWeightHistory(file).Best(east, 1.0, start, 30).Count == 0, "an unreadable history file starts empty");
+            check(new SignalWeightHistory(file).Best(east, 1.0, start.AddDays(1), 30).Count == 0, "an unreadable history file starts empty");
         } finally { File.Delete(file); }
 
         // Median star flux and sky noise recorded on 2026-12-05, IC 63, as the target sank from 71 to 18 degrees; star width held fixed.

@@ -30,6 +30,10 @@ public static class GuideMetricsCalculator {
 
         if (window.Length == 0) return new GuideExposureMetrics();
 
+        // A guider that was silent for most of the exposure says nothing about it.
+        double covered = window.Length > 1 ? (window[window.Length - 1].TimestampUtc - window[0].TimestampUtc).TotalSeconds * window.Length / (window.Length - 1) : 0;
+        if (durationSeconds > 20 && covered < durationSeconds * .5) return new GuideExposureMetrics();
+
         var errors = window.Select(x => x.TotalArcsec).ToArray();
         double rms = Math.Sqrt(errors.Select(x => x * x).Average());
         double max = errors.Max();

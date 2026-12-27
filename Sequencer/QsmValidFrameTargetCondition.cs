@@ -36,7 +36,6 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
     private string lastCause = "";
     private bool runtimeFault;
     private string runtimeFaultText = "";
-    private int blockStartFrameIndex;
     private bool blockResultConsumed;
     private string controlToken = "";
     // Verdicts this condition has counted, so a later reference decision can move any of them.
@@ -108,7 +107,6 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
             Reconcile(stored);
         }
         controlToken = runtime.ArmSequencerControl();
-        blockStartFrameIndex = latest;
         blockResultConsumed = false;
     }
 
@@ -136,7 +134,7 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
 
         if (previousItem != null && nextItem == null && !blockResultConsumed) {
             blockResultConsumed = true;
-            var result = WaitForNextLiveResult(blockStartFrameIndex, controlToken);
+            var result = WaitForNextLiveResult(controlToken);
             if (result == null) {
                 RuntimeFault = true;
                 RuntimeFaultText = $"No QSM classification arrived within {ClassificationTimeoutSeconds}s. Quality-controlled loop stopped fail-safe.";
@@ -154,40 +152,31 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
         return !RuntimeFault && !IsComplete;
     }
 
-    private FrameQualityResult WaitForNextLiveResult(int afterFrameIndex, string expectedControlToken) {
+    private FrameQualityResult WaitForNextLiveResult(string expectedControlToken) {
         var runtime = QualitySessionRuntimeRegistry.Current;
-        if (runtime == null || runtime.IsSyntheticMode || !runtime.Settings.Enabled) return null;
+        if (runtime == null || !runtime.Settings.Enabled) return null;
 
-        var existing = runtime.Store.Results
-            .Where(r => r.FrameIndex > Math.Max(afterFrameIndex, LastAccountedFrameIndex) &&
-                        r.QsmControlled && string.Equals(r.QsmControlToken, expectedControlToken, StringComparison.Ordinal))
+        FrameQualityResult Find() => runtime.Store.Results
+            .Where(r => r.QsmControlled && string.Equals(r.QsmControlToken, expectedControlToken, StringComparison.Ordinal))
             .OrderBy(r => r.FrameIndex)
             .FirstOrDefault();
+        var existing = Find();
         if (existing != null) return existing;
 
         var tcs = new TaskCompletionSource<FrameQualityResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         EventHandler<FrameQualityResult> handler = null;
         handler = (_, result) => {
-            if (result == null || runtime.IsSyntheticMode || !result.QsmControlled) return;
+            if (result == null || !result.QsmControlled) return;
             if (!string.Equals(result.QsmControlToken, expectedControlToken, StringComparison.Ordinal)) return;
-            if (result.FrameIndex <= Math.Max(afterFrameIndex, LastAccountedFrameIndex)) return;
             tcs.TrySetResult(result);
         };
 
         runtime.FrameProcessed += handler;
         try {
-            existing = runtime.Store.Results
-                .Where(r => r.FrameIndex > Math.Max(afterFrameIndex, LastAccountedFrameIndex) &&
-                        r.QsmControlled && string.Equals(r.QsmControlToken, expectedControlToken, StringComparison.Ordinal))
-                .OrderBy(r => r.FrameIndex)
-                .FirstOrDefault();
+            existing = Find();
             if (existing != null) return existing;
 
-            try {
-                return tcs.Task.WaitAsync(TimeSpan.FromSeconds(ClassificationTimeoutSeconds)).GetAwaiter().GetResult();
-            } catch (TimeoutException) {
-                return null;
-            }
+            return tcs.Task.Wait(TimeSpan.FromSeconds(ClassificationTimeoutSeconds)) ? tcs.Task.Result : Find();
         } finally {
             runtime.FrameProcessed -= handler;
         }
@@ -290,7 +279,6 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
         LastCause = "";
         RuntimeFault = false;
         RuntimeFaultText = "";
-        blockStartFrameIndex = 0;
         blockResultConsumed = false;
         lock (accountingSync) {
             countedStatus.Clear();

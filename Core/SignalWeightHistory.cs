@@ -1,10 +1,11 @@
+using Newtonsoft.Json;
 using NINA.Plugin.QualitySessionMeter.Models;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
+using System.Threading;
 
 namespace NINA.Plugin.QualitySessionMeter.Core;
 
@@ -22,9 +23,11 @@ public sealed class SignalWeightHistory {
     private const double ScaleTolerance = 0.05;
     private readonly object gate = new();
     private readonly string path;
-    private Dictionary<string, List<Sample>> best;
+    private Dictionary<string, List<Sample>> best = new();
+    private DateTime loadedStamp;
 
-    public static string DefaultPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "QualitySessionMeter", "SignalWeightHistory.json");
+    // The number changes when weights are measured differently, so old values are never compared with new ones.
+    public static string DefaultPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "QualitySessionMeter", "SignalWeightHistory2.json");
     public static SignalWeightHistory Shared { get; } = new(DefaultPath);
 
     /// <param name="path">The file to keep the history in, or null to keep it in memory only.</param>
@@ -34,38 +37,43 @@ public sealed class SignalWeightHistory {
     public static string KeyOf(BaselineKey key) => string.Join("|", (key.Target ?? "").Trim().ToUpperInvariant(), (key.Filter ?? "").Trim().ToUpperInvariant(),
         key.ExposureSeconds.ToString("R", CultureInfo.InvariantCulture), key.Gain, $"{key.BinX}x{key.BinY}", $"{key.ImageWidth}x{key.ImageHeight}");
 
-    /// <summary>The saved frames of the same target and scale taken within <paramref name="days"/> of <paramref name="timeUtc"/>.</summary>
+    // Frames without a target name could be any field of the sky.
+    private static bool Named(BaselineKey key) => !string.IsNullOrWhiteSpace(key.Target) && !key.Target.StartsWith(FieldNames.Prefix, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The saved frames of the same target and scale from the nights within <paramref name="days"/> of <paramref name="timeUtc"/>.
+    /// Of the same night only earlier frames count, as in a live session, so checking a night twice gives the same answer.
+    /// </summary>
     public IReadOnlyList<Sample> Best(BaselineKey key, double arcsecPerPixel, DateTime timeUtc, double days) {
+        if (!Named(key)) return Array.Empty<Sample>();
         lock (gate) {
-            Load();
+            Refresh();
             if (!best.TryGetValue(KeyOf(key), out var list)) return Array.Empty<Sample>();
             var window = TimeSpan.FromDays(Math.Max(0, days));
-            return list.Where(s => SameScale(s.ArcsecPerPixel, arcsecPerPixel) && (s.TimeUtc - timeUtc).Duration() <= window).ToArray();
+            return list.Where(s => SameScale(s.ArcsecPerPixel, arcsecPerPixel) && (s.TimeUtc - timeUtc).Duration() <= window
+                && (s.TimeUtc < timeUtc || s.TimeUtc - timeUtc > TimeSpan.FromHours(12))).ToArray();
         }
     }
 
-    public int Targets { get { lock (gate) { Load(); return best.Count; } } }
+    public int Targets { get { lock (gate) { Refresh(); return best.Count; } } }
 
     public void Record(BaselineKey key, DateTime timeUtc, double weight, double arcsecPerPixel) {
-        if (!(weight > 0) || !double.IsFinite(weight)) return;
-        lock (gate) {
-            Load();
+        if (!Named(key) || !(weight > 0) || !double.IsFinite(weight)) return;
+        Update(() => {
             string name = KeyOf(key);
             if (!best.TryGetValue(name, out var list)) best[name] = list = new List<Sample>();
             long second = timeUtc.Ticks / TimeSpan.TicksPerSecond;
             list.RemoveAll(s => s.TimeUtc.Ticks / TimeSpan.TicksPerSecond == second);
             list.Add(new Sample(timeUtc, weight, arcsecPerPixel));
             var newest = list.Max(s => s.TimeUtc);
-            var kept = list.Where(s => newest - s.TimeUtc <= KeptFor)
+            best[name] = list.Where(s => newest - s.TimeUtc <= KeptFor)
                 .GroupBy(s => Night(s.TimeUtc)).OrderByDescending(g => g.Key).Take(KeptNights)
                 .SelectMany(g => g.OrderByDescending(s => s.Weight).Take(KeptPerNight))
                 .OrderByDescending(s => s.Weight).ToList();
-            best[name] = kept;
-            Save();
-        }
+        });
     }
 
-    public void Forget() { lock (gate) { best = new(); Save(); } }
+    public void Forget() => Update(() => best = new());
 
     // Groups frames by night for storage only: an evening and the morning after share a date once 12 hours are taken off UTC.
     private static DateTime Night(DateTime timeUtc) => timeUtc.AddHours(-12).Date;
@@ -73,21 +81,45 @@ public sealed class SignalWeightHistory {
     private static bool SameScale(double saved, double now) =>
         !(saved > 0) || !(now > 0) || Math.Abs(saved - now) <= ScaleTolerance * now;
 
-    private void Load() {
-        if (best != null) return;
-        best = new();
-        if (path == null || !File.Exists(path)) return;
-        try { best = JsonSerializer.Deserialize<Dictionary<string, List<Sample>>>(File.ReadAllText(path)) ?? new(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { best = new(); }
+    // Two N.I.N.A. windows may run side by side. Each change starts from what the other one saved last.
+    private void Update(Action change) {
+        lock (gate) {
+            if (path == null) { change(); return; }
+            using var mutex = new Mutex(false, "QualitySessionMeter.SignalWeightHistory");
+            bool owned = false;
+            try {
+                try { owned = mutex.WaitOne(2000); } catch (AbandonedMutexException) { owned = true; }
+                // Two saves can carry the same file time, so a change never trusts the time alone.
+                bool readable = Refresh(always: true);
+                change();
+                // A file that could not be read is left alone, or this save would replace all the nights in it.
+                if (owned && readable) Save();
+            } finally { if (owned) mutex.ReleaseMutex(); }
+        }
+    }
+
+    private bool Refresh(bool always = false) {
+        if (path == null || !File.Exists(path)) return true;
+        try {
+            var stamp = File.GetLastWriteTimeUtc(path);
+            if (!always && stamp == loadedStamp) return true;
+            best = QsmJson.Deserialize<Dictionary<string, List<Sample>>>(File.ReadAllText(path)) ?? new();
+            loadedStamp = stamp;
+            return true;
+        } catch (JsonException) {
+            // Damaged content cannot be saved by waiting; it is replaced with the next frame.
+            best = new();
+            return true;
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
     private void Save() {
-        if (path == null) return;
         try {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(best));
+            File.WriteAllText(temp, QsmJson.Serialize(best));
             File.Move(temp, path, true);
+            loadedStamp = File.GetLastWriteTimeUtc(path);
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }

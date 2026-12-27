@@ -6,13 +6,19 @@ using System.Linq;
 namespace NINA.Plugin.QualitySessionMeter.Core;
 
 public static class ExposureAssessment {
-    public const string Version = "1.4.4.2";
+    public static readonly string Version = typeof(ExposureAssessment).Assembly.GetName().Version.ToString();
 
     public static bool CanTrainBaseline(FrameQualityResult result) => CanTrainStarCount(result) && CanTrainBackground(result);
 
+    // Only signs of cloud keep a frame out of the reference. "No signal reference yet" is not one: without that reference the
+    // levels would freeze at the first small change and good frames would later be judged against an old sky.
     private static bool TransparencyUncertain(FrameQualityResult result) => result == null || result.Status == FrameStatus.Error
-        || result.RejectReasons.Any(r => r is "STAR_COUNT_DROP" or "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "STELLAR_HALO" or "BACKGROUND_HIGH")
-        || result.ReviewReasons.Any(r => r is "STELLAR_HALO" or "TRANSPARENCY_CHANGE" or "SPATIAL_SIGNAL_VARIATION" or "SIGNAL_COMPARISON_FAILED" or "SIGNAL_REFERENCE_UNAVAILABLE" or "BACKGROUND_HIGH" or "COUNT_SIGNAL_MISMATCH");
+        || result.RejectReasons.Any(r => r is "STAR_COUNT_DROP" or "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "STELLAR_HALO")
+        || result.ReviewReasons.Any(r => r is "STELLAR_HALO" or "TRANSPARENCY_CHANGE" or "SPATIAL_SIGNAL_VARIATION" or "SIGNAL_COMPARISON_FAILED" or "COUNT_SIGNAL_MISMATCH")
+        || (result.ReviewReasons.Contains("BACKGROUND_HIGH") && !StarsUnaffected(result.ImageEvidence));
+
+    // A brighter sky with the stars at full light is moonrise or dawn, and the reference should follow it.
+    private static bool StarsUnaffected(ImageEvidence image) => image.PhotometryAvailable && image.RelativeFlux > .9;
 
     public static bool CanTrainStarCount(FrameQualityResult result) => !TransparencyUncertain(result) && result.StarCount > 0 && !result.StarCountFalsePositive
         && !result.ReviewReasons.Contains("STAR_COUNT_DROP")
@@ -22,7 +28,7 @@ public static class ExposureAssessment {
         && double.IsFinite(result.BackgroundMedian) && result.BackgroundMedian > 0;
 
     public static bool CanTrainPhotometry(FrameQualityResult result) => !TransparencyUncertain(result) && result.ImageEvidence.Available
-        && result.ImageEvidence.HasRescueMargin && !result.ImageEvidence.SpatialSignalInconsistent
+        && !result.ImageEvidence.Compromised && !result.ImageEvidence.SpatialSignalInconsistent
         && !result.RejectReasons.Any(r => r == "STAR_SHAPE_CONFIRMED" || r.Contains("GUIDE", StringComparison.Ordinal));
 
 
@@ -36,7 +42,7 @@ public static class ExposureAssessment {
     // The trend forecast replaces the rolling median as the expected count, exactly as in the rule itself.
     public static bool IsCountDropCandidate(int starCount, BaselineSnapshot baseline, QualitySettings settings) {
         if (!settings.EnableStarCount || baseline?.StarsReady != true || starCount < 0 || !(baseline.StarMedian > 0)) return false;
-        double expected = settings.UseExposureAssessment && baseline.StarTrendUsable && baseline.StarTrendExpectedNext > 0
+        double expected = baseline.StarTrendUsable && baseline.StarTrendExpectedNext > 0
             ? baseline.StarTrendExpectedNext : baseline.StarMedian;
         return (expected - starCount) / expected * 100 > settings.MaxStarLossPercent;
     }
@@ -81,7 +87,7 @@ public static class ExposureAssessment {
         bool extendedRecovery = image.HasExtendedRescueEvidence
             && (!settings.EnableGuideRms || result.GuideRmsArcsec <= settings.MaxGuideRms*3)
             && (!settings.EnableSustainedExcursion || result.SustainedGuideExcursionSeconds < Math.Max(settings.ExcursionMinimumDuration,input.ExposureSeconds*.25));
-        if (guideRule && settings.ImageEvidenceEnabled && image.HasRescueMargin && image.CompromisedRegions==0 && (!image.ExtendedAttempted || image.ExtendedAvailable)
+        if (guideRule && settings.ImageEvidenceEnabled && image.HasRescueMargin && image.FieldIsClean && (!image.ExtendedAttempted || image.ExtendedAvailable)
             && (!extreme || extendedRecovery)) {
             result.GuideFalsePositive = true;
             result.ReviewReasons.AddRange(result.RejectReasons.Where(x => x.Contains("GUIDE", StringComparison.Ordinal)));
@@ -90,7 +96,7 @@ public static class ExposureAssessment {
         if (confirmedShape) result.RejectReasons.Add("STAR_SHAPE_CONFIRMED");
         if (settings.ImageEvidenceEnabled && settings.EnableStarCount && settings.VerifyStarCountWithFlux && image.PhotometryAvailable) {
             if (result.RejectReasons.Contains("STAR_COUNT_DROP") && guardedFlux < 1-settings.MaxMeasuredFluxLossPercent/100) result.RejectReasons.Add("STELLAR_FLUX_LOSS");
-            else if (result.RejectReasons.Contains("STAR_COUNT_DROP") && image.HasRescueMargin && image.ExtendedAvailable && image.VerifiedRegions>=4 && image.CompromisedRegions==0
+            else if (result.RejectReasons.Contains("STAR_COUNT_DROP") && image.HasRescueMargin && image.ExtendedAvailable && image.VerifiedRegions>=4 && image.FieldIsClean
                 && (!double.IsFinite(image.ReferenceAgeMinutes) || image.ReferenceAgeMinutes <= 120)
                 && (!settings.RejectSignalDegradation || (!skyRise && !skyRiseFromTrend))
                 && image.PhotometryCoverageReliable && !image.SpatialSignalInconsistent
@@ -153,7 +159,8 @@ public static class ExposureAssessment {
                 result.ReviewReasons.Add("SIGNAL_COMPARISON_FAILED");
             else if (countChange || skyRise || skyRiseFromTrend) result.ReviewReasons.Add("SIGNAL_REFERENCE_UNAVAILABLE");
         }
-        if(settings.ImageEvidenceEnabled && image.Available && !image.Compromised && !image.HasRescueMargin)result.ReviewReasons.Add("BORDERLINE_STAR_SHAPE");
+        // Many telescopes give slightly long stars in every frame. Only stars right at the limit are worth a look.
+        if (settings.ImageEvidenceEnabled && image.Available && !image.Compromised && image.Eccentricity >= image.Limits.MaxEccentricity - .02) result.ReviewReasons.Add("BORDERLINE_STAR_SHAPE");
 
         // Duration is relative to the shutter interval. A lone peak must not zero image quality.
         if (input.Guide?.HasData == true && (settings.EnableSustainedExcursion || settings.EnableHardExcursion)) {
@@ -183,8 +190,8 @@ public static class ExposureAssessment {
         if (result.RejectReasons.Count > 0) result.Status = FrameStatus.Rejected;
         else if (result.Status != FrameStatus.Learning) result.Status = result.ReviewReasons.Count > 0 || result.OverallQuality < 65 ? FrameStatus.Warning : FrameStatus.Accepted;
         // A rejected pre-baseline frame that is now retained is still learning, never fully accepted.
-        if (result.RejectReasons.Count == 0 && ((settings.EnableStarCount && input.Baseline?.StarsReady != true)
-            || (settings.EnableBackground && input.Baseline?.BackgroundReady != true))) result.Status = FrameStatus.Learning;
+        if (result.RejectReasons.Count == 0 && ((settings.EnableStarCount && !result.ReviewReasons.Contains("STAR_COUNT_UNAVAILABLE") && input.Baseline?.StarsReady != true)
+            || (settings.EnableBackground && input.BackgroundMedian > 0 && input.Baseline?.BackgroundReady != true))) result.Status = FrameStatus.Learning;
 
         result.DecisionSummary = Summarize(result, image, settings, guideRule, extreme, confirmedShape);
         result.ThresholdsUsed += $"; starSizeReview>={StarSizeReviewRatio(settings):R}x sharpest; starSizeReject={settings.RejectWideStars} at >={settings.MaxStarSizeRatio:R}x";
@@ -242,8 +249,7 @@ public static class ExposureAssessment {
         if (review.Contains("SIGNAL_REFERENCE_UNAVAILABLE")) return "Accepted for review: too few matched frames for a signal comparison.";
         if (review.Contains("BORDERLINE_STAR_SHAPE")) return "Accepted for review: borderline star shapes.";
         if (result.Status == FrameStatus.Warning) return $"Accepted for review: quality score {result.OverallQuality:0} is below 65.";
-        if (settings.ImageEvidenceEnabled && settings.RejectSignalDegradation && !image.PhotometryAvailable) return "Accepted: all active checks passed. The signal reference is still being built.";
-        if (image.SignalTrendUsed) return "Accepted: stellar signal follows the gradual session trend.";
+        if (settings.ImageEvidenceEnabled && settings.RejectSignalDegradation && !image.PhotometryAvailable) return "Accepted: all active checks passed. The star light reference is still being built.";
         return "Accepted: all active checks passed.";
     }
 }

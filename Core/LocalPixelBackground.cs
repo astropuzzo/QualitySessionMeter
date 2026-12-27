@@ -27,7 +27,7 @@ internal sealed class LocalPixelBackground {
                 differences.Add(Math.Abs(a - pixels[(y + 1) * width + x]));
             }
             int index = gy * Grid + gx;
-            noises[index] = Math.Max(.5, 1.04836 * MedianOf(differences));
+            noises[index] = Math.Max(.5, NoiseFrom(differences));
             double median = MedianOf(values);
             var clipped = values.Where(v => Math.Abs(v - median) <= 4 * Math.Max(noises[index], 1)).ToArray();
             levels[index] = clipped.Length >= values.Count / 3 ? MedianOf(clipped) : median;
@@ -72,6 +72,16 @@ internal sealed class LocalPixelBackground {
         return a[iy * w + ix] * (1 - fx) * (1 - fy) + a[iy * w + ix + 1] * fx * (1 - fy)
             + a[(iy + 1) * w + ix] * (1 - fx) * fy + a[(iy + 1) * w + ix + 1] * fx * fy;
     }
+    // The mean of the lower 95 percent. A median of whole-number differences moves in steps, and with a 12-bit camera
+    // one step can double the noise; the mean moves smoothly, and the cut leaves out stars and hot pixels.
+    internal static double NoiseFrom(List<double> differences) {
+        if (differences.Count == 0) return double.NaN;
+        differences.Sort();
+        int kept = Math.Max(1, (int)(differences.Count * .95)); double sum = 0;
+        for (int i = 0; i < kept; i++) sum += differences[i];
+        return .9865 * sum / kept;
+    }
+
     internal static double MedianOf(IEnumerable<double> source) {
         var values = source.Where(double.IsFinite).Order().ToArray();
         return values.Length == 0 ? double.NaN : (values[(values.Length - 1) / 2] + values[values.Length / 2]) / 2;

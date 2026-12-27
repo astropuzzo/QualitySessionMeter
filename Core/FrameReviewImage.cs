@@ -39,7 +39,12 @@ public static class FrameReviewImage {
             var p = raw.Properties;
             // The host receives an already debayered display. Raw data retains its CFA flag,
             // so Image-view tools and explicit saves still refer to the original linear data.
-            Properties = new ImageProperties(p.Width, p.Height, p.BitDepth, false, p.Gain, p.Offset);
+            Properties = 
+#if NETFRAMEWORK
+                new ImageProperties(p.Width, p.Height, p.BitDepth, false, p.Gain);
+#else
+                new ImageProperties(p.Width, p.Height, p.BitDepth, false, p.Gain, p.Offset);
+#endif
             rendered = new(() => raw.RenderImage().Debayer(saveColorChannels: true, saveLumChannel: false, bayerPattern: pattern));
         }
         public IImageArray Data => raw.Data;
@@ -50,12 +55,17 @@ public static class FrameReviewImage {
         public ImageMetaData MetaData => raw.MetaData;
         public IRenderedImage RenderImage() => rendered.Value;
         public BitmapSource RenderBitmapSource() => rendered.Value.Image;
-        public ImagePatterns GetImagePatterns() => raw.GetImagePatterns();
         public Task<string> SaveToDisk(FileSaveInfo info, CancellationToken token = default, bool forceFileType = false) => raw.SaveToDisk(info, token, forceFileType);
+#if !NETFRAMEWORK
+        public ImagePatterns GetImagePatterns() => raw.GetImagePatterns();
         public Task<string> SaveToDisk(FileSaveInfo info, CancellationToken token, bool forceFileType, IList<ImagePattern> patterns) => raw.SaveToDisk(info, token, forceFileType, patterns);
+#endif
 #pragma warning disable CS0618
         [Obsolete] public Task<string> PrepareSave(FileSaveInfo info, CancellationToken token = default) => raw.PrepareSave(info, token);
         [Obsolete] public string FinalizeSave(string file, string pattern, IList<ImagePattern> patterns) => raw.FinalizeSave(file, pattern, patterns);
+#if NETFRAMEWORK
+        [Obsolete] public string FinalizeSave(string file, string pattern) => raw.FinalizeSave(file, pattern);
+#endif
 #pragma warning restore CS0618
     }
 }

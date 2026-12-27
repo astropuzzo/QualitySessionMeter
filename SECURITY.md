@@ -4,7 +4,7 @@ QualitySessionMeter (QSM) is an astrophotography quality-control plugin for N.I.
 
 ## Supported versions
 
-Security fixes are applied to the current release-candidate line until QSM enters the official N.I.N.A. plugin catalog. Once a stable public channel is established, this file will be updated with the supported-version matrix.
+The latest version for N.I.N.A. 2 and the latest for N.I.N.A. 3 receive security fixes.
 
 ## Reporting a vulnerability
 
@@ -91,19 +91,3 @@ Do not publish an integration token in logs, screenshots, issue reports or sourc
 QSM processes acquisition/session information locally. Session reports can contain filenames, target names, camera/filter metadata and quality diagnostics; users should review those files before sharing them publicly.
 
 The plugin should not add telemetry or external data collection without an explicit design review, user-visible disclosure and an opt-in decision.
-
-## Release security checklist
-
-Before an official N.I.N.A. catalog submission, the release candidate should pass at least:
-
-1. production and field-test builds;
-2. the complete deterministic V1/V2/V3 synthetic regression suite;
-3. clean install and upgrade testing in the supported N.I.N.A. host;
-4. Web Dashboard disabled-by-default verification;
-5. LAN dashboard test with and without optional password protection;
-6. password/session-revocation test after auth/config changes;
-7. browser markup-injection tests using adversarial filenames/target strings;
-8. loss/reconnect tests for PHD2 and Web Dashboard clients;
-9. rejected-file collision/restore tests;
-10. plugin unload/reload, profile-switch and N.I.N.A. shutdown tests;
-11. verification that the production package excludes Synthetic Lab and test-only code.

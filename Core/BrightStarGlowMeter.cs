@@ -69,7 +69,8 @@ public static class BrightStarGlowMeter {
 
     private static BrightStarGlow MeasureStar(ushort[] pixels, int width, int height, bool bayer, double cx, double cy, int samples) {
         // Radii validated on a 6248 x 4176 sensor; smaller sensors keep the same proportions.
-        double scale = Math.Clamp(Math.Min(width, height) / 4176.0, .35, 1);
+        // Below half size the inner ring would start inside an ordinary soft star.
+        double scale = Math.Clamp(Math.Min(width, height) / 4176.0, .5, 1);
         double innerFrom = 20 * scale, innerTo = 40 * scale, outerFrom = 100 * scale, outerTo = 240 * scale, farFrom = 600 * scale, farTo = 680 * scale;
         int step = bayer ? 2 : 1;
         var inner = new List<float>(); var outer = new List<float>(); var far = new List<float>();
