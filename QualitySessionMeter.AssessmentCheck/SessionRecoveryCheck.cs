@@ -88,7 +88,7 @@ internal static class SessionRecoveryCheck {
         try {
             string file = Path.Combine(folder, "history.json"); var key = new BaselineKey("M 42", "L", 300, 100, 1, 1, "Cam");
             var one = new SignalWeightHistory(file); var two = new SignalWeightHistory(file);
-            one.Record(key, Start, 50, 1); two.Record(key, Start.AddMinutes(5), 60, 1); one.Record(key, Start.AddMinutes(10), 70, 1);
+            one.Record(key, Start, 50, 1); var saved = File.GetLastWriteTimeUtc(file); two.Record(key, Start.AddMinutes(5), 60, 1); File.SetLastWriteTimeUtc(file, saved); one.Record(key, Start.AddMinutes(10), 70, 1);
             check(new SignalWeightHistory(file).Best(key, 1, Start.AddDays(1), 30).Count == 3, "two N.I.N.A. windows add to the saved nights without losing each other's frames");
 
             var store = new SessionStore(folder);

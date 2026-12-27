@@ -89,7 +89,8 @@ public sealed class SignalWeightHistory {
             bool owned = false;
             try {
                 try { owned = mutex.WaitOne(2000); } catch (AbandonedMutexException) { owned = true; }
-                bool readable = Refresh();
+                // Two saves can carry the same file time, so a change never trusts the time alone.
+                bool readable = Refresh(always: true);
                 change();
                 // A file that could not be read is left alone, or this save would replace all the nights in it.
                 if (owned && readable) Save();
@@ -97,11 +98,11 @@ public sealed class SignalWeightHistory {
         }
     }
 
-    private bool Refresh() {
+    private bool Refresh(bool always = false) {
         if (path == null || !File.Exists(path)) return true;
         try {
             var stamp = File.GetLastWriteTimeUtc(path);
-            if (stamp == loadedStamp) return true;
+            if (!always && stamp == loadedStamp) return true;
             best = QsmJson.Deserialize<Dictionary<string, List<Sample>>>(File.ReadAllText(path)) ?? new();
             loadedStamp = stamp;
             return true;
