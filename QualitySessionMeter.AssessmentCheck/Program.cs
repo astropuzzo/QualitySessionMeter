@@ -13,7 +13,7 @@ using System.IO;
 if(args.FirstOrDefault()=="--field") { await FieldReplay.Run(args.Skip(1).ToArray()); return; }
 #endif
 
-if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressions" or "--reference-regressions" or "--guardrail-regressions" or "--runtime-regressions" or "--review-regressions" or "--accuracy-regressions" or "--halo-regressions" or "--star-size-regressions" or "--session-review-regressions" or "--report-regressions" or "--signal-weight-regressions" or "--mode-regressions") {
+if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressions" or "--reference-regressions" or "--guardrail-regressions" or "--runtime-regressions" or "--review-regressions" or "--accuracy-regressions" or "--halo-regressions" or "--star-size-regressions" or "--session-review-regressions" or "--report-regressions" or "--signal-weight-regressions" or "--mode-regressions" or "--recovery-regressions") {
     int passed = 0;
     void Verify(bool ok, string message) { if (!ok) throw new Exception(message); passed++; Console.WriteLine("PASS " + message); }
     try {
@@ -26,6 +26,7 @@ if (args.FirstOrDefault() is "--sampling-regressions" or "--photometry-regressio
         else if (args[0] == "--halo-regressions") HaloRegressionCheck.Run(Verify);
         else if (args[0] == "--star-size-regressions") StarSizeRegressionCheck.Run(Verify);
         else if (args[0] == "--signal-weight-regressions") SignalWeightRegressionCheck.Run(Verify);
+        else if (args[0] == "--recovery-regressions") await SessionRecoveryCheck.Run(Verify);
         else if (args[0] == "--mode-regressions") ModesRegressionCheck.Run(Verify);
         else if (args[0] == "--session-review-regressions") await SessionReviewRegressionCheck.Run(Verify);
         else if (args[0] == "--report-regressions") await ReportRegressionCheck.Run(Verify);
@@ -285,6 +286,7 @@ HaloRegressionCheck.Run(Check);
 StarSizeRegressionCheck.Run(Check);
 SignalWeightRegressionCheck.Run(Check);
 ModesRegressionCheck.Run(Check);
+await SessionRecoveryCheck.Run(Check);
 await SessionStorageCheck.Run(Check);
 await SessionReviewRegressionCheck.Run(Check);
 await ReportRegressionCheck.Run(Check);

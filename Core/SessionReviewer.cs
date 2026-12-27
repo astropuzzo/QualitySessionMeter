@@ -88,7 +88,7 @@ public sealed class SessionReviewer {
         return FileSearch.All(folder, "*")
             .Where(p => ImageHeaderReader.Extensions.Contains(Path.GetExtension(p), StringComparer.OrdinalIgnoreCase))
             // The plugin's own folders hold reports, not frames.
-            .Where(p => !p.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part =>
+            .Where(p => !p.Substring(folder.Length).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part =>
                 part.Equals(SessionPathResolver.FolderName, StringComparison.OrdinalIgnoreCase) || part.Equals("QSM", StringComparison.OrdinalIgnoreCase)))
             .ToArray();
     }
@@ -112,9 +112,11 @@ public sealed class SessionReviewer {
         var settings = liveSettings.CreateReviewCopy();
         double scale = frames.Select(f => f.Header.ArcsecPerPixel / f.Header.BinX).FirstOrDefault(s => s > 0);
         if (scale > 0) settings.SetImageScale(scale);
-        // Guide errors exist only in an earlier report. Judging some frames on guiding and not others
-        // would make two verdicts of the same night incomparable, so it is all frames or none.
-        bool guiding = frames.All(f => previous.TryGetValue(PreviousSessionReport.Key(f.Path), out var row) && row.HasGuideData);
+        // Guide errors exist only in an earlier report. Without a report of every frame some would be judged on guiding and
+        // others not, so it is all or none; a frame the guider sent nothing for is then reported as such, as it was live.
+        var rows = frames.Select(f => previous.TryGetValue(PreviousSessionReport.Key(f.Path), out var row) ? row : null).ToArray();
+        bool guiding = rows.All(row => row != null) && rows.Any(row => row.HasGuideData);
+        var fields = new FieldNames();
 
         var engine = new QualityEngine(); var stellar = new StellarAnalysisPipeline(earlierNights); var baseline = new BaselineEngine();
         var review = new ReferenceReview(baseline, engine, stellar);
@@ -140,9 +142,9 @@ public sealed class SessionReviewer {
                 int stars = row?.Stars ?? data.StarCount;
                 double sky = row != null && double.IsFinite(row.Background) ? row.Background : data.BackgroundMedian;
                 var time = header.ExposureStartUtc == default ? File.GetLastWriteTimeUtc(path) : header.ExposureStartUtc;
-                var key = new BaselineKey(header.Target, header.Filter, header.ExposureSeconds, header.Gain, header.BinX, header.BinY, header.Camera,
+                var key = new BaselineKey(fields.Resolve(header.Target, header.RaDegrees, header.DecDegrees), header.Filter, header.ExposureSeconds, header.Gain, header.BinX, header.BinY, header.Camera,
                     header.Offset, row?.ReadoutModeIndex ?? -1, data.Width, data.Height, header.Bayer ? 2 : 1, header.PierSide);
-                var guide = guiding ? new GuideExposureMetrics { HasData = true, Samples = row.GuideSamples, RmsArcsec = row.GuideRms, MaxExcursionArcsec = row.GuidePeak,
+                var guide = guiding && row.HasGuideData ? new GuideExposureMetrics { HasData = true, Samples = row.GuideSamples, RmsArcsec = row.GuideRms, MaxExcursionArcsec = row.GuidePeak,
                     MaxSustainedExcursionSeconds = double.IsFinite(row.GuideSustainedSeconds) ? row.GuideSustainedSeconds : 0 } : new GuideExposureMetrics();
                 var snapshot = baseline.GetSnapshot(key, settings.MinimumLearningFrames, time);
                 var image = stellar.Analyze(key, sample, guide, snapshot, stars, time, header.PierSide, settings);

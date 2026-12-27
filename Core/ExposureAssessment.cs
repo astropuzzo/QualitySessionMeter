@@ -10,9 +10,15 @@ public static class ExposureAssessment {
 
     public static bool CanTrainBaseline(FrameQualityResult result) => CanTrainStarCount(result) && CanTrainBackground(result);
 
+    // Only signs of cloud keep a frame out of the reference. "No signal reference yet" is not one: without that reference the
+    // levels would freeze at the first small change and good frames would later be judged against an old sky.
     private static bool TransparencyUncertain(FrameQualityResult result) => result == null || result.Status == FrameStatus.Error
-        || result.RejectReasons.Any(r => r is "STAR_COUNT_DROP" or "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "STELLAR_HALO" or "BACKGROUND_HIGH")
-        || result.ReviewReasons.Any(r => r is "STELLAR_HALO" or "TRANSPARENCY_CHANGE" or "SPATIAL_SIGNAL_VARIATION" or "SIGNAL_COMPARISON_FAILED" or "SIGNAL_REFERENCE_UNAVAILABLE" or "BACKGROUND_HIGH" or "COUNT_SIGNAL_MISMATCH");
+        || result.RejectReasons.Any(r => r is "STAR_COUNT_DROP" or "STELLAR_FLUX_LOSS" or "SKY_SIGNAL_LOSS" or "LOW_SESSION_SIGNAL" or "STELLAR_HALO")
+        || result.ReviewReasons.Any(r => r is "STELLAR_HALO" or "TRANSPARENCY_CHANGE" or "SPATIAL_SIGNAL_VARIATION" or "SIGNAL_COMPARISON_FAILED" or "COUNT_SIGNAL_MISMATCH")
+        || (result.ReviewReasons.Contains("BACKGROUND_HIGH") && !StarsUnaffected(result.ImageEvidence));
+
+    // A brighter sky with the stars at full light is moonrise or dawn, and the reference should follow it.
+    private static bool StarsUnaffected(ImageEvidence image) => image.PhotometryAvailable && image.RelativeFlux > .9;
 
     public static bool CanTrainStarCount(FrameQualityResult result) => !TransparencyUncertain(result) && result.StarCount > 0 && !result.StarCountFalsePositive
         && !result.ReviewReasons.Contains("STAR_COUNT_DROP")
@@ -22,7 +28,7 @@ public static class ExposureAssessment {
         && double.IsFinite(result.BackgroundMedian) && result.BackgroundMedian > 0;
 
     public static bool CanTrainPhotometry(FrameQualityResult result) => !TransparencyUncertain(result) && result.ImageEvidence.Available
-        && result.ImageEvidence.HasRescueMargin && !result.ImageEvidence.SpatialSignalInconsistent
+        && !result.ImageEvidence.Compromised && !result.ImageEvidence.SpatialSignalInconsistent
         && !result.RejectReasons.Any(r => r == "STAR_SHAPE_CONFIRMED" || r.Contains("GUIDE", StringComparison.Ordinal));
 
 
@@ -153,7 +159,8 @@ public static class ExposureAssessment {
                 result.ReviewReasons.Add("SIGNAL_COMPARISON_FAILED");
             else if (countChange || skyRise || skyRiseFromTrend) result.ReviewReasons.Add("SIGNAL_REFERENCE_UNAVAILABLE");
         }
-        if(settings.ImageEvidenceEnabled && image.Available && !image.Compromised && !image.HasRescueMargin)result.ReviewReasons.Add("BORDERLINE_STAR_SHAPE");
+        // Many telescopes give slightly long stars in every frame. Only stars right at the limit are worth a look.
+        if (settings.ImageEvidenceEnabled && image.Available && !image.Compromised && image.Eccentricity >= image.Limits.MaxEccentricity - .02) result.ReviewReasons.Add("BORDERLINE_STAR_SHAPE");
 
         // Duration is relative to the shutter interval. A lone peak must not zero image quality.
         if (input.Guide?.HasData == true && (settings.EnableSustainedExcursion || settings.EnableHardExcursion)) {
@@ -183,7 +190,7 @@ public static class ExposureAssessment {
         if (result.RejectReasons.Count > 0) result.Status = FrameStatus.Rejected;
         else if (result.Status != FrameStatus.Learning) result.Status = result.ReviewReasons.Count > 0 || result.OverallQuality < 65 ? FrameStatus.Warning : FrameStatus.Accepted;
         // A rejected pre-baseline frame that is now retained is still learning, never fully accepted.
-        if (result.RejectReasons.Count == 0 && ((settings.EnableStarCount && input.StarCount >= 0 && input.Baseline?.StarsReady != true)
+        if (result.RejectReasons.Count == 0 && ((settings.EnableStarCount && !result.ReviewReasons.Contains("STAR_COUNT_UNAVAILABLE") && input.Baseline?.StarsReady != true)
             || (settings.EnableBackground && input.BackgroundMedian > 0 && input.Baseline?.BackgroundReady != true))) result.Status = FrameStatus.Learning;
 
         result.DecisionSummary = Summarize(result, image, settings, guideRule, extreme, confirmedShape);

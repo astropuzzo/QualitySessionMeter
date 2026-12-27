@@ -59,7 +59,9 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     }
 
     public QualitySettings Settings => runtime.Settings;
+    /// <summary>The newest frames, as many as the list and the strip can show. Totals count the whole session.</summary>
     public ObservableCollection<FrameQualityResult> Frames { get; } = new();
+    private IReadOnlyList<FrameQualityResult> session = Array.Empty<FrameQualityResult>();
     public ObservableCollection<FrameQualityResult> ListedFrames { get; } = new();
     public ObservableCollection<SessionEvent> Events { get; } = new();
 
@@ -95,7 +97,7 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     public int Rejected => Count(FrameStatus.Rejected);
     public int Provisional => Count(FrameStatus.Learning);
     public int NotAssessed => Count(FrameStatus.Error);
-    private int Count(FrameStatus status) => Frames.Count(f => f.Status == status);
+    private int Count(FrameStatus status) => session.Count(f => f.Status == status);
     public GridLength AcceptedShare => new(Accepted, GridUnitType.Star);
     public GridLength ReviewShare => new(Review, GridUnitType.Star);
     public GridLength RejectedShare => new(Rejected, GridUnitType.Star);
@@ -103,11 +105,11 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     public string SessionTitle => showingPastNight ? "That night" : "This session";
     public string SessionLine {
         get {
-            if (Frames.Count == 0) return "No frame yet.";
+            if (session.Count == 0) return "No frame yet.";
             int kept = Accepted + Review, judged = kept + Rejected;
-            string line = $"{Frames.Count} {(Frames.Count == 1 ? "frame" : "frames")}";
+            string line = $"{session.Count} {(session.Count == 1 ? "frame" : "frames")}";
             if (judged > 0) line += $", {100.0 * kept / judged:0}% of the judged ones kept";
-            double hours = Frames.Where(f => f.IsUsable).Sum(f => f.ExposureSeconds) / 3600;
+            double hours = session.Where(f => f.IsUsable).Sum(f => f.ExposureSeconds) / 3600;
             if (hours > 0) line += $", {hours:0.0} h of good exposure";
             return line + ".";
         }
@@ -273,7 +275,7 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     private void ShowPastNight() {
         if (pastNight == null || pastNight.Frames.Count == 0) return;
         showingPastNight = true;
-        Load(pastNight.Frames.Select(f => f.Result));
+        Load(pastNight.Frames.Select(f => f.Result).ToArray());
     }
 
     private void ShowLiveSession() {
@@ -286,7 +288,8 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
 
     private void LoadLiveFrames() => Load(runtime.Store.Results);
 
-    private void Load(IEnumerable<FrameQualityResult> frames) {
+    private void Load(IReadOnlyList<FrameQualityResult> frames) {
+        session = frames;
         // Frame numbers repeat between nights, so a selection must not carry over.
         selectedFrame = null;
         ListMessage = ListHint;
@@ -314,6 +317,7 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     private void FrameProcessed(object sender, FrameQualityResult frame) => OnPanelThread(() => {
         // A frame taken now matters more than an old night; the store already holds it.
         if (showingPastNight) { ShowLiveSession(); return; }
+        session = runtime.Store.Results;
         Frames.Add(frame);
         while (Frames.Count > ShownFrames) Frames.RemoveAt(0);
         CurrentFrame = frame;

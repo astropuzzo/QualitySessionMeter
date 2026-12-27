@@ -16,6 +16,7 @@ public sealed class HaloReferenceEngine {
     public const int MinimumRejectFrames = 7;
     private const int Retained = 2400;
     private const double CleanQuantile = .15;
+    private const double SoftStars = 1.5;
     private sealed record Entry(DateTime Time, string Side, double X, double Y, double Index);
     private readonly Dictionary<BaselineKey, List<Entry>> history = new();
 
@@ -51,21 +52,31 @@ public sealed class HaloReferenceEngine {
         var chosen = usable.OrderByDescending(s => Math.Min(Prior(s).Length, MinimumReferenceFrames)).ThenByDescending(s => s.InnerGlow).First();
         var prior = Prior(chosen);
 
-        foreach (var star in usable) entries.Add(new Entry(time, side, star.X, star.Y, Math.Max(0, star.Index)));
+        // Soft or distorted stars fill the inner ring and lower the index, which would make later clean frames look like halos.
+        bool trustworthy = !evidence.Compromised && !(evidence.StarSizeRatio >= SoftStars);
+        if (trustworthy) foreach (var star in usable) entries.Add(new Entry(time, side, star.X, star.Y, Math.Max(0, star.Index)));
         if (entries.Count > Retained) entries.RemoveRange(0, entries.Count - Retained);
 
         double index = Math.Max(0, chosen.Index);
         if (prior.Length < MinimumReferenceFrames)
-            return evidence with { HaloMeasured = true, HaloIndex = index, HaloReferenceFrames = prior.Length };
-        double reference = Math.Max(1e-4, prior[(int)(prior.Length * CleanQuantile)]);
-        double excess = chosen.OuterGlow - reference * chosen.InnerGlow;
-        // A faint star yields a noisy ratio. The glow itself must also exceed the sky noise.
-        bool significant = excess >= Math.Max(8, .4 * noise);
-        return (evidence with {
+            return Glow(evidence, chosen, noise) with { HaloMeasured = true, HaloIndex = index, HaloReferenceFrames = prior.Length };
+        double reference = CleanLevel(prior);
+        bool significant = IsSignificant(chosen.InnerGlow, chosen.OuterGlow, noise, reference);
+        return (Glow(evidence, chosen, noise) with {
             HaloMeasured = true, HaloIndex = index, HaloReferenceIndex = reference, HaloRatio = index / reference,
             HaloReferenceFrames = prior.Length, HaloSignificant = significant
         }).WithHaloDetail();
     }
+
+    // A faint star yields a noisy ratio. The glow itself must also exceed the sky noise.
+    internal static bool IsSignificant(double inner, double outer, double noise, double reference) => outer - reference * inner >= Math.Max(8, .4 * noise);
+    /// <summary>The level of a clean star among these frames.</summary>
+    internal static double CleanLevel(IEnumerable<double> indices) {
+        var sorted = indices.Order().ToArray();
+        return Math.Max(1e-4, sorted[(int)(sorted.Length * CleanQuantile)]);
+    }
+    private static ImageEvidence Glow(ImageEvidence evidence, BrightStarGlow star, double noise) =>
+        evidence with { HaloInnerGlow = star.InnerGlow, HaloOuterGlow = star.OuterGlow, HaloNoise = noise, HaloStarX = star.X, HaloStarY = star.Y };
 
     public void Clear() => history.Clear();
 }

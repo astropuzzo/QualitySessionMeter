@@ -73,6 +73,12 @@ public sealed record ImageEvidence {
     public double HaloRatio { get; init; } = double.NaN;
     public int HaloReferenceFrames { get; init; }
     public bool HaloSignificant { get; init; }
+    // Kept so the first frames of a session can be judged once enough of them exist.
+    [JsonIgnore] public double HaloInnerGlow { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloOuterGlow { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloNoise { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloStarX { get; init; } = double.NaN;
+    [JsonIgnore] public double HaloStarY { get; init; } = double.NaN;
     public bool HaloComparable => HaloMeasured && double.IsFinite(HaloRatio);
     // Star width against the sharpest frames of the same session.
     public double StarSizeReference { get; init; } = double.NaN;

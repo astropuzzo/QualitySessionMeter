@@ -70,7 +70,7 @@
                 <local:SettingRow Label="Reject a tail of" Unit="% of the star peak"><TextBox Text="{Binding Settings.ShapeMaxTailPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
                 <local:SettingRow Label="Reject a second peak of" Unit="% of the star peak" Help="Close to the star, as after a jump."><TextBox Text="{Binding Settings.ShapeMaxDoublePeakPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
                 <local:SettingRow Label="Reject a distant copy of" Unit="% of the star peak" Help="Repeated beside most stars."><TextBox Text="{Binding Settings.ShapeMaxRemotePeakPercent, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
-                <local:SettingRow Label="Stars to measure" Help="In the centre of the frame, 20 to 200."><TextBox Text="{Binding Settings.ShapeTargetStars, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
+                <local:SettingRow Label="Stars to measure" Help="In the centre of the frame, 60 to 200."><TextBox Text="{Binding Settings.ShapeTargetStars, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
                     </StackPanel>
                 </Expander>
                 <Expander Margin="0,4,0,0" Header="Star width">
@@ -118,7 +118,7 @@
                     <StackPanel Margin="22,4,0,10">
                 <local:SettingRow Label="Frames needed to start" Help="Until then frames are provisional."><TextBox Text="{Binding Settings.MinimumLearningFrames, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
                 <local:SettingRow Label="Frames to compare with" Help="The most recent good ones, 4 to 50."><TextBox Text="{Binding Settings.BaselineWindow, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
-                <local:SettingRow Label="Suggested limits" Help="After enough steady frames QSM works out guiding, star and sky limits for your mount. They are never tighter than the Strict level."><ComboBox SelectedIndex="{Binding Settings.AdaptiveThresholdModeIndex}" Width="260"><ComboBoxItem Content="Off"/><ComboBoxItem Content="Show them in the panel"/><ComboBoxItem Content="Apply them automatically"/></ComboBox></local:SettingRow>
+                <local:SettingRow Label="Suggested limits" Help="After enough steady frames QSM works out guiding, star and sky limits for your mount. They are never tighter than the Strict level."><ComboBox SelectedIndex="{Binding Settings.AdaptiveThresholdModeIndex}" Width="260"><ComboBoxItem Content="Off"/><ComboBoxItem Content="Show them in the panel"/></ComboBox></local:SettingRow>
                 <local:SettingRow Label="Steady frames needed"><TextBox Text="{Binding Settings.CalibrationWindow, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>
                 <TextBlock Text="A suggestion can never go above:" TextWrapping="Wrap" MaxWidth="770" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                 <local:SettingRow Label="Guide average error" Unit="arcseconds"><TextBox Text="{Binding Settings.AutoSafetyMaxGuideRms, UpdateSourceTrigger=LostFocus}"/></local:SettingRow>

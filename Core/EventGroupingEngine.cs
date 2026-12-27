@@ -50,7 +50,8 @@ public sealed class EventGroupingEngine {
             }
 
             var gapMinutes = Math.Max(0, (frame.TimestampUtc - active.EndUtc).TotalMinutes);
-            bool withinTemporalWindow = gapMinutes <= 12.0;
+            // Start to start, so a long exposure must not end the episode by itself.
+            bool withinTemporalWindow = gapMinutes <= 12.0 + frame.ExposureSeconds / 60;
             bool sameFamily = AreCompatible(active.Type, type);
 
             if (withinTemporalWindow && healthyGap == 0) {

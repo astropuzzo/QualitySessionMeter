@@ -44,6 +44,7 @@ public sealed class SessionStore {
             results.Clear();
             sessionFolder = null;
             sessionCreatedUtc = default;
+            csvIncomplete = false;
             StorageWarning = "";
         }
         eventGrouping.Reset();
@@ -70,13 +71,28 @@ public sealed class SessionStore {
     }
 
     public async Task AppendAsync(FrameQualityResult result) {
+        Add(result);
+        await WriteAsync(result, summary: true);
+    }
+
+    public void Add(FrameQualityResult result) {
         lock (sync) results.Add(result);
         eventGrouping.Add(result);
+    }
 
+    private bool csvIncomplete;
+
+    /// <param name="summary">False while more frames wait: the table row is written now, the report with the last of them.</param>
+    public async Task WriteAsync(FrameQualityResult result, bool summary) {
         await ioLock.WaitAsync();
         try {
             EnsureSession(result);
-            await AppendCsvAsync(result);
+            // A row that could not be written, for example while the table was open in Excel, is recovered with the next frame.
+            bool complete = !csvIncomplete;
+            csvIncomplete = true;
+            if (complete) await AppendCsvAsync(result); else await RewriteCsvAsync(Results);
+            csvIncomplete = false;
+            if (!summary) return;
             await WriteSummaryAsync();
             await WriteEventsCsvAsync();
             await WriteSvgAsync();

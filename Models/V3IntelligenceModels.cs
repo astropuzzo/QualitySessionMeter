@@ -2,8 +2,7 @@ namespace NINA.Plugin.QualitySessionMeter.Models;
 
 public enum AdaptiveThresholdMode {
     Off = 0,
-    SuggestOnly = 1,
-    Automatic = 2
+    SuggestOnly = 1
 }
 
 public sealed record CalibrationSuggestion {

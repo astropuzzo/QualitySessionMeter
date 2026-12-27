@@ -35,14 +35,15 @@ public sealed class QualitySessionRuntime : IDisposable {
     public string SessionStorageError { get; private set; } = "";
     private readonly SemaphoreSlim processingLock = new(1, 1);
     private readonly object controlSync = new();
-    private readonly HashSet<string> controlTokens = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTime> controlTokens = new(StringComparer.Ordinal);
+    private readonly FieldNames fieldNames = new();
     private readonly HashSet<string> reservedControlTokens = new(StringComparer.Ordinal);
     private readonly object sourceSync = new();
     private readonly List<PendingFrameSource> pendingSources = new();
-    private readonly HashSet<string> appliedCalibrationContexts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> ignoredCalibrationContexts = new(StringComparer.OrdinalIgnoreCase);
     private IWeatherDataMediator weatherDataMediator;
     private int frameIndex;
+    private int waitingFrames;
     private bool disposed;
     private CalibrationSuggestion currentCalibrationSuggestion = new();
 
@@ -88,7 +89,7 @@ public sealed class QualitySessionRuntime : IDisposable {
     public string ArmSequencerControl() {
         if (!settings.Enabled) return "";
         var token = Guid.NewGuid().ToString("N");
-        lock (controlSync) controlTokens.Add(token);
+        lock (controlSync) controlTokens[token] = DateTime.UtcNow;
         Logger.Info($"QualitySessionMeter: armed Valid Frame Target block {token[..8]}.");
         return token;
     }
@@ -117,7 +118,6 @@ public sealed class QualitySessionRuntime : IDisposable {
         var suggestion = currentCalibrationSuggestion;
         if (suggestion?.Available != true) return;
         CalibrationSuggestionEngine.Apply(suggestion, settings);
-        appliedCalibrationContexts.Add(suggestion.Context ?? "");
         currentCalibrationSuggestion = suggestion.AsApplied();
         Logger.Info($"QualitySessionMeter calibration applied for {suggestion.Context}: RMS {settings.MaxGuideRms:0.00}, excursion {settings.ExcursionThreshold:0.00}, hard {settings.HardExcursionThreshold:0.00}, star loss {settings.MaxStarLossPercent:0.0}%, bg +{settings.MaxBackgroundIncreasePercent:0.0}/-{settings.MaxBackgroundDecreasePercent:0.0}%.");
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
@@ -131,9 +131,11 @@ public sealed class QualitySessionRuntime : IDisposable {
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool TryReserveControlToken(out string token) {
+    // A frame still being saved when a block starts was exposed before it and does not belong to it.
+    private bool TryReserveControlToken(DateTime exposureStartUtc, out string token) {
         lock (controlSync) {
-            token = controlTokens.FirstOrDefault(x => !reservedControlTokens.Contains(x)) ?? "";
+            token = controlTokens.Where(t => !reservedControlTokens.Contains(t.Key) && (exposureStartUtc == DateTime.MinValue || t.Value <= exposureStartUtc))
+                .OrderBy(t => t.Value).Select(t => t.Key).FirstOrDefault() ?? "";
             if (string.IsNullOrWhiteSpace(token)) return false;
             reservedControlTokens.Add(token);
             return true;
@@ -150,13 +152,14 @@ public sealed class QualitySessionRuntime : IDisposable {
         }
     }
 
-    private FrameSourceInfo CaptureSource(string sequenceTitle) {
-        bool controlled = TryReserveControlToken(out var token);
+    private FrameSourceInfo CaptureSource(string sequenceTitle, DateTime exposureStart) {
+        bool controlled = TryReserveControlToken(NormalizeUtc(exposureStart), out var token);
         var resolved = FrameSourcePolicy.Resolve(
             settings.MonitoringScope,
             controlled,
             sequenceTitle,
-            HasAdvancedSequenceEvidence());
+            // Asking the sequencer can wait on a lock the running block holds, so it is asked only when nothing else tells.
+            !controlled && string.IsNullOrWhiteSpace(sequenceTitle) && HasAdvancedSequenceEvidence());
         return new FrameSourceInfo {
             Kind = resolved.Kind,
             SequenceTitle = resolved.SequenceTitle,
@@ -203,7 +206,7 @@ public sealed class QualitySessionRuntime : IDisposable {
 
         var meta = e.Image.RawImageData.MetaData;
         var raw = e.Image.RawImageData;
-        var source = CaptureSource(meta.Sequence?.Title ?? "");
+        var source = CaptureSource(meta.Sequence?.Title ?? "", meta.Image.ExposureStart);
         // Geometry belongs to acquisition metadata and survives disabled or unavailable pixel analysis.
         source.ImageWidth = raw.Properties.Width;
         source.ImageHeight = raw.Properties.Height;
@@ -260,7 +263,9 @@ public sealed class QualitySessionRuntime : IDisposable {
     }
 
     private async Task ProcessImageAsync(ImageSavedEventArgs e, FrameSourceInfo source) {
+        Interlocked.Increment(ref waitingFrames);
         await processingLock.WaitAsync();
+        Interlocked.Decrement(ref waitingFrames);
 
         if (!settings.Enabled) {
             source.ImageSample = null;
@@ -275,13 +280,14 @@ public sealed class QualitySessionRuntime : IDisposable {
             var meta = e.MetaData;
             var start = NormalizeUtc(meta.Image.ExposureStart);
             if (start != DateTime.MinValue) frameTimestampUtc = start;
+            StartNewNightAfterPause(frameTimestampUtc);
 
             var guide = guideCollector.GetExposureMetrics(start, e.Duration, settings.ExcursionThreshold);
             var sample = source.ImageSample;
             string pierSide = meta.Telescope?.SideOfPier.ToString() ?? "Unknown";
 
             var key = new BaselineKey(
-                meta.Target?.Name,
+                fieldNames.Resolve(meta.Target?.Name, meta.Telescope?.Coordinates?.RADegrees ?? double.NaN, meta.Telescope?.Coordinates?.Dec ?? double.NaN),
                 e.Filter ?? meta.FilterWheel?.Filter,
                 e.Duration,
                 meta.Camera?.Gain ?? -1,
@@ -380,8 +386,12 @@ public sealed class QualitySessionRuntime : IDisposable {
                 }
             }
 
+            // The verdict goes out first. A sequence waiting for it must not depend on how fast the report disk is.
+            sessionStore.Add(result);
+            FrameProcessed?.Invoke(this, result);
             try {
-                await sessionStore.AppendAsync(result);
+                // With frames queued up, only the last one of the queue refreshes the report.
+                await sessionStore.WriteAsync(result, summary: Volatile.Read(ref waitingFrames) == 0);
                 SessionStorageError = sessionStore.StorageWarning;
             } catch (Exception ex) {
                 SessionStorageError = "Session report could not be saved: " + ex.Message;
@@ -389,7 +399,6 @@ public sealed class QualitySessionRuntime : IDisposable {
                 // Report I/O must not replace a completed image assessment with an analysis error.
             }
             UpdateCalibrationSuggestion();
-            FrameProcessed?.Invoke(this, result);
 
             try {
                 await ReviewReferenceAsync(key, result);
@@ -415,12 +424,22 @@ public sealed class QualitySessionRuntime : IDisposable {
                 ProbableCause = "Analysis failed",
                 MonitorOnly = settings.MonitorOnly
             };
-            try { await sessionStore.AppendAsync(result); } catch { }
+            sessionStore.Add(result);
             FrameProcessed?.Invoke(this, result);
+            try { await sessionStore.WriteAsync(result, summary: true); } catch (Exception io) { Logger.Warning($"QualitySessionMeter report not written: {io.Message}"); }
         } finally {
             source.ImageSample = null;
             processingLock.Release();
         }
+    }
+
+    // N.I.N.A. often stays open for days. After six hours without a frame the references start again, and so does the report.
+    private void StartNewNightAfterPause(DateTime frameTimeUtc) {
+        var last = sessionStore.Results.LastOrDefault();
+        if (last == null || frameTimeUtc - last.TimestampUtc <= TimeSpan.FromHours(6)) return;
+        sessionStore.Reset();
+        SessionStorageError = "";
+        SessionReset?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task ReviewReferenceAsync(BaselineKey key, FrameQualityResult latest) {
@@ -465,13 +484,6 @@ public sealed class QualitySessionRuntime : IDisposable {
         var suggestion = calibrationEngine.Evaluate(sessionStore.Results, settings);
         if (suggestion.Available && ignoredCalibrationContexts.Contains(suggestion.Context)) suggestion = new CalibrationSuggestion();
 
-        if (settings.AdaptiveThresholdMode == AdaptiveThresholdMode.Automatic &&
-            suggestion.Available &&
-            !appliedCalibrationContexts.Contains(suggestion.Context)) {
-            CalibrationSuggestionEngine.Apply(suggestion, settings);
-            appliedCalibrationContexts.Add(suggestion.Context);
-            Logger.Info($"QualitySessionMeter automatically applied bounded calibration for {suggestion.Context}.");
-        }
         if (suggestion.Available && CalibrationSuggestionEngine.IsInEffect(suggestion, settings)) suggestion = suggestion.AsApplied();
         currentCalibrationSuggestion = suggestion;
         CalibrationSuggestionChanged?.Invoke(this, EventArgs.Empty);
@@ -486,14 +498,10 @@ public sealed class QualitySessionRuntime : IDisposable {
             sessionStore.Reset();
             SessionStorageError = "";
             Interlocked.Exchange(ref frameIndex, 0);
-            appliedCalibrationContexts.Clear();
             ignoredCalibrationContexts.Clear();
             currentCalibrationSuggestion = new CalibrationSuggestion();
             lock (sourceSync) pendingSources.Clear();
-            lock (controlSync) {
-                controlTokens.Clear();
-                reservedControlTokens.Clear();
-            }
+            fieldNames.Clear();
         } finally {
             processingLock.Release();
         }

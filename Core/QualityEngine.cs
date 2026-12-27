@@ -63,7 +63,8 @@ public sealed class QualityEngine {
         bool guideAvailable = (!settings.EnableGuideRms || rmsAvailable)
             && (!settings.EnableHardExcursion || peakAvailable)
             && (!settings.EnableSustainedExcursion || (peakAvailable && durationAvailable));
-        bool starDataAvailable = input.StarCount >= 0;
+        // Zero detected stars while QSM measures plenty of them is a detector that does not work here, not a covered sky.
+        bool starDataAvailable = input.StarCount > 0 || (input.StarCount == 0 && !(input.ImageEvidence?.Available == true && (input.Baseline?.StarSamples ?? 0) == 0));
         bool backgroundDataAvailable = double.IsFinite(input.BackgroundMedian) && input.BackgroundMedian > 0;
 
         // A mount that is not guided has nothing to report; asking for guide data would put every frame up for review.

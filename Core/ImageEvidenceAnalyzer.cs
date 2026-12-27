@@ -47,7 +47,7 @@ public static class ImageEvidenceAnalyzer {
             for(int y=top/step*step;y<bottom-step*2;y+=sy)for(int x=left/step*step;x<right-step*2;x+=sx) {
                 double v=ReadCell(x,y);values.Add(v);differences.Add(Math.Abs(v-ReadCell(x+step,y)));differences.Add(Math.Abs(v-ReadCell(x,y+step)));
             }
-            grid.Add(new BackgroundTileEvidence(gy*5+gx,(gx+.5)/5,(gy+.5)/5,Median(values),1.04836*Median(differences),values.Count));
+            grid.Add(new BackgroundTileEvidence(gy*5+gx,(gx+.5)/5,(gy+.5)/5,Median(values),LocalPixelBackground.NoiseFrom(differences),values.Count));
         }
         return new ImageSample(copy, w, h) { PixelsPerSample = step, ArcsecPerSample = arcsecPerPixel * step, OuterFields = outer.ToArray(),
             SourceWidth=width,SourceHeight=height,BackgroundGrid=grid.ToArray(),BrightStars=BrightStarGlowMeter.Measure(pixels,width,height,bayer) };

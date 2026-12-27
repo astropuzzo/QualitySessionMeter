@@ -18,6 +18,8 @@ public sealed class ReferenceReview {
     private readonly Dictionary<int, SavedFrame> inputs = new();
     private readonly Dictionary<BaselineKey, List<int>> provisional = new();
     private readonly Dictionary<BaselineKey, List<int>> betterRuns = new();
+    private readonly Dictionary<BaselineKey, List<int>> lostRuns = new();
+    private readonly HashSet<int> firstFramesJudged = new();
     private readonly Dictionary<BaselineKey, ReferenceValidation.Reference> anchors = new();
     private readonly Dictionary<BaselineKey, DateTime> lastRecorded = new();
 
@@ -30,7 +32,7 @@ public sealed class ReferenceReview {
     public void Record(BaselineKey key, FrameQualityInput input, FrameQualityResult result, bool couldTrain) {
         if (input.TimestampUtc != DateTime.MinValue) {
             if (lastRecorded.TryGetValue(key, out var previousTime) && input.TimestampUtc - previousTime > TimeSpan.FromHours(6)) {
-                provisional.Remove(key); betterRuns.Remove(key); anchors.Remove(key);
+                provisional.Remove(key); betterRuns.Remove(key); lostRuns.Remove(key); anchors.Remove(key);
                 foreach (int index in inputs.Where(f => f.Value.Key.Equals(key)).Select(f => f.Key).ToArray()) inputs.Remove(index);
             }
             lastRecorded[key] = input.TimestampUtc;
@@ -42,21 +44,25 @@ public sealed class ReferenceReview {
             inputs.Remove(oldest);
             foreach (var list in provisional.Values) list.Remove(oldest);
             foreach (var list in betterRuns.Values) list.Remove(oldest);
+            foreach (var list in lostRuns.Values) list.Remove(oldest);
         }
         if (result.Status == FrameStatus.Learning) List(provisional, key).Add(result.FrameIndex);
     }
 
-    public void Clear() { inputs.Clear(); provisional.Clear(); betterRuns.Clear(); anchors.Clear(); lastRecorded.Clear(); }
+    public void Clear() { inputs.Clear(); provisional.Clear(); betterRuns.Clear(); lostRuns.Clear(); firstFramesJudged.Clear(); anchors.Clear(); lastRecorded.Clear(); }
     public int ProvisionalCount(BaselineKey key) => provisional.TryGetValue(key, out var ids) ? ids.Count : 0;
 
     public List<FrameReclassification> Review(BaselineKey key, FrameQualityResult latest, IReadOnlyList<FrameQualityResult> session, QualitySettings settings) {
         var changes = new Dictionary<int, FrameReclassification>();
         if (ProvisionalCount(key) > 0) {
             var snapshot = baseline.GetSnapshot(key, settings.MinimumLearningFrames);
-            bool mature = (!settings.EnableStarCount || snapshot.StarsReady) && (!settings.EnableBackground || snapshot.BackgroundReady);
+            bool mature = (!settings.EnableStarCount || snapshot.StarsReady || !HasStarCounts(key)) && (!settings.EnableBackground || snapshot.BackgroundReady);
             if (mature) ValidateProvisional(key, session, settings, changes);
         }
-        var effective = session.Select(r => changes.TryGetValue(r.FrameIndex, out var change) ? change.Result : r).ToArray();
+        FrameQualityResult[] Effective() => session.Select(r => changes.TryGetValue(r.FrameIndex, out var change) ? change.Result : r).ToArray();
+        RecoverLostReference(key, changes.TryGetValue(latest.FrameIndex, out var judged) ? judged.Result : latest, Effective(), settings, changes);
+        JudgeFirstFrames(key, Effective(), settings, changes);
+        var effective = Effective();
         var effectiveLatest = changes.TryGetValue(latest.FrameIndex, out var revision) ? revision.Result : latest;
         if (effectiveLatest.Status != FrameStatus.Error && effectiveLatest.Status != FrameStatus.Learning)
             ReviewBetterConditions(key, effectiveLatest, effective, settings, changes);
@@ -77,7 +83,7 @@ public sealed class ReferenceReview {
         // Smooth startup trajectories keep their original chronological photometry.
         var comparison = selectedIds.Count < frames.Count ? frames.Where(f => selectedIds.Contains(f.FrameIndex)).ToArray() : null;
         var reviewed = frames.Select(f => Reevaluate(key, f, reference, epoch, settings, comparison)).ToArray();
-        bool mature = (!settings.EnableStarCount || reviewed.Count(f => ExposureAssessment.CanTrainStarCount(f.Result)) >= settings.MinimumLearningFrames)
+        bool mature = (!settings.EnableStarCount || !HasStarCounts(key) || reviewed.Count(f => ExposureAssessment.CanTrainStarCount(f.Result)) >= settings.MinimumLearningFrames)
             && (!settings.EnableBackground || reviewed.Count(f => ExposureAssessment.CanTrainBackground(f.Result)) >= settings.MinimumLearningFrames);
         if (mature) {
             ids.Clear();
@@ -114,7 +120,7 @@ public sealed class ReferenceReview {
         if (reference.Samples < settings.MinimumLearningFrames) return;
         int firstRun = runFrames.Min(f => f.FrameIndex);
         var earlier = Frames(session, inputs.Where(x => x.Value.Key.Equals(key) && x.Key < firstRun).Select(x => x.Key));
-        int protectedThrough = TrustedGradualEnd(earlier, settings);
+        int protectedThrough = Math.Max(TrustedGradualEnd(earlier, settings), LastPauseEnd(earlier, runFrames[0]));
         DateTime epoch = runFrames.Max(f => f.TimestampUtc).AddTicks(1);
         var revisedRun = runFrames.Select(f => Reevaluate(key, f, reference, epoch, settings, runFrames)).ToArray();
         // A replacement is a persistent level, not an alternating signal population.
@@ -155,16 +161,21 @@ public sealed class ReferenceReview {
                 // Old-reference transparency flags must not suppress their independent
                 // cross-comparison. The revised population is vetted before Rebuild.
                 if (frame.Status is FrameStatus.Rejected or FrameStatus.Error
-                    || !frame.ImageEvidence.HasRescueMargin) continue;
+                    || !frame.ImageEvidence.Available || frame.ImageEvidence.Compromised) continue;
                 var evidence = inputs[frame.FrameIndex].Input.ImageEvidence;
                 if (evidence == null) continue;
                 verifier.AddEvidenceReference(key, evidence, frame.Status==FrameStatus.Learning?FrameStatus.Learning:FrameStatus.Accepted,
                     epoch, evidence.PierSide, settings.BaselineWindow);
             }
-            image = verifier.CompareReference(key, image, epoch, image.PierSide).WithShapeVerdictFrom(image).WithHaloDetail().WithStarSizeDetail();
+            image = verifier.CompareReference(key, image, epoch, image.PierSide).WithShapeVerdictFrom(image).WithHaloDetail().WithStarSizeDetail().WithSignalWeightDetail();
         }
         var revisedInput = input.WithBaseline(reference.ToSnapshot(input.TimestampUtc), image);
-        var next = engine.Evaluate(revisedInput, settings);
+        return new Reviewed(previous, Judge(previous, revisedInput, settings), revisedInput);
+    }
+
+    /// <summary>A new verdict for a frame already recorded. What is not a measurement stays as it was at capture.</summary>
+    private FrameQualityResult Judge(FrameQualityResult previous, FrameQualityInput input, QualitySettings settings) {
+        var next = engine.Evaluate(input, settings);
         next.SourceKind = previous.SourceKind; next.SequenceTitle = previous.SequenceTitle;
         next.QsmControlled = previous.QsmControlled; next.FileActionEligible = previous.FileActionEligible;
         next.ProvenanceFrozen = previous.ProvenanceFrozen; next.QsmControlToken = previous.QsmControlToken;
@@ -178,7 +189,118 @@ public sealed class ReferenceReview {
         next.SkyQuality = previous.SkyQuality; next.AmbientTemperature = previous.AmbientTemperature;
         next.DewPoint = previous.DewPoint; next.EnvironmentalHint = previous.EnvironmentalHint;
         next.ReferenceRevised = true;
-        return new Reviewed(previous, next, revisedInput);
+        return next;
+    }
+
+    private bool HasStarCounts(BaselineKey key) => inputs.Values.Any(f => f.Key.Equals(key) && f.Input.StarCount > 0);
+
+    // After a pause the target stands elsewhere in the sky, so more stars than before the pause are not a clearing.
+    private static int LastPauseEnd(IReadOnlyList<FrameQualityResult> earlier, FrameQualityResult next) {
+        for (int i = earlier.Count - 1; i >= 0; i--) {
+            var after = i + 1 < earlier.Count ? earlier[i + 1] : next;
+            if ((after.TimestampUtc - earlier[i].TimestampUtc).TotalSeconds > Math.Max(1800, 3 * earlier[i].ExposureSeconds)) return earlier[i].FrameIndex;
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// The reference can become useless: broken cloud in the first frames, a flip the mount did not report, a new framing.
+    /// Every later frame then disagrees with it and none may replace it. When several frames in a row disagree with the
+    /// reference but agree with each other, they are the reference.
+    /// </summary>
+    private void RecoverLostReference(BaselineKey key, FrameQualityResult latest, IReadOnlyList<FrameQualityResult> session, QualitySettings settings, Dictionary<int, FrameReclassification> changes) {
+        if (stellar == null || !settings.ImageEvidenceEnabled) return;
+        var run = List(lostRuns, key);
+        // A frame ruined by guiding says nothing about the sky either way.
+        if (latest.Status == FrameStatus.Rejected && latest.RejectReasons.All(r => r.Contains("GUIDE") || r == "STAR_SHAPE_CONFIRMED")) return;
+        // More stars and a darker sky are a clearing, which also changes the verdict of the frames before it. That is handled apart.
+        bool clearing = anchors.TryGetValue(key, out var anchor) && ReferenceValidation.ShowsBetterConditions(latest, anchor, settings);
+        if (clearing || !DisagreesWithReferenceOnly(latest)) { run.Clear(); return; }
+        if (!run.Contains(latest.FrameIndex)) run.Add(latest.FrameIndex);
+        int needed = Math.Max(4, settings.MinimumLearningFrames);
+        if (run.Count < needed) return;
+        var frames = Frames(session, run);
+        var reference = frames.Count < needed ? default : ReferenceValidation.Build(Candidates(frames), settings);
+        DateTime epoch = frames.Count > 0 ? frames.Max(f => f.TimestampUtc).AddTicks(1) : default;
+        var revised = reference.Samples < needed ? Array.Empty<Reviewed>() : frames.Select(f => Reevaluate(key, f, reference, epoch, settings, frames)).ToArray();
+        static bool Agrees(ImageEvidence e) => e.PhotometryAvailable && !e.SpatialSignalInconsistent && e.RelativeFlux is >= .8 and <= 1.25
+            && e.Regions.All(r => !r.PhotometryAvailable || r.RelativeFlux is >= .8 and <= 1.25);
+        if (revised.Length < needed || revised.Any(r => !Agrees(r.Result.ImageEvidence) || (r.Result.StarCount > 0 && !ExposureAssessment.CanTrainStarCount(r.Result)))) {
+            run.RemoveAt(0);
+            return;
+        }
+        int first = frames[0].FrameIndex;
+        var waiting = Frames(session, List(provisional, key).Where(i => i < first)).Select(f => Reevaluate(key, f, reference, epoch, settings, frames)).ToArray();
+        var reviewed = waiting.Concat(revised).ToArray();
+        foreach (var frame in reviewed) AddChange(changes, frame.Previous, frame.Result);
+        List(provisional, key).RemoveAll(i => reviewed.Any(r => r.Result.FrameIndex == i));
+        run.Clear();
+        List(betterRuns, key).Clear();
+        anchors[key] = reference;
+        Rebuild(key, reviewed, session, settings, first - 1);
+        Logger.Info($"QualitySessionMeter replaced a reference that {revised.Length} consistent frames disagreed with.");
+    }
+
+    private static bool DisagreesWithReferenceOnly(FrameQualityResult frame) {
+        var image = frame.ImageEvidence;
+        if (frame.Status == FrameStatus.Error || frame.RejectReasons.Count > 0 || !image.Available || image.Compromised || image.Catalog.Length < 20) return false;
+        if (frame.ReviewReasons.Any(r => r is "STELLAR_HALO" or "TRANSPARENCY_CHANGE" or "COUNT_SIGNAL_MISMATCH" or "STAR_COUNT_DROP")) return false;
+        // Uneven light with a real loss is a passing cloud, not a poor reference.
+        return frame.ReviewReasons.Contains("SIGNAL_COMPARISON_FAILED")
+            || (frame.ReviewReasons.Contains("SPATIAL_SIGNAL_VARIATION") && image.RelativeFlux >= .8 && image.RegionalSignalUpperMinimum >= .65);
+    }
+
+    /// <summary>
+    /// The first seven frames had too few before them to be judged on width, halo and signal weight. With eight frames each of
+    /// the first seven is judged against the other seven, so a halo at the start of the night does not slip through.
+    /// </summary>
+    private void JudgeFirstFrames(BaselineKey key, IReadOnlyList<FrameQualityResult> session, QualitySettings settings, Dictionary<int, FrameReclassification> changes) {
+        if (!settings.ImageEvidenceEnabled) return;
+        const int enough = StarSizeReferenceEngine.MinimumRejectFrames;
+        var context = key with { PierSide = "" };
+        var frames = new List<(int Index, SavedFrame Saved)>();
+        // Back to the last six-hour pause, where the comparisons start again.
+        foreach (var f in inputs.Where(f => (f.Value.Key with { PierSide = "" }).Equals(context)).OrderByDescending(f => f.Value.Input.TimestampUtc)) {
+            if (frames.Count > 0 && frames[^1].Saved.Input.TimestampUtc - f.Value.Input.TimestampUtc > TimeSpan.FromHours(6)) break;
+            frames.Add((f.Key, f.Value));
+            if (frames.Count > enough + 1) return;
+        }
+        if (frames.Count != enough + 1) return;
+        frames.Reverse();
+        if (!firstFramesJudged.Add(frames[0].Index)) return;
+        var results = session.ToDictionary(r => r.FrameIndex);
+        var revised = new List<(BaselineKey Key, Reviewed Frame)>();
+        foreach (var (index, saved) in frames.Take(enough)) {
+            if (!results.TryGetValue(index, out var previous) || saved.Input.ImageEvidence is not { Available: true } image) continue;
+            var others = frames.Where(f => f.Index != index && f.Saved.Input.ImageEvidence?.Available == true).Select(f => f.Saved).ToArray();
+            var widths = others.Select(o => o.Input.ImageEvidence.FwhmPixels).Where(w => w > 0).ToArray();
+            if (widths.Length >= StarSizeReferenceEngine.MinimumReferenceFrames && image.FwhmPixels > 0) {
+                double sharpest = StarSizeReferenceEngine.Sharpest(widths);
+                image = image with { StarSizeReference = sharpest, StarSizeRatio = image.FwhmPixels / sharpest, StarSizeReferenceFrames = widths.Length };
+            }
+            var weights = others.Select(o => o.Input.ImageEvidence.SignalWeight).Where(w => w > 0).ToArray();
+            // Saved nights already gave some frames a better comparison than this one.
+            if (weights.Length >= SignalWeightReferenceEngine.MinimumReferenceFrames && image.SignalWeight > 0 && image.SignalWeightReferenceFrames < enough) {
+                double best = SignalWeightReferenceEngine.BestOf(weights);
+                image = image with { SignalWeightReference = best, SignalWeightRatio = image.SignalWeight / best, SignalWeightReferenceFrames = weights.Length };
+            }
+            var glows = others.Where(o => string.Equals(o.Key.PierSide, saved.Key.PierSide, StringComparison.OrdinalIgnoreCase)).Select(o => o.Input.ImageEvidence)
+                .Where(e => e.HaloMeasured && !e.Compromised && Math.Abs(e.HaloStarX - image.HaloStarX) < 200 && Math.Abs(e.HaloStarY - image.HaloStarY) < 200).ToArray();
+            if (glows.Length >= HaloReferenceEngine.MinimumReferenceFrames && image.HaloMeasured) {
+                double clean = HaloReferenceEngine.CleanLevel(glows.Select(e => e.HaloIndex));
+                image = image with { HaloReferenceIndex = clean, HaloRatio = image.HaloIndex / clean, HaloReferenceFrames = glows.Length,
+                    HaloSignificant = HaloReferenceEngine.IsSignificant(image.HaloInnerGlow, image.HaloOuterGlow, image.HaloNoise, clean) };
+            }
+            var input = saved.Input.WithBaseline(saved.Input.Baseline, image.WithHaloDetail().WithStarSizeDetail().WithSignalWeightDetail());
+            var next = Judge(previous, input, settings);
+            inputs[index] = saved with { Input = input };
+            if (next.Status == previous.Status && next.RejectReasons.SequenceEqual(previous.RejectReasons) && next.ReviewReasons.SequenceEqual(previous.ReviewReasons)) continue;
+            if (next.Status == FrameStatus.Rejected) List(provisional, saved.Key).Remove(index);
+            AddChange(changes, previous, next);
+            revised.Add((saved.Key, new Reviewed(previous, next, input)));
+        }
+        foreach (var group in revised.GroupBy(r => r.Key))
+            Rebuild(group.Key, group.Select(r => r.Frame), session, settings);
     }
 
     private void SeedPhotometry(BaselineKey key, IEnumerable<FrameQualityResult> frames, QualitySettings settings) {

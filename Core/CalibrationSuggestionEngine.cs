@@ -17,7 +17,6 @@ public sealed class CalibrationSuggestionEngine {
             .Where(x => x.SharesContextWith(last))
             .Where(x => x.Status == FrameStatus.Accepted)
             .Where(x => x.OverallQuality >= 80)
-            .Where(x => double.IsNaN(x.ConfidenceScore) || x.ConfidenceScore >= 70)
             .TakeLast(Math.Max(settings.CalibrationWindow, 8))
             .ToArray();
 

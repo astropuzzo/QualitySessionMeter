@@ -191,7 +191,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     public AdaptiveThresholdMode AdaptiveThresholdMode {
         // Simple mode has fixed levels, so there is nothing to suggest.
         get => IsSimple ? NINA.Plugin.QualitySessionMeter.Models.AdaptiveThresholdMode.Off
-            : (AdaptiveThresholdMode)Clamp(accessor.GetValueInt32(nameof(AdaptiveThresholdMode), (int)NINA.Plugin.QualitySessionMeter.Models.AdaptiveThresholdMode.SuggestOnly), 0, 2);
+            : (AdaptiveThresholdMode)Clamp(accessor.GetValueInt32(nameof(AdaptiveThresholdMode), (int)NINA.Plugin.QualitySessionMeter.Models.AdaptiveThresholdMode.SuggestOnly), 0, 1);
         set { accessor.SetValueInt32(nameof(AdaptiveThresholdMode), Clamp((int)value, 0, 2)); Raise(); Raise(nameof(AdaptiveThresholdModeIndex)); }
     }
     public int AdaptiveThresholdModeIndex { get => (int)AdaptiveThresholdMode; set => AdaptiveThresholdMode = (AdaptiveThresholdMode)Clamp(value, 0, 2); }
@@ -237,8 +237,8 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         set { SetRule(nameof(ImageEvidenceEnabled), value); }
     }
     public int ShapeTargetStars {
-        get => IsSimple ? 100 : Clamp(accessor.GetValueInt32(nameof(ShapeTargetStars), 100), 20, 200);
-        set { accessor.SetValueInt32(nameof(ShapeTargetStars), Clamp(value, 20, 200)); Raise(); }
+        get => IsSimple ? 100 : Clamp(accessor.GetValueInt32(nameof(ShapeTargetStars), 100), 60, 200);
+        set { accessor.SetValueInt32(nameof(ShapeTargetStars), Clamp(value, 60, 200)); Raise(); }
     }
     public bool RejectSignalDegradation {
         get => Rule(nameof(RejectSignalDegradation));
