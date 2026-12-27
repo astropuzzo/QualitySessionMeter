@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
+using Newtonsoft.Json;
 
 namespace NINA.Plugin.QualitySessionMeter.Core;
 
@@ -77,7 +77,7 @@ public sealed class SignalWeightHistory {
         if (best != null) return;
         best = new();
         if (path == null || !File.Exists(path)) return;
-        try { best = JsonSerializer.Deserialize<Dictionary<string, List<Sample>>>(File.ReadAllText(path)) ?? new(); }
+        try { best = QsmJson.Deserialize<Dictionary<string, List<Sample>>>(File.ReadAllText(path)) ?? new(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { best = new(); }
     }
 
@@ -86,7 +86,7 @@ public sealed class SignalWeightHistory {
         try {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(best));
+            File.WriteAllText(temp, QsmJson.Serialize(best));
             File.Move(temp, path, true);
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }

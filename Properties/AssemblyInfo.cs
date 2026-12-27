@@ -2,7 +2,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 
 [assembly: Guid("bf861692-b3de-4fdc-8a74-d2b97434f49d")]
-[assembly: AssemblyMetadata("MinimumApplicationVersion", "3.3.0.1057")]
+#if NETFRAMEWORK
+[assembly: AssemblyMetadata("MinimumApplicationVersion", "2.1.0.9001")]
+#else
+[assembly: AssemblyMetadata("MinimumApplicationVersion", "3.1.0.9001")]
+#endif
 [assembly: AssemblyMetadata("License", "Apache-2.0")]
 [assembly: AssemblyMetadata("LicenseURL", "https://www.apache.org/licenses/LICENSE-2.0")]
 [assembly: AssemblyMetadata("Repository", "https://github.com/astropuzzo/QualitySessionMeter")]

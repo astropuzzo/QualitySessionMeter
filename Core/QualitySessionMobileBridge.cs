@@ -1,4 +1,6 @@
+#if !NETFRAMEWORK
 using NINA.Plugin.Interfaces;
+#endif
 using NINA.Plugin.QualitySessionMeter.Models;
 using System;
 using System.Collections.Generic;
@@ -12,7 +14,12 @@ namespace NINA.Plugin.QualitySessionMeter.Core;
 /// Communication stays inside N.I.N.A. through IMessageBroker; QSM does not open another network port.
 /// A companion/server plugin may expose the returned plain Dictionary/List payload through its own API.
 /// </summary>
-public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
+// N.I.N.A. 2 has no message broker. The snapshot is then served only by the web pages.
+public sealed class QualitySessionMobileBridge
+#if !NETFRAMEWORK
+    : ISubscriber, IDisposable
+#endif
+{
     public const int ContractVersion = 1;
     public const string RequestSnapshotTopic = "QualitySessionMeter.ApiV1.RequestSnapshot";
     public const string SnapshotTopic = "QualitySessionMeter.ApiV1.Snapshot";
@@ -20,6 +27,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
     private const int DefaultRecentFrames = 160;
     private const double LiveGuideWindowSeconds = 20;
     private const int MaxLiveGuideSamples = 120;
+#if !NETFRAMEWORK
     private readonly IMessageBroker broker;
     private bool disposed;
 
@@ -45,6 +53,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
 
         await broker.Publish(response);
     }
+#endif
 
     public static IDictionary<string, object> BuildSnapshot() {
         var runtime = QualitySessionRuntimeRegistry.Current;
@@ -323,6 +332,7 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
     private static object JsonNumber(double value) => Finite(value) ? (object)value : null;
     private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
+#if !NETFRAMEWORK
     public void Dispose() {
         if (disposed) return;
         disposed = true;
@@ -350,4 +360,5 @@ public sealed class QualitySessionMobileBridge : ISubscriber, IDisposable {
         public string Topic { get; }
         public object Content { get; }
     }
+#endif
 }

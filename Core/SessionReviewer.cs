@@ -85,8 +85,7 @@ public sealed class SessionReviewer {
 
     public static IReadOnlyList<string> FindImages(string folder) {
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return Array.Empty<string>();
-        // A protected subfolder, as on a drive root, is passed over instead of ending the search.
-        return Directory.EnumerateFiles(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
+        return FileSearch.All(folder, "*")
             .Where(p => ImageHeaderReader.Extensions.Contains(Path.GetExtension(p), StringComparer.OrdinalIgnoreCase))
             // The plugin's own folders hold reports, not frames.
             .Where(p => !p.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part =>

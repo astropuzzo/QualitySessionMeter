@@ -183,11 +183,7 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
                 .FirstOrDefault();
             if (existing != null) return existing;
 
-            try {
-                return tcs.Task.WaitAsync(TimeSpan.FromSeconds(ClassificationTimeoutSeconds)).GetAwaiter().GetResult();
-            } catch (TimeoutException) {
-                return null;
-            }
+            return tcs.Task.Wait(TimeSpan.FromSeconds(ClassificationTimeoutSeconds)) ? tcs.Task.Result : null;
         } finally {
             runtime.FrameProcessed -= handler;
         }

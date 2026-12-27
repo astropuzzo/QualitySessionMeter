@@ -190,9 +190,7 @@ public sealed class QualitySessionRuntime : IDisposable {
 
     private bool HasAdvancedSequenceEvidence() {
         try {
-            if (!sequenceMediator.IsAdvancedSequenceRunning()) return false;
-            var running = sequenceMediator.GetAdvancedSequencerCurrentRunningItems();
-            return running != null && running.Count > 0;
+            return Compatibility.HostApi.IsSequenceRunning(sequenceMediator);
         } catch {
             return false;
         }
@@ -339,7 +337,7 @@ public sealed class QualitySessionRuntime : IDisposable {
                 meta.Camera?.BinY ?? 1,
                 meta.Camera?.Name,
                 meta.Camera?.Offset ?? -1,
-                meta.Camera?.ReadoutModeIndex ?? -1,
+                Compatibility.HostApi.ReadoutMode(meta.Camera),
                 source.ImageWidth,
                 source.ImageHeight,
                 source.SampleStep,

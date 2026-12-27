@@ -106,12 +106,17 @@ public partial class OptionsHelpResources : ResourceDictionary {
 
     private void ChooseSessionFolder(object sender, RoutedEventArgs e) {
         if (sender is not Button button || button.DataContext is not QualitySessionMeterPlugin plugin) return;
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Session reports folder", Multiselect = false };
-        if (System.IO.Directory.Exists(plugin.Settings.SessionOutputDirectory)) dialog.InitialDirectory = plugin.Settings.SessionOutputDirectory;
-        if (dialog.ShowDialog() == true) {
-            plugin.Settings.SessionOutputDirectory = dialog.FolderName;
-            plugin.Settings.SessionStorageModeIndex = 1;
-        }
+        string start = System.IO.Directory.Exists(plugin.Settings.SessionOutputDirectory) ? plugin.Settings.SessionOutputDirectory : "";
+#if NETFRAMEWORK
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = "Session reports folder", SelectedPath = start };
+        string chosen = dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dialog.SelectedPath : null;
+#else
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Session reports folder", Multiselect = false, InitialDirectory = start };
+        string chosen = dialog.ShowDialog() == true ? dialog.FolderName : null;
+#endif
+        if (string.IsNullOrEmpty(chosen)) return;
+        plugin.Settings.SessionOutputDirectory = chosen;
+        plugin.Settings.SessionStorageModeIndex = 1;
     }
 
     private void CopyDashboardAddress(object sender, RoutedEventArgs e) {

@@ -21,7 +21,7 @@ public sealed class GuideCollector : IDisposable {
         if (step == null || disposed) return;
 
         double scale = double.NaN;
-        try { scale = guiderMediator.GetInfo()?.PixelScale ?? double.NaN; } catch { }
+        try { scale = Compatibility.HostApi.GuidePixelScale(guiderMediator); } catch { }
 
         var sample = new GuideSample {
             TimestampUtc = DateTime.UtcNow,

@@ -1,4 +1,3 @@
-using CommunityToolkit.Mvvm.Input;
 using NINA.Equipment.Interfaces.Mediator;
 using NINA.Equipment.Interfaces.ViewModel;
 using PrepareImageParameters = NINA.Core.Utility.PrepareImageParameters;
@@ -328,23 +327,23 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 #endif
         Settings.PropertyChanged += SettingsChanged;
 
-        ResetSessionCommand = new RelayCommand(ResetSession);
-        OpenSessionFolderCommand = new RelayCommand(OpenSessionFolder);
-        OpenReportCommand = new RelayCommand(OpenReport);
-        OpenSelectedRejectedCommand = new AsyncRelayCommand(OpenSelectedRejectedAsync);
-        RestoreSelectedRejectedCommand = new AsyncRelayCommand(RestoreSelectedRejectedAsync);
-        ApplyCalibrationCommand = new RelayCommand(runtime.ApplyCurrentCalibrationSuggestion);
-        ReviewPastSessionCommand = new AsyncRelayCommand(ReviewPastSessionAsync);
-        ShowPastNightCommand = new RelayCommand(ShowPastNight);
-        ShowLiveSessionCommand = new RelayCommand(ShowLiveSession);
-        CancelPastSessionCommand = new RelayCommand(CancelPastSession);
-        OpenPastSessionReportCommand = new RelayCommand(OpenPastSessionReport);
-        OpenPastSessionFolderCommand = new RelayCommand(OpenPastSessionFolder);
-        IgnoreCalibrationCommand = new RelayCommand(runtime.IgnoreCurrentCalibrationSuggestion);
+        ResetSessionCommand = new QsmCommand(ResetSession);
+        OpenSessionFolderCommand = new QsmCommand(OpenSessionFolder);
+        OpenReportCommand = new QsmCommand(OpenReport);
+        OpenSelectedRejectedCommand = new QsmCommand(OpenSelectedRejectedAsync);
+        RestoreSelectedRejectedCommand = new QsmCommand(RestoreSelectedRejectedAsync);
+        ApplyCalibrationCommand = new QsmCommand(runtime.ApplyCurrentCalibrationSuggestion);
+        ReviewPastSessionCommand = new QsmCommand(ReviewPastSessionAsync);
+        ShowPastNightCommand = new QsmCommand(ShowPastNight);
+        ShowLiveSessionCommand = new QsmCommand(ShowLiveSession);
+        CancelPastSessionCommand = new QsmCommand(CancelPastSession);
+        OpenPastSessionReportCommand = new QsmCommand(OpenPastSessionReport);
+        OpenPastSessionFolderCommand = new QsmCommand(OpenPastSessionFolder);
+        IgnoreCalibrationCommand = new QsmCommand(runtime.IgnoreCurrentCalibrationSuggestion);
 #if QSM_DEVELOPMENT
-        RunSyntheticSessionCommand = new AsyncRelayCommand(RunSyntheticSessionAsync);
-        StopSyntheticSessionCommand = new RelayCommand(runtime.StopSyntheticSession);
-        ReturnToLiveCommand = new RelayCommand(ReturnToLive);
+        RunSyntheticSessionCommand = new QsmCommand(RunSyntheticSessionAsync);
+        StopSyntheticSessionCommand = new QsmCommand(runtime.StopSyntheticSession);
+        ReturnToLiveCommand = new QsmCommand(ReturnToLive);
 #endif
     }
 
@@ -383,7 +382,7 @@ public sealed class QualitySessionMeterDockable : DockableVM, IDisposable {
 
         try {
             ReviewMessage = $"Loading {Path.GetFileName(path)} into N.I.N.A. Image…";
-            var data = await imageDataFactory.CreateFromFile(path, 16, false, CancellationToken.None);
+            var data = await Compatibility.HostApi.LoadImage(imageDataFactory, path, false, CancellationToken.None);
             data = FrameReviewImage.Prepare(data, imageDataFactory);
             var rendered = await imagingMediator.PrepareImage(data, new PrepareImageParameters(true, false), CancellationToken.None);
             if (rendered?.Image != null) imagingMediator.SetImage(rendered.Image);

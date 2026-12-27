@@ -199,7 +199,7 @@ public static class HtmlReportWriter {
             v = Math.Clamp(v, min, max);
             double x = frames.Count == 1 ? left + width / 2 : left + i * width / (frames.Count - 1.0);
             double y = top + height * (1 - (v - min) / Math.Max(0.000001, max - min));
-            segment.Add(string.Create(CultureInfo.InvariantCulture, $"{x:0.##},{y:0.##}"));
+            segment.Add(FormattableString.Invariant($"{x:0.##},{y:0.##}"));
         }
         Flush();
     }

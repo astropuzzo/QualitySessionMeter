@@ -17,7 +17,9 @@ namespace NINA.Plugin.QualitySessionMeter;
 [Export(typeof(IPluginManifest))]
 public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChanged {
     private readonly IProfileService profileService;
+#if !NETFRAMEWORK
     private readonly QualitySessionMobileBridge mobileBridge;
+#endif
     private readonly LatestLightPreviewCache previewCache;
     private readonly QualitySessionHttpBridge httpBridge;
     private readonly QualitySessionWebServer webServer;
@@ -64,8 +66,12 @@ public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChang
         IImageSaveMediator imageSaveMediator,
         IGuiderMediator guiderMediator,
         ISequenceMediator sequenceMediator,
+#if NETFRAMEWORK
+        IWeatherDataMediator weatherDataMediator) {
+#else
         IWeatherDataMediator weatherDataMediator,
         IMessageBroker messageBroker) {
+#endif
 
         this.profileService = profileService;
         PluginSettings = new PluginOptionsAccessor(profileService, PluginConstants.Identifier);
@@ -81,8 +87,10 @@ public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChang
         runtime.FrameProcessed += SessionFrameProcessed;
         runtime.SessionReset += SessionReset;
 
+#if !NETFRAMEWORK
         // Read-only in-process companion contract for N.I.N.A. plugins.
         mobileBridge = new QualitySessionMobileBridge(messageBroker);
+#endif
 
         // Capture each real saved LIGHT exactly once. Both web frontends consume this same
         // in-memory JPEG snapshot, so the universal dashboard and OpenAstro cannot diverge.
@@ -140,7 +148,9 @@ public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChang
         webServer?.Dispose();
         httpBridge?.Dispose();
         previewCache?.Dispose();
+#if !NETFRAMEWORK
         mobileBridge?.Dispose();
+#endif
         QualitySessionRuntimeRegistry.DisposeCurrent();
         return base.Teardown();
     }

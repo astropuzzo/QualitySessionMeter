@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <TargetFrameworks>net8.0-windows7.0;net48</TargetFrameworks>
     <OutputType>Library</OutputType>
     <RootNamespace>NINA.Plugin.QualitySessionMeter</RootNamespace>
     <AssemblyName>QualitySessionMeter</AssemblyName>
@@ -17,12 +17,16 @@
     <Description>Real-time subframe quality control, session diagnostics and accepted-frame acquisition for N.I.N.A.</Description>
     <Copyright>Copyright © 2026</Copyright>
     <Platforms>AnyCPU;x64</Platforms>
-    <Version>1.4.4.2</Version>
-    <AssemblyVersion>1.4.4.2</AssemblyVersion>
-    <FileVersion>1.4.4.2</FileVersion>
+    <!-- N.I.N.A. installs the highest version its own version allows: 1.x is for N.I.N.A. 2, 2.x for N.I.N.A. 3. Both have the same features. -->
+    <Version Condition="'$(TargetFramework)' == 'net48'">1.5.0.0</Version>
+    <Version Condition="'$(TargetFramework)' != 'net48'">2.0.0.0</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
+    <NinaPackageVersion Condition="'$(TargetFramework)' == 'net48'">2.1.0.9001</NinaPackageVersion>
+    <NinaPackageVersion Condition="'$(TargetFramework)' != 'net48'">3.1.0.9001</NinaPackageVersion>
     <QsmDevelopmentBuild Condition="'$(QsmDevelopmentBuild)' == ''">false</QsmDevelopmentBuild>
   </PropertyGroup>
 
@@ -30,26 +34,10 @@
     <DefineConstants>$(DefineConstants);QSM_DEVELOPMENT</DefineConstants>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Remove="QualitySessionMeter.SyntheticCheck\**\*.cs" />
-    <Compile Remove="QualitySessionMeter.AssessmentCheck\**\*.cs" />
-    <None Remove="QualitySessionMeter.AssessmentCheck\**\*" />
-    <EmbeddedResource Remove="QualitySessionMeter.AssessmentCheck\**\*" />
-    <Page Remove="QualitySessionMeter.AssessmentCheck\**\*.xaml" />
-    <None Remove="QualitySessionMeter.SyntheticCheck\**\*" />
-    <Compile Remove="QualitySessionMeter.VisualHarness\**\*.cs" />
-    <EmbeddedResource Remove="QualitySessionMeter.VisualHarness\**\*" />
-    <None Remove="QualitySessionMeter.VisualHarness\**\*" />
-    <Page Remove="QualitySessionMeter.VisualHarness\**\*.xaml" />
-    <Compile Remove="QualitySessionMeter.VisualSlices\**\*.cs" />
-    <EmbeddedResource Remove="QualitySessionMeter.VisualSlices\**\*" />
-    <None Remove="QualitySessionMeter.VisualSlices\**\*" />
-    <Page Remove="QualitySessionMeter.VisualSlices\**\*.xaml" />
-    <Compile Remove="QualitySessionMeter.DispatcherCheck\**\*.cs" />
-    <EmbeddedResource Remove="QualitySessionMeter.DispatcherCheck\**\*" />
-    <None Remove="QualitySessionMeter.DispatcherCheck\**\*" />
-    <Page Remove="QualitySessionMeter.DispatcherCheck\**\*.xaml" />
-  </ItemGroup>
+  <!-- The check projects live in subfolders and are never part of the plugin. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);QualitySessionMeter.*\**;artifacts\**;replay\**;field-review\**;codex-chats\**;docs\**;tools\**</DefaultItemExcludes>
+  </PropertyGroup>
 
   <ItemGroup Condition="'$(QsmDevelopmentBuild)' != 'true'">
     <Compile Remove="Synthetic\**\*.cs" />
@@ -59,6 +47,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="NINA.Plugin" Version="3.3.0.1057-nightly" />
+    <PackageReference Include="NINA.Plugin" Version="$(NinaPackageVersion)" Condition="'$(TargetFramework)' == 'net8.0-windows7.0'" />
+    <PackageReference Include="NINA.Plugin" Version="$(NinaPackageVersion)" Condition="'$(TargetFramework)' == 'net48'" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" Condition="'$(TargetFramework)' == 'net48'" />
+    <Reference Include="System.Windows.Forms" Condition="'$(TargetFramework)' == 'net48'" />
   </ItemGroup>
 </Project>

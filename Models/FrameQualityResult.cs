@@ -40,7 +40,7 @@ public sealed class FrameQualityResult {
     public bool QsmControlled { get; set; }
     public bool FileActionEligible { get; set; }
     public bool ProvenanceFrozen { get; set; }
-    [System.Text.Json.Serialization.JsonIgnore]
+    [Newtonsoft.Json.JsonIgnore]
     public string QsmControlToken { get; set; } = "";
 
     public int StarCount { get; set; } = -1;
