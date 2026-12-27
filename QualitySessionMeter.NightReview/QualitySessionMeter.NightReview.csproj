@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the plugin's own past-night review on real folders, outside N.I.N.A. Image files are only read. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows7.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1701;NU1603;MSB3277</NoWarn>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\QualitySessionMeter.csproj" AdditionalProperties="QsmDevelopmentBuild=false" /></ItemGroup>
+</Project>

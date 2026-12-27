@@ -110,10 +110,11 @@ public sealed class SessionReviewer {
 
         var previous = PreviousSessionReport.Load(PreviousSessionReport.Find(folder));
         var settings = liveSettings.CreateReviewCopy();
+        double scale = frames.Select(f => f.Header.ArcsecPerPixel / f.Header.BinX).FirstOrDefault(s => s > 0);
+        if (scale > 0) settings.SetImageScale(scale);
         // Guide errors exist only in an earlier report. Judging some frames on guiding and not others
         // would make two verdicts of the same night incomparable, so it is all frames or none.
         bool guiding = frames.All(f => previous.TryGetValue(PreviousSessionReport.Key(f.Path), out var row) && row.HasGuideData);
-        if (!guiding) { settings.EnableGuideRms = false; settings.EnableSustainedExcursion = false; settings.EnableHardExcursion = false; }
 
         var engine = new QualityEngine(); var stellar = new StellarAnalysisPipeline(earlierNights); var baseline = new BaselineEngine();
         var review = new ReferenceReview(baseline, engine, stellar);
@@ -149,7 +150,7 @@ public sealed class SessionReviewer {
                     FrameIndex = results.Count + 1, TimestampUtc = time, OriginalPath = path, Target = header.Target, Filter = header.Filter,
                     ExposureSeconds = header.ExposureSeconds, Gain = header.Gain, BinX = header.BinX, BinY = header.BinY, Camera = header.Camera,
                     CameraOffset = key.CameraOffset, ReadoutModeIndex = key.ReadoutModeIndex, PierSide = header.PierSide, AltitudeDegrees = header.AltitudeDegrees,
-                    ImageWidth = data.Width, ImageHeight = data.Height, StarCount = stars, BackgroundMedian = sky, Baseline = snapshot, Guide = guide, ImageEvidence = image
+                    ImageWidth = data.Width, ImageHeight = data.Height, StarCount = stars, BackgroundMedian = sky, Baseline = snapshot, Guide = guide, GuideExpected = guiding, ImageEvidence = image
                 };
                 var verdict = engine.Evaluate(input, settings);
                 verdict.SourceKind = FrameSourceKind.Unknown;

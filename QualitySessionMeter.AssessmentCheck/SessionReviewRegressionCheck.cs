@@ -41,7 +41,7 @@ internal static class SessionReviewRegressionCheck {
             string name = Path.GetFileName(path);
             Calls.Add((name, measure));
             if (name == Failing) throw new IOException("unreadable test file");
-            const int w = 512; double sigma = Sigma(name); var pixels = new ushort[w * w]; var random = new Random(name.GetHashCode(StringComparison.Ordinal) & 0xffff);
+            const int w = 512; double sigma = Sigma(name); var pixels = new ushort[w * w]; var random = new Random(name.Aggregate(17, (seed, c) => seed * 31 + c) & 0xffff);
             for (int i = 0; i < pixels.Length; i++) pixels[i] = (ushort)(1000 + random.Next(-15, 16));
             for (int y = 45; y < 480; y += 48) for (int x = 45; x < 480; x += 48)
                 for (int dy = -15; dy <= 15; dy++) for (int dx = -15; dx <= 15; dx++)

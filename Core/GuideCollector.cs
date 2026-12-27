@@ -51,6 +51,14 @@ public sealed class GuideCollector : IDisposable {
         return GetExposureMetrics(end.AddSeconds(-duration), duration, excursionThresholdArcsec);
     }
 
+    /// <summary>True while a guider is connected, or when it sent data in the last two hours and then went silent.</summary>
+    public bool IsGuided {
+        get {
+            lock (sync) if (samples.Count > 0) return true;
+            try { return guiderMediator.GetInfo()?.Connected == true; } catch { return false; }
+        }
+    }
+
     public void Clear() { lock (sync) samples.Clear(); }
 
     public void Dispose() {

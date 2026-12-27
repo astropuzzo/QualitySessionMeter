@@ -75,14 +75,15 @@ public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChang
 
         this.profileService = profileService;
         PluginSettings = new PluginOptionsAccessor(profileService, PluginConstants.Identifier);
-        Settings = new QualitySettings(PluginSettings);
-
         runtime = QualitySessionRuntimeRegistry.GetOrCreate(
             profileService,
             imageSaveMediator,
             guiderMediator,
             sequenceMediator,
-            Settings);
+            new QualitySettings(PluginSettings));
+        // The panel may have created the runtime first. Both must share one settings object, or a change made here would not reach it.
+        Settings = runtime.Settings;
+        UpdateImageScale();
         runtime.AttachWeatherMediator(weatherDataMediator);
         runtime.FrameProcessed += SessionFrameProcessed;
         runtime.SessionReset += SessionReset;
@@ -135,7 +136,13 @@ public sealed class QualitySessionMeterPlugin : PluginBase, INotifyPropertyChang
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SessionReportStatus)));
     }
 
+    private void UpdateImageScale() {
+        var (focal, pixel) = ImagingSetup();
+        Settings.SetImageScale(GuideScale.ArcsecPerPixel(focal, pixel));
+    }
+
     private void ProfileChanged(object sender, EventArgs e) {
+        UpdateImageScale();
         Settings.NotifyProfileChanged();
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }

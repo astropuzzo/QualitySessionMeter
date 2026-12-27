@@ -81,7 +81,7 @@ public static class ExposureAssessment {
         bool extendedRecovery = image.HasExtendedRescueEvidence
             && (!settings.EnableGuideRms || result.GuideRmsArcsec <= settings.MaxGuideRms*3)
             && (!settings.EnableSustainedExcursion || result.SustainedGuideExcursionSeconds < Math.Max(settings.ExcursionMinimumDuration,input.ExposureSeconds*.25));
-        if (guideRule && settings.ImageEvidenceEnabled && image.HasRescueMargin && image.CompromisedRegions==0 && (!image.ExtendedAttempted || image.ExtendedAvailable)
+        if (guideRule && settings.ImageEvidenceEnabled && image.HasRescueMargin && image.FieldIsClean && (!image.ExtendedAttempted || image.ExtendedAvailable)
             && (!extreme || extendedRecovery)) {
             result.GuideFalsePositive = true;
             result.ReviewReasons.AddRange(result.RejectReasons.Where(x => x.Contains("GUIDE", StringComparison.Ordinal)));
@@ -90,7 +90,7 @@ public static class ExposureAssessment {
         if (confirmedShape) result.RejectReasons.Add("STAR_SHAPE_CONFIRMED");
         if (settings.ImageEvidenceEnabled && settings.EnableStarCount && settings.VerifyStarCountWithFlux && image.PhotometryAvailable) {
             if (result.RejectReasons.Contains("STAR_COUNT_DROP") && guardedFlux < 1-settings.MaxMeasuredFluxLossPercent/100) result.RejectReasons.Add("STELLAR_FLUX_LOSS");
-            else if (result.RejectReasons.Contains("STAR_COUNT_DROP") && image.HasRescueMargin && image.ExtendedAvailable && image.VerifiedRegions>=4 && image.CompromisedRegions==0
+            else if (result.RejectReasons.Contains("STAR_COUNT_DROP") && image.HasRescueMargin && image.ExtendedAvailable && image.VerifiedRegions>=4 && image.FieldIsClean
                 && (!double.IsFinite(image.ReferenceAgeMinutes) || image.ReferenceAgeMinutes <= 120)
                 && (!settings.RejectSignalDegradation || (!skyRise && !skyRiseFromTrend))
                 && image.PhotometryCoverageReliable && !image.SpatialSignalInconsistent
@@ -183,8 +183,8 @@ public static class ExposureAssessment {
         if (result.RejectReasons.Count > 0) result.Status = FrameStatus.Rejected;
         else if (result.Status != FrameStatus.Learning) result.Status = result.ReviewReasons.Count > 0 || result.OverallQuality < 65 ? FrameStatus.Warning : FrameStatus.Accepted;
         // A rejected pre-baseline frame that is now retained is still learning, never fully accepted.
-        if (result.RejectReasons.Count == 0 && ((settings.EnableStarCount && input.Baseline?.StarsReady != true)
-            || (settings.EnableBackground && input.Baseline?.BackgroundReady != true))) result.Status = FrameStatus.Learning;
+        if (result.RejectReasons.Count == 0 && ((settings.EnableStarCount && input.StarCount >= 0 && input.Baseline?.StarsReady != true)
+            || (settings.EnableBackground && input.BackgroundMedian > 0 && input.Baseline?.BackgroundReady != true))) result.Status = FrameStatus.Learning;
 
         result.DecisionSummary = Summarize(result, image, settings, guideRule, extreme, confirmedShape);
         result.ThresholdsUsed += $"; starSizeReview>={StarSizeReviewRatio(settings):R}x sharpest; starSizeReject={settings.RejectWideStars} at >={settings.MaxStarSizeRatio:R}x";

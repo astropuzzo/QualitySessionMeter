@@ -1,3 +1,4 @@
+#if !NETFRAMEWORK
 using NINA.Plugin.QualitySessionMeter.Core;
 using NINA.Plugin.QualitySessionMeter.Models;
 using NINA.Plugin.QualitySessionMeter.Settings;
@@ -70,14 +71,13 @@ internal static class FieldReplay {
             if(image.PreviewPngBase64.Length>0)File.WriteAllBytes(Path.Combine(output,$"{id}-stars.png"),Convert.FromBase64String(image.PreviewPngBase64));
             if(image.ExtendedPreviewPngBase64.Length>0)File.WriteAllBytes(Path.Combine(output,$"{id}-extended.png"),Convert.FromBase64String(image.ExtendedPreviewPngBase64));
         }
-        var options=new JsonSerializerOptions{WriteIndented=true};options.Converters.Add(new FiniteDoubleJsonConverter());
         var summaries=results.Select(r=>new {id=int.Parse(Path.GetFileNameWithoutExtension(r.OriginalPath).Split('_').Last()),
             original=originals[r.FrameIndex],status=r.Status.ToString(),r.GuideFalsePositive,r.StarCountFalsePositive,r.ImageEvidence,r.RejectReasons,r.ReviewReasons,r.DecisionSummary,
             trainStars=ExposureAssessment.CanTrainStarCount(r),trainBackground=ExposureAssessment.CanTrainBackground(r),trainPhotometry=ExposureAssessment.CanTrainPhotometry(r)}).ToArray();
-        File.WriteAllText(Path.Combine(output,"replay.json"),JsonSerializer.Serialize(results,options));
-        File.WriteAllText(Path.Combine(output,"decisions.json"),JsonSerializer.Serialize(summaries,options));
+        File.WriteAllText(Path.Combine(output,"replay.json"),QsmJson.SerializeReport(results));
+        File.WriteAllText(Path.Combine(output,"decisions.json"),QsmJson.SerializeReport(summaries));
         var mapFrame=typeof(QualitySessionMobileBridge).GetMethod("MobileFrame",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
-        File.WriteAllText(Path.Combine(output,"mobile-frames.json"),JsonSerializer.Serialize(results.Select(r=>mapFrame.Invoke(null,new object[]{r})),options));
+        File.WriteAllText(Path.Combine(output,"mobile-frames.json"),QsmJson.SerializeReport(results.Select(r=>mapFrame.Invoke(null,new object[]{r}))));
         await HtmlReportWriter.WriteAsync(Path.Combine(output,"report.html"),results,new List<SessionEvent>(),DateTime.UtcNow);
         if(args.Contains("--assert-cocoon")) {
             var byId=results.ToDictionary(r=>int.Parse(Path.GetFileNameWithoutExtension(r.OriginalPath).Split('_').Last()));
@@ -118,4 +118,4 @@ internal static class FieldReplay {
         Console.WriteLine($"Frames {results.Count}; "+string.Join("; ",results.GroupBy(r=>r.Status).Select(g=>$"{g.Key} {g.Count()}"))+$"; replay {clock.Elapsed.TotalSeconds:0.0}s");
     }
 }
-
+#endif

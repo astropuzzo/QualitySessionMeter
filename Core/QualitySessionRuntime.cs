@@ -261,7 +261,7 @@ public sealed class QualitySessionRuntime : IDisposable {
             try {
                 double pixelScale = meta.Telescope?.FocalLength > 0 && meta.Camera?.PixelSize > 0
                     ? 206.264806 * meta.Camera.PixelSize * Math.Max(1,meta.Camera.BinX) / meta.Telescope.FocalLength : double.NaN;
-                source.ImageSample = ImageEvidenceAnalyzer.Capture(raw.Data?.FlatArray, raw.Properties.Width, raw.Properties.Height, raw.Properties.IsBayered,pixelScale);
+                source.ImageSample = ImageEvidenceAnalyzer.Capture(raw.Data?.FlatArray, raw.Properties.Width, raw.Properties.Height, raw.Properties.IsBayered,pixelScale,raw.Properties.BitDepth);
             } catch (Exception ex) {
                 Logger.Warning($"QSM raw image evidence unavailable: {ex.Message}");
             }
@@ -376,6 +376,7 @@ public sealed class QualitySessionRuntime : IDisposable {
                 BackgroundMedian = e.Statistics?.Median ?? double.NaN,
                 Baseline = snapshot,
                 Guide = guide,
+                GuideExpected = guideCollector.IsGuided,
                 ImageEvidence = imageEvidence
             };
 

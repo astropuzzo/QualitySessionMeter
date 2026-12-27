@@ -91,8 +91,16 @@ public sealed record ImageEvidence {
     public bool Compromised => Available && ((Eccentricity >= Limits.MaxEccentricity && ElongatedFraction >= Limits.DeformedFraction)
         || TailStrength >= Limits.MaxTailPercent / 100 || DoublePeakStrength >= Limits.MaxDoublePeakPercent / 100 || RemotePeakConfirmed);
     public bool HasRescueMargin => Available && !Compromised && Eccentricity < Limits.RescueMaxEccentricity;
-    public bool HasExtendedRescueEvidence => HasRescueMargin && ExtendedAvailable && GuideSearchCovered && VerifiedRegions >= 4 && CompromisedRegions == 0
-        && (WorstRegionEccentricity < Limits.MaxEccentricity || ShapeReferenceVerified) && TailStrength < Limits.MaxTailPercent / 200
+    // A guiding error moves every star of the frame the same way. One corner slightly over the limit, beside a clean
+    // centre and clean other corners, is the optics. A larger excess or a tail there still needs earlier frames as proof.
+    private const double OneCornerAllowance = .06;
+    public bool OnlyOneCornerDistorted => HasRescueMargin && CompromisedRegions == 1 && VerifiedRegions >= 5
+        && Regions.Count(r => r.ShapeAvailable && r.Eccentricity >= Limits.MaxEccentricity) == 1
+        && Regions.Where(r => r.ShapeCompromised).All(r => r.RegionId > 0 && r.Eccentricity < Limits.MaxEccentricity + OneCornerAllowance
+            && r.TailStrength < Limits.MaxTailPercent / 100 && r.DoublePeakStrength < Limits.MaxDoublePeakPercent / 100);
+    public bool FieldIsClean => CompromisedRegions == 0 || OnlyOneCornerDistorted;
+    public bool HasExtendedRescueEvidence => HasRescueMargin && ExtendedAvailable && GuideSearchCovered && VerifiedRegions >= 4 && FieldIsClean
+        && (WorstRegionEccentricity < Limits.MaxEccentricity || ShapeReferenceVerified || OnlyOneCornerDistorted) && TailStrength < Limits.MaxTailPercent / 200
         && DoublePeakStrength < Limits.MaxDoublePeakPercent / 200;
     public string Summary => !Available ? "Not measured" : Compromised ? "Distorted stars" : HasRescueMargin ? "Round stars" : "Borderline star shapes";
     public string ExtendedCaption => ExtendedAvailable ? "Extended profile · enhanced contrast" : "";

@@ -2,6 +2,7 @@ using NINA.Plugin.QualitySessionMeter.Models;
 using NINA.Profile.Interfaces;
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
@@ -15,7 +16,11 @@ public sealed class QualitySettings : INotifyPropertyChanged {
 
     public QualitySettings(IPluginOptionsAccessor accessor) {
         this.accessor = accessor;
+        Migrate();
+    }
 
+    // Runs for every profile the user opens, not only for the one active when N.I.N.A. started.
+    private void Migrate() {
         // MonitoringScope value 0 existed in pre-store builds as a controlled-block-only
         // mode. That mode no longer exists: migrate the raw legacy value to the normal
         // Advanced Sequencer scope without keeping it in the public model.
@@ -37,6 +42,88 @@ public sealed class QualitySettings : INotifyPropertyChanged {
             }
             accessor.SetValueInt32(SignalDefaultsVersionKey, 1);
         }
+
+        // Limits a user changed before Simple mode existed stay in force: such a profile opens in Expert.
+        if (accessor.GetValueInt32(nameof(Mode), -1) < 0)
+            accessor.SetValueInt32(nameof(Mode), (int)(HasOwnLimits() ? SettingsMode.Expert : SettingsMode.Simple));
+    }
+
+    private bool HasOwnLimits() {
+        foreach (string name in LimitPresets.Names) {
+            double stored = accessor.GetValueDouble(name, double.NaN);
+            if (double.IsFinite(stored) && Math.Abs(stored - LimitPresets.Balanced(name)) > 1e-6
+                && !(name == nameof(MaxHaloRatio) && Math.Abs(stored - 4) < 1e-6)) return true;
+        }
+        return RuleSwitches.Any(name => !accessor.GetValueBoolean(name, true));
+    }
+
+    // Turning a check off is an Expert choice. Simple mode runs all of them.
+    private static readonly string[] RuleSwitches = {
+        nameof(EnableGuideRms), nameof(EnableSustainedExcursion), nameof(EnableHardExcursion), nameof(EnableStarCount), nameof(VerifyStarCountWithFlux),
+        nameof(EnableBackground), nameof(ImageEvidenceEnabled), nameof(RejectSignalDegradation), nameof(RejectWideStars), nameof(RejectLowSignalWeight), nameof(RejectStellarHalo)
+    };
+
+    public SettingsMode Mode {
+        get => accessor.GetValueInt32(nameof(Mode), 0) == 1 ? SettingsMode.Expert : SettingsMode.Simple;
+        set {
+            if (value == Mode) return;
+            accessor.SetValueInt32(nameof(Mode), (int)value);
+            RaiseLimits();
+        }
+    }
+    public bool IsExpert { get => Mode == SettingsMode.Expert; set => Mode = value ? SettingsMode.Expert : SettingsMode.Simple; }
+    public bool IsSimple { get => !IsExpert; set => IsExpert = !value; }
+
+    public Strictness Strictness {
+        get => (Strictness)Clamp(accessor.GetValueInt32(nameof(Strictness), (int)Settings.Strictness.Balanced), 0, 2);
+        set {
+            if (value == Strictness) return;
+            accessor.SetValueInt32(nameof(Strictness), Clamp((int)value, 0, 2));
+            RaiseLimits();
+        }
+    }
+    public bool IsTolerant { get => Strictness == Settings.Strictness.Tolerant; set { if (value) Strictness = Settings.Strictness.Tolerant; } }
+    public bool IsBalanced { get => Strictness == Settings.Strictness.Balanced; set { if (value) Strictness = Settings.Strictness.Balanced; } }
+    public bool IsStrict { get => Strictness == Settings.Strictness.Strict; set { if (value) Strictness = Settings.Strictness.Strict; } }
+    public string StrictnessTitle => IsExpert ? "Your own limits" : LimitPresets.Title(Strictness);
+
+    /// <summary>Arcseconds per image pixel of the current setup, NaN when unknown. Never saved.</summary>
+    public double ArcsecPerPixel { get; private set; } = double.NaN;
+    public void SetImageScale(double arcsecPerPixel) {
+        if (arcsecPerPixel.Equals(ArcsecPerPixel)) return;
+        ArcsecPerPixel = arcsecPerPixel;
+        RaiseLimits();
+    }
+
+    /// <summary>Writes one level's values into the Expert limits and turns every check on.</summary>
+    public void CopyToExpert(Strictness strictness) {
+        foreach (string name in LimitPresets.Names) accessor.SetValueDouble(name, LimitPresets.Value(name, strictness, ArcsecPerPixel));
+        foreach (string name in RuleSwitches) accessor.SetValueBoolean(name, true);
+        accessor.SetValueInt32(nameof(Mode), (int)SettingsMode.Expert);
+        RaiseLimits();
+    }
+
+    // Changing a single limit means wanting own limits, so it leaves Simple mode with that level as the starting point.
+    private void LeaveSimpleMode() { if (IsSimple) CopyToExpert(Strictness); }
+
+    private double Limit(string name, double min, double max) {
+        if (IsSimple) return LimitPresets.Value(name, Strictness, ArcsecPerPixel);
+        double value = accessor.GetValueDouble(name, LimitPresets.Balanced(name));
+        return double.IsFinite(value) ? Clamp(value, min, max) : LimitPresets.Balanced(name);
+    }
+
+    private void SetLimit(string name, double value, double min, double max) {
+        LeaveSimpleMode();
+        accessor.SetValueDouble(name, double.IsFinite(value) ? Clamp(value, min, max) : LimitPresets.Balanced(name));
+        Raise(name);
+    }
+
+    private bool Rule(string name) => IsSimple || accessor.GetValueBoolean(name, true);
+    private void SetRule(string name, bool value) {
+        if (IsSimple && value) return;
+        LeaveSimpleMode();
+        accessor.SetValueBoolean(name, value);
+        Raise(name);
     }
 
     public bool Enabled {
@@ -73,7 +160,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
 
     public bool MonitorOnly {
         get => accessor.GetValueBoolean(nameof(MonitorOnly), true);
-        set { accessor.SetValueBoolean(nameof(MonitorOnly), value); Raise(); }
+        set { accessor.SetValueBoolean(nameof(MonitorOnly), value); Raise(); Raise(nameof(RejectedFileChoice)); }
     }
 
     public int SessionStorageModeIndex {
@@ -86,7 +173,9 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     }
 
     public AdaptiveThresholdMode AdaptiveThresholdMode {
-        get => (AdaptiveThresholdMode)Clamp(accessor.GetValueInt32(nameof(AdaptiveThresholdMode), (int)NINA.Plugin.QualitySessionMeter.Models.AdaptiveThresholdMode.SuggestOnly), 0, 2);
+        // Simple mode has fixed levels, so there is nothing to suggest.
+        get => IsSimple ? NINA.Plugin.QualitySessionMeter.Models.AdaptiveThresholdMode.Off
+            : (AdaptiveThresholdMode)Clamp(accessor.GetValueInt32(nameof(AdaptiveThresholdMode), (int)NINA.Plugin.QualitySessionMeter.Models.AdaptiveThresholdMode.SuggestOnly), 0, 2);
         set { accessor.SetValueInt32(nameof(AdaptiveThresholdMode), Clamp((int)value, 0, 2)); Raise(); Raise(nameof(AdaptiveThresholdModeIndex)); }
     }
     public int AdaptiveThresholdModeIndex { get => (int)AdaptiveThresholdMode; set => AdaptiveThresholdMode = (AdaptiveThresholdMode)Clamp(value, 0, 2); }
@@ -139,24 +228,24 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     } }
 
     public bool ImageEvidenceEnabled {
-        get => accessor.GetValueBoolean(nameof(ImageEvidenceEnabled), true);
-        set { accessor.SetValueBoolean(nameof(ImageEvidenceEnabled), value); Raise(); }
+        get => Rule(nameof(ImageEvidenceEnabled));
+        set { SetRule(nameof(ImageEvidenceEnabled), value); }
     }
     public int ShapeTargetStars {
-        get => Clamp(accessor.GetValueInt32(nameof(ShapeTargetStars), 100), 20, 200);
+        get => IsSimple ? 100 : Clamp(accessor.GetValueInt32(nameof(ShapeTargetStars), 100), 20, 200);
         set { accessor.SetValueInt32(nameof(ShapeTargetStars), Clamp(value, 20, 200)); Raise(); }
     }
     public bool RejectSignalDegradation {
-        get => accessor.GetValueBoolean(nameof(RejectSignalDegradation), true);
-        set { accessor.SetValueBoolean(nameof(RejectSignalDegradation), value); Raise(); }
+        get => Rule(nameof(RejectSignalDegradation));
+        set { SetRule(nameof(RejectSignalDegradation), value); }
     }
     public double MaxCloudSignalLossPercent {
-        get => SafeShapeValue(nameof(MaxCloudSignalLossPercent),35,10,50);
-        set { accessor.SetValueDouble(nameof(MaxCloudSignalLossPercent),double.IsFinite(value)?Clamp(value,10,50):35);Raise(); }
+        get => Limit(nameof(MaxCloudSignalLossPercent), 10, 50);
+        set { SetLimit(nameof(MaxCloudSignalLossPercent), value, 10, 50); }
     }
     public bool RejectWideStars {
-        get => accessor.GetValueBoolean(nameof(RejectWideStars), true);
-        set { accessor.SetValueBoolean(nameof(RejectWideStars), value); Raise(); Raise(nameof(StarSizeExample)); }
+        get => Rule(nameof(RejectWideStars));
+        set { SetRule(nameof(RejectWideStars), value); Raise(nameof(StarSizeExample)); }
     }
     /// <summary>The two limits turned into pixels for a 3.0 px star, as shown under the fields.</summary>
     public string StarSizeExample {
@@ -170,26 +259,26 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         }
     }
     public double MaxStarSizeRatio {
-        get => SafeShapeValue(nameof(MaxStarSizeRatio),2.0,1.2,4);
-        set { accessor.SetValueDouble(nameof(MaxStarSizeRatio),double.IsFinite(value)?Clamp(value,1.2,4):2.0);Raise();Raise(nameof(StarSizeReviewRatio));Raise(nameof(StarSizeExample)); }
+        get => Limit(nameof(MaxStarSizeRatio), 1.2, 4);
+        set { SetLimit(nameof(MaxStarSizeRatio), value, 1.2, 4);Raise(nameof(StarSizeReviewRatio));Raise(nameof(StarSizeExample)); }
     }
     // Review can never start above the rejection limit.
     public double StarSizeReviewRatio {
-        get => Math.Min(SafeShapeValue(nameof(StarSizeReviewRatio),1.5,1.1,4), MaxStarSizeRatio);
-        set { accessor.SetValueDouble(nameof(StarSizeReviewRatio),double.IsFinite(value)?Clamp(value,1.1,4):1.5);Raise();Raise(nameof(StarSizeExample)); }
+        get => Math.Min(Limit(nameof(StarSizeReviewRatio), 1.1, 4), MaxStarSizeRatio);
+        set { SetLimit(nameof(StarSizeReviewRatio), value, 1.1, 4);Raise(nameof(StarSizeExample)); }
     }
     public bool RejectLowSignalWeight {
-        get => accessor.GetValueBoolean(nameof(RejectLowSignalWeight), true);
-        set { accessor.SetValueBoolean(nameof(RejectLowSignalWeight), value); Raise(); Raise(nameof(SignalWeightExample)); }
+        get => Rule(nameof(RejectLowSignalWeight));
+        set { SetRule(nameof(RejectLowSignalWeight), value); Raise(nameof(SignalWeightExample)); }
     }
     public double MinSignalWeightPercent {
-        get => SafeShapeValue(nameof(MinSignalWeightPercent),33,5,95);
-        set { accessor.SetValueDouble(nameof(MinSignalWeightPercent),double.IsFinite(value)?Clamp(value,5,95):33);Raise();Raise(nameof(SignalWeightReviewPercent));Raise(nameof(SignalWeightExample)); }
+        get => Limit(nameof(MinSignalWeightPercent), 5, 95);
+        set { SetLimit(nameof(MinSignalWeightPercent), value, 5, 95);Raise(nameof(SignalWeightReviewPercent));Raise(nameof(SignalWeightExample)); }
     }
     // Review always starts at or above the rejection limit.
     public double SignalWeightReviewPercent {
-        get => Math.Max(SafeShapeValue(nameof(SignalWeightReviewPercent),45,5,100), MinSignalWeightPercent);
-        set { accessor.SetValueDouble(nameof(SignalWeightReviewPercent),double.IsFinite(value)?Clamp(value,5,100):45);Raise();Raise(nameof(SignalWeightExample)); }
+        get => Math.Max(Limit(nameof(SignalWeightReviewPercent), 5, 100), MinSignalWeightPercent);
+        set { SetLimit(nameof(SignalWeightReviewPercent), value, 5, 100);Raise(nameof(SignalWeightExample)); }
     }
     // Off: each night is compared with its own best frames only, as before.
     public bool CompareSignalWithEarlierNights {
@@ -198,7 +287,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     }
     // A target taken again after months starts from its new nights instead of last season's best.
     public double EarlierNightsDays {
-        get => SafeShapeValue(nameof(EarlierNightsDays),30,1,365);
+        get => IsSimple ? 30 : SafeShapeValue(nameof(EarlierNightsDays),30,1,365);
         set { accessor.SetValueDouble(nameof(EarlierNightsDays),double.IsFinite(value)?Clamp(value,1,365):30);Raise(); }
     }
     /// <summary>What the two limits mean for a stack weighted by signal weight.</summary>
@@ -212,45 +301,45 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         }
     }
     public bool RejectStellarHalo {
-        get => accessor.GetValueBoolean(nameof(RejectStellarHalo), true);
-        set { accessor.SetValueBoolean(nameof(RejectStellarHalo), value); Raise(); }
+        get => Rule(nameof(RejectStellarHalo));
+        set { SetRule(nameof(RejectStellarHalo), value); }
     }
     public double MaxHaloRatio {
-        get => SafeShapeValue(nameof(MaxHaloRatio),4,2,20);
-        set { accessor.SetValueDouble(nameof(MaxHaloRatio),double.IsFinite(value)?Clamp(value,2,20):4);Raise();Raise(nameof(HaloReviewRatio)); }
+        get => Limit(nameof(MaxHaloRatio), 1.5, 20);
+        set { SetLimit(nameof(MaxHaloRatio), value, 1.5, 20);Raise(nameof(HaloReviewRatio)); }
     }
     // Review can never start above the rejection limit.
     public double HaloReviewRatio {
-        get => Math.Min(SafeShapeValue(nameof(HaloReviewRatio),2,1.5,20), MaxHaloRatio);
-        set { accessor.SetValueDouble(nameof(HaloReviewRatio),double.IsFinite(value)?Clamp(value,1.5,20):2);Raise(); }
+        get => Math.Min(Limit(nameof(HaloReviewRatio), 1.3, 20), MaxHaloRatio);
+        set { SetLimit(nameof(HaloReviewRatio), value, 1.3, 20); }
     }
     public double MinimumSessionSignalPercent {
-        get => SafeShapeValue(nameof(MinimumSessionSignalPercent),35,5,80);
-        set { accessor.SetValueDouble(nameof(MinimumSessionSignalPercent),double.IsFinite(value)?Clamp(value,5,80):35);Raise(); }
+        get => Limit(nameof(MinimumSessionSignalPercent), 5, 80);
+        set { SetLimit(nameof(MinimumSessionSignalPercent), value, 5, 80); }
     }
     public bool VerifyStarCountWithFlux {
-        get => accessor.GetValueBoolean(nameof(VerifyStarCountWithFlux), true);
-        set { accessor.SetValueBoolean(nameof(VerifyStarCountWithFlux), value); Raise(); }
+        get => Rule(nameof(VerifyStarCountWithFlux));
+        set { SetRule(nameof(VerifyStarCountWithFlux), value); }
     }
     public double ShapeMaxRemotePeakPercent {
-        get => SafeShapeValue(nameof(ShapeMaxRemotePeakPercent), .5, .2, 5);
-        set { accessor.SetValueDouble(nameof(ShapeMaxRemotePeakPercent), double.IsFinite(value) ? Clamp(value,.2,5) : .5); Raise(); }
+        get => Limit(nameof(ShapeMaxRemotePeakPercent), .2, 5);
+        set { SetLimit(nameof(ShapeMaxRemotePeakPercent), value, .2, 5); }
     }
     public double MaxMeasuredFluxLossPercent {
-        get => SafeShapeValue(nameof(MaxMeasuredFluxLossPercent),50,5,80);
-        set { accessor.SetValueDouble(nameof(MaxMeasuredFluxLossPercent),double.IsFinite(value)?Clamp(value,5,80):50);Raise(); }
+        get => Limit(nameof(MaxMeasuredFluxLossPercent), 5, 80);
+        set { SetLimit(nameof(MaxMeasuredFluxLossPercent), value, 5, 80); }
     }
     public double ShapeMaxEccentricity {
-        get => SafeShapeValue(nameof(ShapeMaxEccentricity), .60, .30, .90);
-        set { accessor.SetValueDouble(nameof(ShapeMaxEccentricity), double.IsFinite(value) ? Clamp(value, .30, .90) : .60); Raise(); }
+        get => Limit(nameof(ShapeMaxEccentricity), .30, .90);
+        set { SetLimit(nameof(ShapeMaxEccentricity), value, .30, .90); }
     }
     public double ShapeMaxTailPercent {
-        get => SafeShapeValue(nameof(ShapeMaxTailPercent), 2, .5, 10);
-        set { accessor.SetValueDouble(nameof(ShapeMaxTailPercent), double.IsFinite(value) ? Clamp(value, .5, 10) : 2); Raise(); }
+        get => Limit(nameof(ShapeMaxTailPercent), .5, 10);
+        set { SetLimit(nameof(ShapeMaxTailPercent), value, .5, 10); }
     }
     public double ShapeMaxDoublePeakPercent {
-        get => SafeShapeValue(nameof(ShapeMaxDoublePeakPercent), 8, 2, 30);
-        set { accessor.SetValueDouble(nameof(ShapeMaxDoublePeakPercent), double.IsFinite(value) ? Clamp(value, 2, 30) : 8); Raise(); }
+        get => Limit(nameof(ShapeMaxDoublePeakPercent), 2, 30);
+        set { SetLimit(nameof(ShapeMaxDoublePeakPercent), value, 2, 30); }
     }
     private double SafeShapeValue(string name, double fallback, double min, double max) {
         double value = accessor.GetValueDouble(name, fallback);
@@ -262,60 +351,53 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     };
 
     public bool EnableGuideRms {
-        get => accessor.GetValueBoolean(nameof(EnableGuideRms), true);
-        set { accessor.SetValueBoolean(nameof(EnableGuideRms), value); Raise(); }
+        get => Rule(nameof(EnableGuideRms));
+        set { SetRule(nameof(EnableGuideRms), value); }
     }
     public double MaxGuideRms {
-        get => SafeShapeValue(nameof(MaxGuideRms), 1.50, 0.05, 20);
-        set { accessor.SetValueDouble(nameof(MaxGuideRms), double.IsFinite(value) ? Clamp(value, 0.05, 20) : 1.50); Raise(); }
+        get => Limit(nameof(MaxGuideRms), 0.05, 20);
+        set { SetLimit(nameof(MaxGuideRms), value, 0.05, 20); }
     }
 
     public bool EnableSustainedExcursion {
-        get => accessor.GetValueBoolean(nameof(EnableSustainedExcursion), true);
-        set { accessor.SetValueBoolean(nameof(EnableSustainedExcursion), value); Raise(); }
+        get => Rule(nameof(EnableSustainedExcursion));
+        set { SetRule(nameof(EnableSustainedExcursion), value); }
     }
     public double ExcursionThreshold {
-        get => SafeShapeValue(nameof(ExcursionThreshold), 2.00, 0.05, 50);
-        set {
-            var clamped = double.IsFinite(value) ? Clamp(value, 0.05, 50) : 2.00;
-            accessor.SetValueDouble(nameof(ExcursionThreshold), clamped);
-            if (HardExcursionThreshold < clamped) {
-                accessor.SetValueDouble(nameof(HardExcursionThreshold), clamped);
-                Raise(nameof(HardExcursionThreshold));
-            }
-            Raise();
-        }
+        get => Limit(nameof(ExcursionThreshold), 0.05, 50);
+        // The large jump follows, because it can never be the smaller of the two.
+        set { SetLimit(nameof(ExcursionThreshold), value, 0.05, 50); Raise(nameof(HardExcursionThreshold)); }
     }
     public double ExcursionMinimumDuration {
-        get => SafeShapeValue(nameof(ExcursionMinimumDuration), 2.0, 0.1, 60);
-        set { accessor.SetValueDouble(nameof(ExcursionMinimumDuration), double.IsFinite(value) ? Clamp(value, 0.1, 60) : 2.0); Raise(); }
+        get => Limit(nameof(ExcursionMinimumDuration), 0.1, 60);
+        set { SetLimit(nameof(ExcursionMinimumDuration), value, 0.1, 60); }
     }
 
     public bool EnableHardExcursion {
-        get => accessor.GetValueBoolean(nameof(EnableHardExcursion), true);
-        set { accessor.SetValueBoolean(nameof(EnableHardExcursion), value); Raise(); }
+        get => Rule(nameof(EnableHardExcursion));
+        set { SetRule(nameof(EnableHardExcursion), value); }
     }
     public double HardExcursionThreshold {
-        get => SafeShapeValue(nameof(HardExcursionThreshold), Math.Max(5.0, ExcursionThreshold), ExcursionThreshold, 100);
-        set { accessor.SetValueDouble(nameof(HardExcursionThreshold), double.IsFinite(value) ? Clamp(value, ExcursionThreshold, 100) : Math.Max(5.0, ExcursionThreshold)); Raise(); }
+        get => Math.Max(ExcursionThreshold, Limit(nameof(HardExcursionThreshold), 0.05, 100));
+        set => SetLimit(nameof(HardExcursionThreshold), double.IsFinite(value) ? Math.Max(value, ExcursionThreshold) : value, 0.05, 100);
     }
 
     public bool EnableStarCount {
-        get => accessor.GetValueBoolean(nameof(EnableStarCount), true);
-        set { accessor.SetValueBoolean(nameof(EnableStarCount), value); Raise(); }
+        get => Rule(nameof(EnableStarCount));
+        set { SetRule(nameof(EnableStarCount), value); }
     }
     public double MaxStarLossPercent {
-        get => SafeShapeValue(nameof(MaxStarLossPercent), 35.0, 1, 95);
-        set { accessor.SetValueDouble(nameof(MaxStarLossPercent), double.IsFinite(value) ? Clamp(value, 1, 95) : 35.0); Raise(); }
+        get => Limit(nameof(MaxStarLossPercent), 1, 95);
+        set { SetLimit(nameof(MaxStarLossPercent), value, 1, 95); }
     }
 
     public bool EnableBackground {
-        get => accessor.GetValueBoolean(nameof(EnableBackground), true);
-        set { accessor.SetValueBoolean(nameof(EnableBackground), value); Raise(); }
+        get => Rule(nameof(EnableBackground));
+        set { SetRule(nameof(EnableBackground), value); }
     }
     public double MaxBackgroundIncreasePercent {
-        get => SafeShapeValue(nameof(MaxBackgroundIncreasePercent), 30.0, 1, 500);
-        set { accessor.SetValueDouble(nameof(MaxBackgroundIncreasePercent), double.IsFinite(value) ? Clamp(value, 1, 500) : 30.0); Raise(); }
+        get => Limit(nameof(MaxBackgroundIncreasePercent), 1, 500);
+        set { SetLimit(nameof(MaxBackgroundIncreasePercent), value, 1, 500); }
     }
     public double MaxBackgroundDecreasePercent {
         get => SafeShapeValue(nameof(MaxBackgroundDecreasePercent), 30.0, 1, 95);
@@ -323,7 +405,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     }
 
     public int BaselineWindow {
-        get => Clamp(accessor.GetValueInt32(nameof(BaselineWindow), 8), 4, 50);
+        get => IsSimple ? 8 : Clamp(accessor.GetValueInt32(nameof(BaselineWindow), 8), 4, 50);
         set {
             var clamped = Clamp(value, 4, 50);
             accessor.SetValueInt32(nameof(BaselineWindow), clamped);
@@ -336,7 +418,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         }
     }
     public int MinimumLearningFrames {
-        get => Clamp(accessor.GetValueInt32(nameof(MinimumLearningFrames), 4), 2, BaselineWindow);
+        get => IsSimple ? 4 : Clamp(accessor.GetValueInt32(nameof(MinimumLearningFrames), 4), 2, BaselineWindow);
         set { accessor.SetValueInt32(nameof(MinimumLearningFrames), Clamp(value, 2, BaselineWindow)); Raise(); }
     }
 
@@ -347,9 +429,20 @@ public sealed class QualitySettings : INotifyPropertyChanged {
 
     public RejectedFileAction RejectedFileAction {
         get => (RejectedFileAction)Clamp(accessor.GetValueInt32(nameof(RejectedFileAction), 0), 0, 2);
-        set { accessor.SetValueInt32(nameof(RejectedFileAction), Clamp((int)value, 0, 2)); Raise(); Raise(nameof(RejectedFileActionIndex)); }
+        set { accessor.SetValueInt32(nameof(RejectedFileAction), Clamp((int)value, 0, 2)); Raise(); Raise(nameof(RejectedFileActionIndex)); Raise(nameof(RejectedFileChoice)); }
     }
     public int RejectedFileActionIndex { get => (int)RejectedFileAction; set => RejectedFileAction = (RejectedFileAction)Clamp(value, 0, 2); }
+
+    /// <summary>What happens to a rejected file, as one choice: 0 nothing, 1 BAD_ prefix, 2 Rejected folder.</summary>
+    public int RejectedFileChoice {
+        get => MonitorOnly || RejectedFileAction == RejectedFileAction.KeepInPlace ? 0 : (int)RejectedFileAction;
+        set {
+            int choice = Clamp(value, 0, 2);
+            if (choice > 0) RejectedFileAction = (RejectedFileAction)choice;
+            MonitorOnly = choice == 0;
+            Raise();
+        }
+    }
 
     public bool WebDashboardEnabled {
         get => accessor.GetValueBoolean(nameof(WebDashboardEnabled), false);
@@ -411,10 +504,21 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         }
     }
 
-    public void NotifyProfileChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+    public void NotifyProfileChanged() {
+        Migrate();
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+    }
+
+    // The web page restarts on a full refresh, so a change of level names only what it changes.
+    private void RaiseLimits() {
+        foreach (string name in LimitPresets.Names.Concat(RuleSwitches).Concat(new[] {
+            nameof(Mode), nameof(IsExpert), nameof(IsSimple), nameof(Strictness), nameof(IsTolerant), nameof(IsBalanced), nameof(IsStrict), nameof(StrictnessTitle),
+            nameof(StarSizeExample), nameof(SignalWeightExample), nameof(AdaptiveThresholdMode), nameof(AdaptiveThresholdModeIndex),
+            nameof(ShapeTargetStars), nameof(BaselineWindow), nameof(MinimumLearningFrames), nameof(EarlierNightsDays) })) Raise(name);
+    }
     public event PropertyChangedEventHandler PropertyChanged;
     /// <summary>The current limits for a session review: same values, no file action, and nothing written back.</summary>
-    public QualitySettings CreateReviewCopy() => new(new OverlayOptionsAccessor(accessor)) { Enabled = true, MonitorOnly = true };
+    public QualitySettings CreateReviewCopy() => new(new OverlayOptionsAccessor(accessor)) { Enabled = true, MonitorOnly = true, ArcsecPerPixel = ArcsecPerPixel };
 
     private void Raise([CallerMemberName] string name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;

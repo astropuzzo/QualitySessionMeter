@@ -68,7 +68,8 @@ public sealed class QualityEngine {
         bool starDataAvailable = input.StarCount >= 0;
         bool backgroundDataAvailable = double.IsFinite(input.BackgroundMedian) && input.BackgroundMedian > 0;
 
-        if (guideRequired && !guideAvailable) dataErrors.Add("GUIDE_DATA_UNAVAILABLE");
+        // A mount that is not guided has nothing to report; asking for guide data would put every frame up for review.
+        if (guideRequired && !guideAvailable && (guideHasData || input.GuideExpected)) dataErrors.Add("GUIDE_DATA_UNAVAILABLE");
         if (settings.EnableStarCount && !starDataAvailable) dataErrors.Add("STAR_COUNT_UNAVAILABLE");
         if (settings.EnableBackground && !backgroundDataAvailable) dataErrors.Add("BACKGROUND_UNAVAILABLE");
 
@@ -169,7 +170,8 @@ public sealed class QualityEngine {
         result.ReviewReasons.AddRange(dataErrors);
         if (dataErrors.Count > 0) result.ErrorMessage = QualityVocabulary.Labels(dataErrors);
 
-        bool learning = !starsReady || !backgroundReady;
+        // A channel without a measurement cannot learn, so it must not keep the frame provisional.
+        bool learning = (!starsReady && starDataAvailable) || (!backgroundReady && backgroundDataAvailable);
         if (reasons.Count > 0) {
             result.Status = FrameStatus.Rejected;
         } else if (learning) {
