@@ -156,7 +156,7 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
 
     private FrameQualityResult WaitForNextLiveResult(int afterFrameIndex, string expectedControlToken) {
         var runtime = QualitySessionRuntimeRegistry.Current;
-        if (runtime == null || runtime.IsSyntheticMode || !runtime.Settings.Enabled) return null;
+        if (runtime == null || !runtime.Settings.Enabled) return null;
 
         var existing = runtime.Store.Results
             .Where(r => r.FrameIndex > Math.Max(afterFrameIndex, LastAccountedFrameIndex) &&
@@ -168,7 +168,7 @@ public sealed class QsmValidFrameTargetCondition : SequenceCondition, IValidatab
         var tcs = new TaskCompletionSource<FrameQualityResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         EventHandler<FrameQualityResult> handler = null;
         handler = (_, result) => {
-            if (result == null || runtime.IsSyntheticMode || !result.QsmControlled) return;
+            if (result == null || !result.QsmControlled) return;
             if (!string.Equals(result.QsmControlToken, expectedControlToken, StringComparison.Ordinal)) return;
             if (result.FrameIndex <= Math.Max(afterFrameIndex, LastAccountedFrameIndex)) return;
             tcs.TrySetResult(result);

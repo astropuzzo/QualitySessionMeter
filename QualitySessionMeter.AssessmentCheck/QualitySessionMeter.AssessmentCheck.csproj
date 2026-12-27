@@ -11,7 +11,7 @@
     <NoWarn>$(NoWarn);NU1701;NU1603;MSB3277</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\QualitySessionMeter.csproj" AdditionalProperties="QsmDevelopmentBuild=false" />
+    <ProjectReference Include="..\QualitySessionMeter.csproj" />
     <Using Remove="System.Net.Http" />
     <Using Include="System.IO" />
     <Compile Include="..\Compatibility\NetFramework.cs" Link="NetFramework.cs" />

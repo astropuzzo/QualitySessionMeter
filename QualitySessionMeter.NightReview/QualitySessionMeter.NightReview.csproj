@@ -10,5 +10,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <NoWarn>$(NoWarn);NU1701;NU1603;MSB3277</NoWarn>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\QualitySessionMeter.csproj" AdditionalProperties="QsmDevelopmentBuild=false" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\QualitySessionMeter.csproj" /></ItemGroup>
 </Project>

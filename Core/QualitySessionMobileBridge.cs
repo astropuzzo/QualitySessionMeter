@@ -69,7 +69,6 @@ public sealed class QualitySessionMobileBridge
 
         var settings = runtime.Settings;
         // The remote monitor must follow the same active session the in-host UI is showing.
-        // In a field-test build Synthetic Lab writes to an isolated SessionStore, not the live one.
         var allFrames = runtime.ObservableStore?.Results?.ToArray() ?? Array.Empty<FrameQualityResult>();
         var recentFrames = allFrames.TakeLast(DefaultRecentFrames).ToArray();
         var current = allFrames.LastOrDefault();
@@ -96,10 +95,11 @@ public sealed class QualitySessionMobileBridge
                 ["enabled"] = settings.Enabled,
                 ["monitorOnly"] = settings.MonitorOnly,
                 ["monitoringScope"] = settings.MonitoringScope.ToString(),
-                ["syntheticMode"] = runtime.IsSyntheticMode,
-                ["syntheticRunning"] = runtime.IsSyntheticRunning,
-                ["syntheticStatus"] = runtime.SyntheticStatus,
-                ["syntheticSessionName"] = runtime.SyntheticSessionName
+                // Contract version 1 promises these four fields.
+                ["syntheticMode"] = false,
+                ["syntheticRunning"] = false,
+                ["syntheticStatus"] = "OFF",
+                ["syntheticSessionName"] = ""
             },
             ["summary"] = new Dictionary<string, object> {
                 ["captured"] = allFrames.Length,
@@ -299,7 +299,7 @@ public sealed class QualitySessionMobileBridge
         ["finalFileName"] = frame.FinalFileName,
         ["fileDisposition"] = frame.FileDispositionText,
         ["badFileApplied"] = frame.IsBadFileApplied,
-        ["syntheticFile"] = frame.IsSyntheticFile,
+        ["syntheticFile"] = false,
         ["sequenceTitle"] = frame.SequenceTitle ?? "",
         ["maxGuideExcursionArcsec"] = JsonNumber(frame.MaxGuideExcursionArcsec),
         ["guidePattern"] = frame.GuidePatternText,

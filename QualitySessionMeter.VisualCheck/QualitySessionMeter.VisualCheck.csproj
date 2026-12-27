@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Draws the real panel and options page with the real styles and colour themes of N.I.N.A.
+       VisualCheck <output folder> [image folder of a real night] -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows7.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1701;NU1603;MSB3277;CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\QualitySessionMeter.csproj" />
+    <Compile Include="..\QualitySessionMeter.NightReview\FitsPixels.cs" Link="FitsPixels.cs" />
+  </ItemGroup>
+</Project>

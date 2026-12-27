@@ -9,6 +9,7 @@ public sealed class FrameQualityResult {
     public string AssessmentVersion { get; set; } = "1.3";
     public ImageEvidence ImageEvidence { get; set; } = new();
     public string DecisionSummary { get; set; } = "";
+    public List<FrameCheck> Checks { get; set; } = new();
     public string ThresholdsUsed { get; set; } = "";
     public List<string> ReviewReasons { get; set; } = new();
     public bool GuideFalsePositive { get; set; }
@@ -202,11 +203,9 @@ public sealed class FrameQualityResult {
         ? OriginalFileName
         : System.IO.Path.GetFileName(FinalPath);
 
-    public bool IsSyntheticFile => (OriginalPath ?? "").StartsWith("SYNTHETIC://", StringComparison.OrdinalIgnoreCase);
-
     public bool IsBadFileApplied {
         get {
-            if (Status != FrameStatus.Rejected || IsSyntheticFile) return false;
+            if (Status != FrameStatus.Rejected) return false;
             var path = FinalPath ?? OriginalPath ?? "";
             var file = System.IO.Path.GetFileName(path);
             var directory = System.IO.Path.GetDirectoryName(path) ?? "";
@@ -218,7 +217,6 @@ public sealed class FrameQualityResult {
 
     public string FileDispositionText {
         get {
-            if (IsSyntheticFile) return "Synthetic";
             if (Status != FrameStatus.Rejected) return "";
             var path = FinalPath ?? OriginalPath ?? "";
             if (System.IO.Path.GetFileName(path).StartsWith("BAD_", StringComparison.OrdinalIgnoreCase)) return "Renamed BAD_";

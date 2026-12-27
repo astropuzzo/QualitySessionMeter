@@ -27,24 +27,12 @@
     <LangVersion>latest</LangVersion>
     <NinaPackageVersion Condition="'$(TargetFramework)' == 'net48'">2.1.0.9001</NinaPackageVersion>
     <NinaPackageVersion Condition="'$(TargetFramework)' != 'net48'">3.1.0.9001</NinaPackageVersion>
-    <QsmDevelopmentBuild Condition="'$(QsmDevelopmentBuild)' == ''">false</QsmDevelopmentBuild>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(QsmDevelopmentBuild)' == 'true'">
-    <DefineConstants>$(DefineConstants);QSM_DEVELOPMENT</DefineConstants>
   </PropertyGroup>
 
   <!-- The check projects live in subfolders and are never part of the plugin. -->
   <PropertyGroup>
     <DefaultItemExcludes>$(DefaultItemExcludes);QualitySessionMeter.*\**;artifacts\**;replay\**;field-review\**;codex-chats\**;docs\**;tools\**</DefaultItemExcludes>
   </PropertyGroup>
-
-  <ItemGroup Condition="'$(QsmDevelopmentBuild)' != 'true'">
-    <Compile Remove="Synthetic\**\*.cs" />
-    <Compile Remove="UI\SyntheticLabDockable.cs" />
-    <Compile Remove="UI\SyntheticResources.xaml.cs" />
-    <Page Remove="UI\SyntheticResources.xaml" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="NINA.Plugin" Version="$(NinaPackageVersion)" Condition="'$(TargetFramework)' == 'net8.0-windows7.0'" />

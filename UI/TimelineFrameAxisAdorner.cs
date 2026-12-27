@@ -78,8 +78,8 @@ internal sealed class TimelineFrameAxisAdorner : Adorner, IDisposable {
         const double labelY = 26.0;
         const double tickTop = 31.5;
 
-        var foreground = ThemeBrush("ButtonForegroundBrush", 220, 224, 230);
-        var secondary = ThemeBrush("ButtonForegroundBrush", 190, 196, 204);
+        var foreground = ThemeBrush("PrimaryBrush", 220, 224, 230);
+        var secondary = ThemeBrush("PrimaryBrush", 190, 196, 204);
         var accent = ThemeBrush("PrimaryBrush", 138, 180, 248);
         var border = ThemeBrush("BorderBrush", 80, 88, 98);
         var tickPen = new Pen(border, 0.8);

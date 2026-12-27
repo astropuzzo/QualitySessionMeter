@@ -1,6 +1,7 @@
 using NINA.Plugin.QualitySessionMeter.Models;
 using NINA.Profile.Interfaces;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -86,6 +87,21 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     public bool IsBalanced { get => Strictness == Settings.Strictness.Balanced; set { if (value) Strictness = Settings.Strictness.Balanced; } }
     public bool IsStrict { get => Strictness == Settings.Strictness.Strict; set { if (value) Strictness = Settings.Strictness.Strict; } }
     public string StrictnessTitle => IsExpert ? "Your own limits" : LimitPresets.Title(Strictness);
+
+    /// <summary>What the chosen level rejects, one sentence per check.</summary>
+    public IReadOnlyList<string> LevelLines {
+        get {
+            string Pixels(double arcsec) => ArcsecPerPixel > 0 ? FormattableString.Invariant($" ({arcsec / ArcsecPerPixel:0.0} px)") : "";
+            return new[] {
+                FormattableString.Invariant($"Guiding: an average error above {MaxGuideRms:0.0#} arcseconds{Pixels(MaxGuideRms)} or a jump above {HardExcursionThreshold:0.0#}{Pixels(HardExcursionThreshold)}, unless the stars are still round."),
+                FormattableString.Invariant($"Star shape: elongation of {ShapeMaxEccentricity:0.00} or more, tails and double stars."),
+                FormattableString.Invariant($"Star width: stars {MaxStarSizeRatio:0.0#} times as wide as the sharpest of the night."),
+                FormattableString.Invariant($"Clouds: {MaxStarLossPercent:0}% fewer stars than the last good frames, or stars that lose {MaxMeasuredFluxLossPercent:0}% of their light."),
+                FormattableString.Invariant($"Halo: a glow around bright stars {MaxHaloRatio:0.0#} times the normal one."),
+                FormattableString.Invariant($"Signal weight: less than {MinSignalWeightPercent:0}% of the best frames of this target.")
+            };
+        }
+    }
 
     /// <summary>Arcseconds per image pixel of the current setup, NaN when unknown. Never saved.</summary>
     public double ArcsecPerPixel { get; private set; } = double.NaN;
@@ -216,17 +232,6 @@ public sealed class QualitySettings : INotifyPropertyChanged {
         set { accessor.SetValueBoolean(nameof(EnvironmentalCorrelationEnabled), value); Raise(); }
     }
 
-#if QSM_DEVELOPMENT
-    internal bool LegacyAssessmentForRegression { get; set; }
-#endif
-    public bool UseExposureAssessment { get {
-#if QSM_DEVELOPMENT
-        return !LegacyAssessmentForRegression;
-#else
-        return true;
-#endif
-    } }
-
     public bool ImageEvidenceEnabled {
         get => Rule(nameof(ImageEvidenceEnabled));
         set { SetRule(nameof(ImageEvidenceEnabled), value); }
@@ -283,8 +288,10 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     // Off: each night is compared with its own best frames only, as before.
     public bool CompareSignalWithEarlierNights {
         get => accessor.GetValueBoolean(nameof(CompareSignalWithEarlierNights), true);
-        set { accessor.SetValueBoolean(nameof(CompareSignalWithEarlierNights), value); Raise(); }
+        set { accessor.SetValueBoolean(nameof(CompareSignalWithEarlierNights), value); Raise(); Raise(nameof(JudgeNightAlone)); }
     }
+    /// <summary>The same choice in the words of Simple mode.</summary>
+    public bool JudgeNightAlone { get => !CompareSignalWithEarlierNights; set => CompareSignalWithEarlierNights = !value; }
     // A target taken again after months starts from its new nights instead of last season's best.
     public double EarlierNightsDays {
         get => IsSimple ? 30 : SafeShapeValue(nameof(EarlierNightsDays),30,1,365);
@@ -512,7 +519,7 @@ public sealed class QualitySettings : INotifyPropertyChanged {
     // The web page restarts on a full refresh, so a change of level names only what it changes.
     private void RaiseLimits() {
         foreach (string name in LimitPresets.Names.Concat(RuleSwitches).Concat(new[] {
-            nameof(Mode), nameof(IsExpert), nameof(IsSimple), nameof(Strictness), nameof(IsTolerant), nameof(IsBalanced), nameof(IsStrict), nameof(StrictnessTitle),
+            nameof(Mode), nameof(IsExpert), nameof(IsSimple), nameof(Strictness), nameof(IsTolerant), nameof(IsBalanced), nameof(IsStrict), nameof(StrictnessTitle), nameof(LevelLines),
             nameof(StarSizeExample), nameof(SignalWeightExample), nameof(AdaptiveThresholdMode), nameof(AdaptiveThresholdModeIndex),
             nameof(ShapeTargetStars), nameof(BaselineWindow), nameof(MinimumLearningFrames), nameof(EarlierNightsDays) })) Raise(name);
     }

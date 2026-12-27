@@ -34,17 +34,7 @@ public sealed class PredictiveDegradationEngine {
             var bgHigh = same.Where(x => IsFinite(x.BackgroundDeviationPercent))
                 .Select(x => Math.Max(0, x.BackgroundDeviationPercent)).ToArray();
             AddThresholdCandidate(candidates, "BACKGROUND HIGH", bgHigh, settings.MaxBackgroundIncreasePercent,
-                settings.UseExposureAssessment
-                    ? "Sky background is rising toward the review limit."
-                    : "Sky background is rising toward the high-background limit.");
-
-            // A darker sky is never a defect in the exposure assessment, so it has no limit to approach.
-            if (!settings.UseExposureAssessment) {
-                var bgLow = same.Where(x => IsFinite(x.BackgroundDeviationPercent))
-                    .Select(x => Math.Max(0, -x.BackgroundDeviationPercent)).ToArray();
-                AddThresholdCandidate(candidates, "BACKGROUND LOW", bgLow, settings.MaxBackgroundDecreasePercent,
-                    "Sky background is falling toward the low-background limit.");
-            }
+                "Sky background is rising toward the review limit.");
         }
 
         var q = same.Select(x => x.OverallQuality).Where(IsFinite).ToArray();

@@ -48,7 +48,6 @@ public sealed class RejectedFileService {
     public Task<string> RestoreAsync(FrameQualityResult frame) {
         if (frame == null) throw new ArgumentNullException(nameof(frame));
         if (frame.Status != FrameStatus.Rejected) throw new InvalidOperationException("Only rejected frames can have their BAD file action undone.");
-        if (frame.IsSyntheticFile) throw new InvalidOperationException("Synthetic frames do not have a real image file to restore.");
 
         var current = !string.IsNullOrWhiteSpace(frame.FinalPath) ? frame.FinalPath : frame.OriginalPath;
         if (string.IsNullOrWhiteSpace(current)) throw new InvalidOperationException("The rejected frame has no file path.");

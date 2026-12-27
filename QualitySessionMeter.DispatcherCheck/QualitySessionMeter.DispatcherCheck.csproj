@@ -10,6 +10,6 @@
     <DefineConstants>$(DefineConstants);QSM_DEVELOPMENT</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\QualitySessionMeter.csproj" AdditionalProperties="QsmDevelopmentBuild=true" />
+    <ProjectReference Include="..\QualitySessionMeter.csproj" />
   </ItemGroup>
 </Project>

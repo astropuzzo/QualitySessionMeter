@@ -36,7 +36,7 @@ public static class ExposureAssessment {
     // The trend forecast replaces the rolling median as the expected count, exactly as in the rule itself.
     public static bool IsCountDropCandidate(int starCount, BaselineSnapshot baseline, QualitySettings settings) {
         if (!settings.EnableStarCount || baseline?.StarsReady != true || starCount < 0 || !(baseline.StarMedian > 0)) return false;
-        double expected = settings.UseExposureAssessment && baseline.StarTrendUsable && baseline.StarTrendExpectedNext > 0
+        double expected = baseline.StarTrendUsable && baseline.StarTrendExpectedNext > 0
             ? baseline.StarTrendExpectedNext : baseline.StarMedian;
         return (expected - starCount) / expected * 100 > settings.MaxStarLossPercent;
     }

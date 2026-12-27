@@ -102,7 +102,6 @@ public static class QualityVocabulary {
         FrameStatus.Accepted => "ACCEPTED",
         FrameStatus.Warning => "ACCEPTED (REVIEW)",
         FrameStatus.Learning => "PROVISIONAL",
-        FrameStatus.Rejected when monitorOnly => "REJECTED (MONITOR ONLY)",
         FrameStatus.Rejected => "REJECTED",
         _ => "NOT ASSESSED"
     };
