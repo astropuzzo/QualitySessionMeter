@@ -23,7 +23,7 @@
 
                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,8" Visibility="{Binding PastNightVisibility}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Command="{Binding ShowLiveSessionCommand}" Padding="12,5" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Back to the live session" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                        <Button DockPanel.Dock="Right" Command="{Binding ShowLiveSessionCommand}" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Back to the live session" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                         <TextBlock Text="{Binding PastNightText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
@@ -32,7 +32,7 @@
                     <StackPanel>
                         <TextBlock Text="QSM is off" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
                         <TextBlock Text="Turn it on to check every LIGHT frame as it is saved. Until you choose otherwise in Options, no file is renamed or moved." TextWrapping="Wrap" Margin="0,4,0,10"/>
-                        <Button Command="{Binding TurnOnCommand}" Padding="16,6" HorizontalAlignment="Left"><TextBlock Text="Turn on QSM" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                        <Button Command="{Binding TurnOnCommand}" HorizontalAlignment="Left"><TextBlock Text="Turn on QSM" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                     </StackPanel>
                 </Border>
 
@@ -48,18 +48,19 @@
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" MinWidth="64">
                                 <TextBlock Text="Quality" TextWrapping="Wrap" FontSize="12" Opacity="0.8"/>
-                                <TextBlock Text="{Binding CurrentFrame.QualityHeadlineText}" FontSize="30" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding CurrentFrame.QualityNoteText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" MaxWidth="110" HorizontalAlignment="Left"/>
+                                <TextBlock Text="{Binding ShownFrame.QualityHeadlineText}" FontSize="30" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding ShownFrame.QualityNoteText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" MaxWidth="110" HorizontalAlignment="Left"/>
                             </StackPanel>
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal"><Rectangle Width="16" Height="16" RadiusX="2" RadiusY="2" Fill="{Binding CurrentFrame.Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding CurrentFrame.StatusLabel}" FontSize="20" FontWeight="SemiBold"/></StackPanel>
-                                <TextBlock Text="{Binding CurrentFrame.DecisionSummary}" TextWrapping="Wrap" FontSize="14" Margin="0,4,0,0"/>
-                                <TextBlock Text="{Binding CurrentFrame.FrameIdentity}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,0"/>
+                                <DockPanel Margin="0,0,0,4"><Button DockPanel.Dock="Right" Command="{Binding ShowLastFrameCommand}" Visibility="{Binding BackToLastVisibility}"><TextBlock Text="Show the last frame" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="10,3"/></Button><TextBlock Text="{Binding ShownTitle}" FontSize="12" Opacity="0.8"/></DockPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Width="16" Height="16" RadiusX="2" RadiusY="2" Fill="{Binding ShownFrame.Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding ShownFrame.StatusLabel}" FontSize="20" FontWeight="SemiBold"/></StackPanel>
+                                <TextBlock Text="{Binding ShownFrame.WhyText}" TextWrapping="Wrap" FontSize="14" Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding ShownFrame.FrameIdentity}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,0"/>
                                 <TextBlock Text="{Binding ModeText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,0"/>
                             </StackPanel>
                         </DockPanel>
                         <WrapPanel Margin="0,10,0,0">
-                            <ItemsControl ItemsSource="{Binding CurrentFrame.Checks}" MaxWidth="700" Margin="0,0,14,0" VerticalAlignment="Top">
+                            <ItemsControl ItemsSource="{Binding ShownFrame.Checks}" MaxWidth="700" Margin="0,0,14,0" VerticalAlignment="Top">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -77,7 +78,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <StackPanel Visibility="{Binding StarPreviewVisibility}">
-                                <Image Source="{Binding CurrentFrame.ImageEvidence.Preview}" Width="270" Height="108" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                <Image Source="{Binding ShownFrame.ImageEvidence.Preview}" Width="270" Height="108" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                 <TextBlock Text="The typical star of this frame, and six of them." TextWrapping="Wrap" FontSize="12" Opacity="0.8" MaxWidth="270" HorizontalAlignment="Left"/>
                             </StackPanel>
                         </WrapPanel>
@@ -96,11 +97,11 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.Passed}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Accepted, StringFormat={}{0} accepted}"/></StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.Review}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Review, StringFormat={}{0} to review}"/></StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.Rejected}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Rejected, StringFormat={}{0} rejected}"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.NotMeasured}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Provisional, StringFormat={}{0} provisional}"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.NotMeasured}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding NotAssessed, StringFormat={}{0} not assessed}"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4" Visibility="{Binding ProvisionalVisibility}"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.NotMeasured}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding Provisional, StringFormat={}{0} provisional}"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4" Visibility="{Binding NotAssessedVisibility}"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Source={x:Static models:CheckState.NotMeasured}, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding NotAssessed, StringFormat={}{0} not assessed}"/></StackPanel>
                         </WrapPanel>
                         <local:VerdictStripControl ItemsSource="{Binding Frames}" SelectedFrame="{Binding SelectedFrame}" Height="120" Margin="0,8,0,0"/>
-                        <TextBlock Text="One bar per frame, as tall as its quality. Letters: G guiding, S stars, T clouds or halo, B sky, ? to review. Click a bar to find the frame in the list." TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,0"/>
+                        <TextBlock Text="One bar per frame, as tall as its quality. Letters: G guiding, S star shape, W star width, C clouds and sky, H halo, L low signal weight, ? to review. Click a bar to see its frame above." TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -115,7 +116,7 @@
                         <DataGrid Visibility="{Binding SimpleVisibility}" ItemsSource="{Binding ListedFrames}" SelectedItem="{Binding SelectedFrame, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single" MaxHeight="320" MinHeight="90" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding FrameIndex}" Width="42"/>
-                                <DataGridTemplateColumn Header="Verdict" SortMemberPath="Status" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding StatusLabel}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Verdict" SortMemberPath="Status" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Top"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding StatusLabel}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Why" Binding="{Binding ReasonText}" Width="2*"/>
                                 <DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="64" SortMemberPath="OverallQuality"/>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
@@ -124,7 +125,7 @@
                         <DataGrid Visibility="{Binding ExpertVisibility}" ItemsSource="{Binding ListedFrames}" SelectedItem="{Binding SelectedFrame, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single" MaxHeight="320" MinHeight="90" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding FrameIndex}" Width="42"/>
-                                <DataGridTemplateColumn Header="Verdict" SortMemberPath="Status" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding StatusLabel}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Verdict" SortMemberPath="Status" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Top"><Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Status, Converter={StaticResource QsmVerdictColor}}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding StatusLabel}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Why" Binding="{Binding ReasonText}" Width="2*"/>
                                 <DataGridTextColumn Header="Quality" Binding="{Binding QualityText}" Width="64" SortMemberPath="OverallQuality"/>
                                 <DataGridTextColumn Header="Guide RMS" Binding="{Binding GuideRmsText}" Width="80" SortMemberPath="GuideRmsArcsec"/>
@@ -139,8 +140,8 @@
                         <TextBlock Text="{Binding EmptyListText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                         <TextBlock Text="{Binding ListMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,4,0,8"/>
                         <WrapPanel>
-                            <Button Command="{Binding OpenSelectedCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding CanOpenSelected}"><TextBlock Text="Open in the Image tab" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
-                            <Button Command="{Binding RestoreSelectedCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding CanRestoreSelected}" ToolTip="Puts the file back under its original name and place. The report keeps the verdict."><TextBlock Text="Undo the rename or move" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                            <Button Command="{Binding OpenSelectedCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanOpenSelected}"><TextBlock Text="Open in the Image tab" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding RestoreSelectedCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanRestoreSelected}" ToolTip="Puts the file back under its original name and place. The report keeps the verdict."><TextBlock Text="Undo the rename or move" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -151,8 +152,8 @@
                         <TextBlock Text="{Binding CalibrationStatus}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         <TextBlock Text="{Binding CalibrationValues}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,8"/>
                         <WrapPanel>
-                            <Button Command="{Binding ApplyCalibrationCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding CalibrationAvailable}"><TextBlock Text="Use these limits" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
-                            <Button Command="{Binding IgnoreCalibrationCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding CalibrationAvailable}"><TextBlock Text="Ignore for this target" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                            <Button Command="{Binding ApplyCalibrationCommand}" Margin="0,0,8,6" IsEnabled="{Binding CalibrationAvailable}"><TextBlock Text="Use these limits" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding IgnoreCalibrationCommand}" Margin="0,0,8,6" IsEnabled="{Binding CalibrationAvailable}"><TextBlock Text="Ignore for this target" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -166,9 +167,8 @@
                         <DataGrid ItemsSource="{Binding Events}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" MaxHeight="170" Margin="0,4,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Time" Binding="{Binding TimeRangeText}" Width="110"/>
-                                <DataGridTextColumn Header="What" Binding="{Binding TypeText}" Width="200"/>
-                                <DataGridTextColumn Header="Frames" Binding="{Binding AffectedFrames}" Width="64"/>
-                                <DataGridTextColumn Header="Main finding" Binding="{Binding PrimaryCause}" Width="*"/>
+                                <DataGridTextColumn Header="What" Binding="{Binding PrimaryCause}" Width="*"/>
+                                <DataGridTextColumn Header="Frames" Binding="{Binding FramesText}" Width="170"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -179,12 +179,12 @@
                         <TextBlock Text="Check a past night" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
                         <TextBlock Text="Judges a night already on disk with the limits in use now and shows it here. Pick any LIGHT frame of that night. No image file is changed." TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,8"/>
                         <WrapPanel Visibility="{Binding PastSessionIdleVisibility}">
-                            <Button Command="{Binding ReviewPastSessionCommand}" Padding="12,5" Margin="0,0,8,6"><TextBlock Text="Choose a frame of that night…" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                            <Button Command="{Binding ReviewPastSessionCommand}" Margin="0,0,8,6"><TextBlock Text="Choose a frame of that night…" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                         </WrapPanel>
                         <StackPanel Visibility="{Binding PastSessionRunningVisibility}">
                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding PastSessionProgress, Mode=OneWay}" Height="8"/>
                             <DockPanel Margin="0,6,0,0">
-                                <Button DockPanel.Dock="Right" Command="{Binding CancelPastSessionCommand}" Padding="12,5" Margin="8,0,0,0"><TextBlock Text="Stop" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                                <Button DockPanel.Dock="Right" Command="{Binding CancelPastSessionCommand}" Margin="8,0,0,0"><TextBlock Text="Stop" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                                 <TextBlock Text="{Binding PastSessionProgressText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             </DockPanel>
                         </StackPanel>
@@ -200,9 +200,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             <WrapPanel>
-                                <Button Command="{Binding ShowPastNightCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding CanShowPastNight}"><TextBlock Text="Show this night" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
-                                <Button Command="{Binding OpenPastSessionReportCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding PastSessionHasReport}"><TextBlock Text="Open its report" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
-                                <Button Command="{Binding OpenPastSessionFolderCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding PastSessionHasReport}"><TextBlock Text="Open its folder" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                                <Button Command="{Binding ShowPastNightCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanShowPastNight}"><TextBlock Text="Show this night" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                                <Button Command="{Binding OpenPastSessionReportCommand}" Margin="0,0,8,6" IsEnabled="{Binding PastSessionHasReport}"><TextBlock Text="Open its report" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                                <Button Command="{Binding OpenPastSessionFolderCommand}" Margin="0,0,8,6" IsEnabled="{Binding PastSessionHasReport}"><TextBlock Text="Open its folder" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                             </WrapPanel>
                         </StackPanel>
                     </StackPanel>
@@ -213,9 +213,9 @@
                         <TextBlock Text="Session report" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding ReportText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,8"/>
                         <WrapPanel>
-                            <Button Command="{Binding OpenReportCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding HasReport}"><TextBlock Text="Open the report" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
-                            <Button Command="{Binding OpenSessionFolderCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding HasReport}"><TextBlock Text="Open the folder" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
-                            <Button Command="{Binding ResetSessionCommand}" Padding="12,5" Margin="0,0,8,6" IsEnabled="{Binding CanStartNewSession}" ToolTip="Empties this panel and the frames QSM compares with. Reports already written stay on disk."><TextBlock Text="Start a new session" Foreground="{DynamicResource ButtonForegroundBrush}"/></Button>
+                            <Button Command="{Binding OpenReportCommand}" Margin="0,0,8,6" IsEnabled="{Binding HasReport}"><TextBlock Text="Open the report" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding OpenSessionFolderCommand}" Margin="0,0,8,6" IsEnabled="{Binding HasReport}"><TextBlock Text="Open the folder" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
+                            <Button Command="{Binding ResetSessionCommand}" Margin="0,0,8,6" IsEnabled="{Binding CanStartNewSession}" ToolTip="Empties this panel and the frames QSM compares with. Reports already written stay on disk."><TextBlock Text="Start a new session" Foreground="{DynamicResource ButtonForegroundBrush}" Margin="12,5"/></Button>
                         </WrapPanel>
                     </StackPanel>
                 </Border>

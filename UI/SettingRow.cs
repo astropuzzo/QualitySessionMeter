@@ -11,7 +11,6 @@ public sealed class SettingRow : Grid {
     private readonly TextBlock unit = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
     private readonly TextBlock help = new() { TextWrapping = TextWrapping.Wrap, MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left, Opacity = .8, Margin = new Thickness(0, 3, 0, 0) };
     private readonly StackPanel line = new() { Orientation = Orientation.Horizontal };
-    private UIElement field;
 
     public SettingRow() {
         Margin = new Thickness(0, 6, 0, 6);

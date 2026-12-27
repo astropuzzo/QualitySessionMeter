@@ -11,9 +11,7 @@ namespace QualitySessionMeter.DispatcherCheck;
 internal static class Program {
     private sealed record Templates(
         DataTemplate Main,
-        DataTemplate Options,
-        DataTemplate ControlCenter,
-        DataTemplate Synthetic);
+        DataTemplate Options);
 
     [STAThread]
     private static int Main() {
@@ -31,20 +29,14 @@ internal static class Program {
                 // matches the real N.I.N.A. failure more closely: the host log had already passed
                 // FrameworkTemplate.Seal and failed later while applying a child Style.
                 var resources = new Resources();
-                var controlCenter = new ControlCenterResources();
-                var synthetic = new SyntheticResources();
 
                 var main = RequireTemplate(resources, "NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable");
                 var options = RequireTemplate(resources, "QualitySessionMeter_Options");
-                var cc = RequireTemplate(controlCenter, "NINA.Plugin.QualitySessionMeter.UI.QsmControlCenterDockable_Dockable");
-                var lab = RequireTemplate(synthetic, "NINA.Plugin.QualitySessionMeter.UI.SyntheticLabDockable_Dockable");
 
                 PrimeTemplate("main dockable", main);
                 PrimeTemplate("options", options);
-                PrimeTemplate("control center", cc);
-                PrimeTemplate("synthetic lab", lab);
 
-                templates = new Templates(main, options, cc, lab);
+                templates = new Templates(main, options);
             } catch (Exception ex) {
                 producerFailure = ex;
             }
@@ -73,8 +65,6 @@ internal static class Program {
                 try {
                     Materialize("main dockable", templates.Main);
                     Materialize("options", templates.Options);
-                    Materialize("control center", templates.ControlCenter);
-                    Materialize("synthetic lab", templates.Synthetic);
                 } finally {
                     app.Shutdown();
                 }

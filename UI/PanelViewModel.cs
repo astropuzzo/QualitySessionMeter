@@ -34,6 +34,7 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
         this.imageDataFactory = imageDataFactory;
         this.profileService = profileService;
 
+        ShowLastFrameCommand = new QsmCommand(() => SelectedFrame = null);
         TurnOnCommand = new QsmCommand(() => Settings.Enabled = true);
         ResetSessionCommand = new QsmCommand(ResetSession);
         OpenReportCommand = new QsmCommand(() => OpenFile(SessionFolder, "report.html"));
@@ -68,11 +69,15 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     // Last frame
 
     private FrameQualityResult currentFrame;
-    public FrameQualityResult CurrentFrame { get => currentFrame; private set { currentFrame = value; Raise(); Raise(nameof(HasFrame)); Raise(nameof(StarPreviewVisibility)); } }
+    public FrameQualityResult CurrentFrame { get => currentFrame; private set { currentFrame = value; Raise(); } }
+    /// <summary>The frame the top card explains: the one picked in the list or the strip, otherwise the newest.</summary>
+    public FrameQualityResult ShownFrame => SelectedFrame ?? CurrentFrame;
+    public string ShownTitle => SelectedFrame == null || ReferenceEquals(SelectedFrame, CurrentFrame) ? "Last frame" : $"Frame {SelectedFrame.FrameIndex}";
+    public Visibility BackToLastVisibility => Shown(SelectedFrame != null && !ReferenceEquals(SelectedFrame, CurrentFrame));
     public Visibility HasFrame => Shown(CurrentFrame != null);
     public Visibility OffVisibility => Shown(!Settings.Enabled && !showingPastNight);
     public Visibility WaitingVisibility => Shown(Settings.Enabled && CurrentFrame == null);
-    public Visibility StarPreviewVisibility => Shown(CurrentFrame?.ImageEvidence?.Available == true);
+    public Visibility StarPreviewVisibility => Shown(ShownFrame?.ImageEvidence?.Available == true);
     public Visibility ExpertVisibility => Shown(Settings.IsExpert);
     public Visibility SimpleVisibility => Shown(Settings.IsSimple);
     private static Visibility Shown(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
@@ -98,6 +103,8 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     public int Provisional => Count(FrameStatus.Learning);
     public int NotAssessed => Count(FrameStatus.Error);
     private int Count(FrameStatus status) => session.Count(f => f.Status == status);
+    public Visibility ProvisionalVisibility => Shown(Provisional > 0);
+    public Visibility NotAssessedVisibility => Shown(NotAssessed > 0);
     public GridLength AcceptedShare => new(Accepted, GridUnitType.Star);
     public GridLength ReviewShare => new(Review, GridUnitType.Star);
     public GridLength RejectedShare => new(Rejected, GridUnitType.Star);
@@ -131,10 +138,13 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
     }
     public bool CanOpenSelected => SelectedFrame != null;
     public bool CanRestoreSelected => SelectedFrame?.IsBadFileApplied == true;
-    private const string ListHint = "Select a frame, then open it in the Image tab of N.I.N.A.";
+    private const string ListHint = "Select a frame to see above why it was kept or rejected.";
     private string listMessage = ListHint;
     public string ListMessage { get => listMessage; private set { listMessage = value ?? ""; Raise(); } }
-    private void RaiseSelection() { Raise(nameof(SelectedFrame)); Raise(nameof(CanOpenSelected)); Raise(nameof(CanRestoreSelected)); }
+    private void RaiseSelection() {
+        foreach (string name in new[] { nameof(SelectedFrame), nameof(CanOpenSelected), nameof(CanRestoreSelected), nameof(ShownFrame), nameof(ShownTitle),
+            nameof(BackToLastVisibility), nameof(StarPreviewVisibility) }) Raise(name);
+    }
 
     private void RefreshList() {
         int? selected = SelectedFrame?.FrameIndex;
@@ -333,6 +343,7 @@ public sealed class PanelViewModel : INotifyPropertyChanged, IDisposable {
             or nameof(QualitySettings.MonitoringScope) or nameof(QualitySettings.RejectedFileChoice)) OnPanelThread(RaiseAll);
     }
 
+    public ICommand ShowLastFrameCommand { get; }
     public ICommand TurnOnCommand { get; }
     public ICommand ResetSessionCommand { get; }
     public ICommand OpenReportCommand { get; }

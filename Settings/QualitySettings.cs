@@ -181,8 +181,9 @@ public sealed class QualitySettings : INotifyPropertyChanged {
 
     public int SessionStorageModeIndex {
         get => Clamp(accessor.GetValueInt32(nameof(SessionStorageModeIndex), 2), 0, 2);
-        set { accessor.SetValueInt32(nameof(SessionStorageModeIndex), Clamp(value, 0, 2)); Raise(); }
+        set { accessor.SetValueInt32(nameof(SessionStorageModeIndex), Clamp(value, 0, 2)); Raise(); Raise(nameof(UsesChosenFolder)); }
     }
+    public bool UsesChosenFolder => SessionStorageModeIndex == 1;
     public string SessionOutputDirectory {
         get => accessor.GetValueString(nameof(SessionOutputDirectory), "");
         set { accessor.SetValueString(nameof(SessionOutputDirectory), value?.Trim() ?? ""); Raise(); }

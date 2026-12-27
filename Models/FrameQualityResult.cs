@@ -17,6 +17,14 @@ public sealed class FrameQualityResult {
     public string SecondPassText => GuideFalsePositive || StarCountFalsePositive
         ? Status == FrameStatus.Rejected ? "Flag cleared; another rule failed" : "Flag cleared by star analysis"
         : ImageEvidence.Summary;
+    /// <summary>The reason alone, for places that already show the verdict.</summary>
+    public string WhyText {
+        get {
+            int colon = DecisionSummary.IndexOf(": ", StringComparison.Ordinal);
+            string why = colon is > 0 and < 24 ? DecisionSummary.Substring(colon + 2) : DecisionSummary;
+            return why.Length == 0 ? "" : char.ToUpperInvariant(why[0]) + why.Substring(1);
+        }
+    }
     public string FrameIdentity => $"Frame #{FrameIndex} · {FileName}";
     public int FrameIndex { get; set; }
     public DateTime TimestampUtc { get; set; }

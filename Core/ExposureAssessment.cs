@@ -6,7 +6,7 @@ using System.Linq;
 namespace NINA.Plugin.QualitySessionMeter.Core;
 
 public static class ExposureAssessment {
-    public const string Version = "1.4.4.2";
+    public static readonly string Version = typeof(ExposureAssessment).Assembly.GetName().Version.ToString();
 
     public static bool CanTrainBaseline(FrameQualityResult result) => CanTrainStarCount(result) && CanTrainBackground(result);
 
@@ -249,8 +249,7 @@ public static class ExposureAssessment {
         if (review.Contains("SIGNAL_REFERENCE_UNAVAILABLE")) return "Accepted for review: too few matched frames for a signal comparison.";
         if (review.Contains("BORDERLINE_STAR_SHAPE")) return "Accepted for review: borderline star shapes.";
         if (result.Status == FrameStatus.Warning) return $"Accepted for review: quality score {result.OverallQuality:0} is below 65.";
-        if (settings.ImageEvidenceEnabled && settings.RejectSignalDegradation && !image.PhotometryAvailable) return "Accepted: all active checks passed. The signal reference is still being built.";
-        if (image.SignalTrendUsed) return "Accepted: stellar signal follows the gradual session trend.";
+        if (settings.ImageEvidenceEnabled && settings.RejectSignalDegradation && !image.PhotometryAvailable) return "Accepted: all active checks passed. The star light reference is still being built.";
         return "Accepted: all active checks passed.";
     }
 }

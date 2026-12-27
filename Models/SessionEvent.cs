@@ -36,16 +36,17 @@ public sealed class SessionEvent {
     public string TimeRangeText => StartUtc == default
         ? ""
         : $"{StartUtc.ToLocalTime():HH:mm} to {EndUtc.ToLocalTime():HH:mm}";
+    public string FramesText => AffectedFrames == 1 ? $"{FirstFrameIndex}" : $"{FirstFrameIndex} to {LastFrameIndex}, {AffectedFrames} frames";
     // Enum names are kept for CSV compatibility; the text names the measured channel only.
     public string TypeText => Type switch {
-        SessionEventType.CloudTransparency => "Transparency loss",
-        SessionEventType.BrightCloudBackground => "Transparency loss, brighter sky",
-        SessionEventType.BackgroundHaze => "Sky background change",
+        SessionEventType.CloudTransparency => "Clouds or weak signal",
+        SessionEventType.BrightCloudBackground => "Clouds, brighter sky",
+        SessionEventType.BackgroundHaze => "Brighter or darker sky",
         SessionEventType.GuidingDisturbance => "Guiding",
         SessionEventType.StarShape => "Star shape",
-        SessionEventType.MixedConditions => "Multiple channels",
-        SessionEventType.AnalysisDataLoss => "Analysis data unavailable",
-        _ => "Unclassified"
+        SessionEventType.MixedConditions => "Several problems",
+        SessionEventType.AnalysisDataLoss => "Not measured",
+        _ => "Low quality score"
     };
     public string ConfidenceText => MeanConfidence.ToString("0", CultureInfo.InvariantCulture);
     public string SeverityText => ErrorFrames > 0 || RejectedFrames >= 3

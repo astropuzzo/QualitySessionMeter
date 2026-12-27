@@ -22,11 +22,11 @@ internal static class ReportRegressionCheck {
             await HtmlReportWriter.WriteAsync(path, frames, new List<SessionEvent>(), new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc));
             string html = File.ReadAllText(path);
             var plots = Regex.Matches(html, "<polyline points='([^']*)'").Select(m => m.Groups[1].Value).ToArray();
-            check(plots.Length == 5 && plots.All(p => p.Split(' ').Length == 6 && p.Split(' ').All(point => Regex.IsMatch(point, @"^\d+(\.\d+)?,\d+(\.\d+)?$"))),
+            check(plots.Length == 3 && plots.All(p => p.Split(' ').Length == 6 && p.Split(' ').All(point => Regex.IsMatch(point, @"^\d+(\.\d+)?,\d+(\.\d+)?$"))),
                 "the report timeline is drawn the same on a system that writes decimals with a comma");
             check(html.Contains("<th>Star width</th><th>Halo</th>") && System.Net.WebUtility.HtmlDecode(html).Contains("<td>1.07 × sharpest</td><td>1.3 × normal</td>"),
                 "the report lists star width and halo for each frame");
-            check(Regex.Matches(html, "<h[1-6]").Select(m => m.Value).Distinct().SequenceEqual(new[] { "<h1", "<h2" }) && html.Contains(">To review</div><div class='big '>1<"),
+            check(Regex.Matches(html, "<h[1-6]").Select(m => m.Value).Distinct().SequenceEqual(new[] { "<h1", "<h2" }) && html.Contains("</i>1 to review</span>"),
                 "the report counts frames to review on their own and keeps its headings in order");
         } finally {
             CultureInfo.CurrentCulture = culture;

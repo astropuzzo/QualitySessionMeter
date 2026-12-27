@@ -194,6 +194,10 @@ public sealed class QualitySessionMobileBridge
     private static IDictionary<string, object> MobileFrame(FrameQualityResult frame) => new Dictionary<string, object> {
         ["assessmentVersion"] = frame.AssessmentVersion,
         ["decisionSummary"] = frame.DecisionSummary,
+        ["why"] = frame.WhyText,
+        ["checks"] = frame.Checks.Select(c => new Dictionary<string, object> {
+            ["name"] = c.Name, ["state"] = c.State.ToString(), ["stateText"] = c.StateText, ["value"] = c.Value, ["note"] = c.Note
+        }).ToArray(),
         ["reviewReasons"] = frame.ReviewReasons,
         ["guideFalsePositive"] = frame.GuideFalsePositive,
         ["starCountFalsePositive"] = frame.StarCountFalsePositive,

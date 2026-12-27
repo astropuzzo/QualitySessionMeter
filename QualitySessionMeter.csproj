@@ -14,7 +14,7 @@
     <Authors>astropuzzo</Authors>
     <Company>astropuzzo</Company>
     <Product>QualitySessionMeter</Product>
-    <Description>Real-time subframe quality control, session diagnostics and accepted-frame acquisition for N.I.N.A.</Description>
+    <Description>Tells you which LIGHT frames are worth keeping as they are saved, and why.</Description>
     <Copyright>Copyright © 2026</Copyright>
     <Platforms>AnyCPU;x64</Platforms>
     <!-- N.I.N.A. installs the highest version its own version allows: 1.x is for N.I.N.A. 2, 2.x for N.I.N.A. 3. Both have the same features. -->

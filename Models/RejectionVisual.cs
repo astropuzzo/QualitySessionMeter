@@ -1,53 +1,20 @@
-using System;
-using System.Collections.Generic;
+using NINA.Plugin.QualitySessionMeter.Core;
 using System.Linq;
 
 namespace NINA.Plugin.QualitySessionMeter.Models;
 
-/// <summary>
-/// Shared presentation vocabulary for rejected-frame markers in the live and HTML timelines.
-/// Deliberately uses short text codes instead of emoji so rendering is deterministic across
-/// Windows/N.I.N.A. font stacks. This is presentation-only and never affects rejection decisions.
-/// </summary>
+/// <summary>The letters over rejected frames in the panel, the phone page and the report: one for each of the six checks.</summary>
 public static class RejectionVisual {
-    public const string GuideIcon = "G";
-    public const string ShapeIcon = "S";
-    public const string TransparencyIcon = "T";
-    public const string BackgroundIcon = "B";
-    public const string UnknownIcon = "?";
     public const string ErrorIcon = "!";
-    public const string Legend = "G guiding · S star shape · T transparency · B sky background · ! not assessed";
+    public const string Legend = "G guiding, S star shape, W star width, C clouds and sky, H halo, L low signal weight";
 
-    public static string GetIcons(FrameQualityResult frame) {
-        if (frame == null) return string.Empty;
-        if (frame.Status == FrameStatus.Error) return ErrorIcon;
-        var codes = string.Concat(QualityVocabulary.Channels(frame.RejectReasons)
-            .Where(c => c != QualityChannel.Data)
-            .Select(QualityVocabulary.ChannelCode));
-        return codes.Length == 0 && frame.Status == FrameStatus.Rejected ? UnknownIcon : codes;
-    }
+    private static string Letter(string check) => check switch {
+        FrameChecks.Guiding => "G", FrameChecks.Shape => "S", FrameChecks.Width => "W", FrameChecks.Halo => "H", FrameChecks.Weight => "L", _ => "C"
+    };
 
-    public static string GetTooltip(FrameQualityResult frame) {
-        if (frame == null) return string.Empty;
-        var reasons = frame.ReasonText.Length == 0 ? string.Empty : $" · {frame.ReasonText}";
-        return $"Frame #{frame.FrameIndex} · {frame.StatusLabel}{reasons}";
-    }
+    public static string GetIcons(FrameQualityResult frame) => frame == null ? ""
+        : frame.Status == FrameStatus.Error ? ErrorIcon
+        : string.Concat(frame.RejectReasons.Select(FrameChecks.CheckOf).Distinct().Select(Letter));
 
-    public static string ExpandCodes(string codes) {
-        if (string.IsNullOrWhiteSpace(codes)) return "No failed channel";
-        var labels = new List<string>();
-        foreach (char code in codes) {
-            string label = code switch {
-                'G' => "G = guiding",
-                'S' => "S = star shape",
-                'T' => "T = transparency (stars / stellar signal)",
-                'B' => "B = sky background",
-                '!' => "! = not assessed",
-                '?' => "? = unmapped rule",
-                _ => null
-            };
-            if (label != null && !labels.Contains(label)) labels.Add(label);
-        }
-        return labels.Count == 0 ? "No failed channel" : string.Join("; ", labels);
-    }
+    public static string GetTooltip(FrameQualityResult frame) => frame == null ? "" : $"Frame {frame.FrameIndex}, {frame.StatusLabel}. {frame.WhyText}";
 }

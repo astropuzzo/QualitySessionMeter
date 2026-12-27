@@ -44,6 +44,9 @@ internal static class Program {
         review.GetAwaiter().GetResult();
         if (panel.Frames.Count == 0) { Console.Error.WriteLine("The night has no frames: " + panel.PastSessionSummary); return 1; }
 
+        WriteWebPage(panel);
+        if (args.Contains("--web")) return 0;
+
         var options = new OptionsPage(settings);
         foreach (string theme in new[] { "Persian", "Light", "Dark", "High Contrast" }) {
             InstallTheme(theme);
@@ -52,9 +55,11 @@ internal static class Program {
             Render(new Resources(), "QualitySessionMeter_Options", options, 900, 1250, $"options-simple-{name}.png");
         }
         InstallTheme("Persian");
-        Render(new Resources(), "NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable", new Dock(panel), 420, 1700, "panel-simple-narrow.png");
+        panel.SelectedFrame = panel.Frames.LastOrDefault(f => f.Status == FrameStatus.Accepted);
+        Render(new Resources(), "NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable", new Dock(panel), 420, 1800, "panel-simple-narrow.png");
+        panel.SelectedFrame = null;
         settings.CopyToExpert(Strictness.Balanced);
-        Render(new Resources(), "NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable", new Dock(panel), 1100, 2100, "panel-expert.png");
+        Render(new Resources(), "NINA.Plugin.QualitySessionMeter.UI.QualitySessionMeterDockable_Dockable", new Dock(panel), 1100, 2000, "panel-expert.png");
         Render(new Resources(), "QualitySessionMeter_Options", options, 900, 1500, "options-expert.png");
         Render(new Resources(), "QualitySessionMeter_Options", options, 900, 4200, "options-expert-open.png", open: true);
         settings.Enabled = false;
@@ -65,6 +70,22 @@ internal static class Program {
         Console.WriteLine($"{Directory.GetFiles(output, "*.png").Length} images in {output}. {unreadable} texts below 4.5:1.");
         app.Shutdown();
         return unreadable == 0 ? 0 : 1;
+    }
+
+    // What the phone page receives, made from the reviewed night by the plugin's own code.
+    private static void WriteWebPage(PanelViewModel panel) {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Public;
+        var bridge = typeof(QualitySessionMobileBridge); var toJson = bridge.GetMethod("MobileFrame", hidden);
+        var results = panel.Frames.OrderBy(f => f.FrameIndex).ToArray();
+        var frames = results.Select(f => toJson.Invoke(null, new object[] { f })).ToArray();
+        int Count(FrameStatus status) => results.Count(f => f.Status == status);
+        int usable = results.Count(f => f.IsUsable), rejected = Count(FrameStatus.Rejected);
+        File.WriteAllText(Path.Combine(output, "snapshot.json"), System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object> {
+            ["available"] = true, ["mode"] = new { enabled = true }, ["frames"] = frames, ["currentFrame"] = frames[^1],
+            ["summary"] = new { captured = frames.Length, accepted = Count(FrameStatus.Accepted), warning = Count(FrameStatus.Warning), rejected, usable,
+                learning = Count(FrameStatus.Learning), errors = Count(FrameStatus.Error), acceptanceRate = usable * 100.0 / Math.Max(1, usable + rejected) }
+        }));
+        File.WriteAllText(Path.Combine(output, "dashboard.html"), (string)bridge.Assembly.GetType("NINA.Plugin.QualitySessionMeter.Core.WebDashboardPage").GetField("Html", hidden).GetRawConstantValue());
     }
 
     public sealed record Dock(PanelViewModel Panel);
@@ -90,7 +111,9 @@ internal static class Program {
     private static void Render(ResourceDictionary dictionary, string key, object context, int width, int height, string file, bool open = false) {
         var content = new ContentControl { Content = context, ContentTemplate = (DataTemplate)dictionary[key], HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
         var host = new Border { Width = width, Height = height, Child = content, Background = (Brush)Application.Current.Resources["BackgroundBrush"] };
-        var window = new Window { Width = width, Height = height, Content = host, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Left = -30000, Top = -30000 };
+        // Windows are limited to the screen height; a canvas lets the page be as long as it needs.
+        var canvas = new Canvas(); canvas.Children.Add(host);
+        var window = new Window { Width = width, Height = 900, Content = canvas, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Left = -30000, Top = -30000 };
         window.Show(); Pump();
         if (open) { foreach (var expander in Descendants<Expander>(host)) expander.IsExpanded = true; Pump(); }
         host.Measure(new Size(width, height)); host.Arrange(new Rect(0, 0, width, height)); host.UpdateLayout(); Pump();

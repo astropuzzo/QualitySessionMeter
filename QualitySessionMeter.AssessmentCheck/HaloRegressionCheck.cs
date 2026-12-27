@@ -96,7 +96,7 @@ internal static class HaloRegressionCheck {
         check(none.Status == FrameStatus.Accepted && none.OverallQuality > 95 && ExposureAssessment.CanTrainBaseline(none), "a clean glow leaves the verdict and the score untouched");
         var review = Assess(Evidence(2.6));
         check(review.Status == FrameStatus.Warning && review.ReviewReasons.Contains("STELLAR_HALO") && review.DecisionSummary.Contains($"halo around bright stars, {2.6:0.0}×")
-            && review.OverallQuality < none.OverallQuality && review.ProbableCause == "Transparency",
+            && review.OverallQuality < none.OverallQuality && review.ProbableCause == "Halo",
             "a halo above twice the clean level is kept for review and lowers the quality score");
         check(!ExposureAssessment.CanTrainBaseline(review) && !ExposureAssessment.CanTrainPhotometry(review), "a halo frame never trains a reference");
         var young = Assess(Evidence(6.5) with { HaloReferenceFrames = HaloReferenceEngine.MinimumRejectFrames - 1 });

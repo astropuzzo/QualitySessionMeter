@@ -7,189 +7,153 @@ internal static class WebDashboardPage {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#14181c">
 <title>QualitySessionMeter</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0d10;--card:#15191f;--card2:#101419;--line:#38414c;--grid:#2c343e;--muted:#b2bbc7;--text:#f4f6f9;--blue:#8ab4f8;--green:#81c995;--yellow:#fdd663;--red:#f28b82;--purple:#c58af9}
-*{box-sizing:border-box}html,body{min-height:100%;background:var(--bg)}body{margin:0;color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{width:min(1320px,100%);margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand h1{margin:0;font-size:22px;letter-spacing:-.02em}.brand div{color:var(--muted);font-size:12px}.live{display:flex;align-items:center;gap:7px;color:var(--green);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:currentColor}.live.waiting{color:var(--yellow)}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}.summary{grid-column:span 2}.summary small{display:block;color:var(--muted);font-size:11px}.summary .n{font-size:27px;font-weight:760;letter-spacing:-.04em}.label{color:var(--muted);font-size:12px}.current{grid-column:span 5}.preview{grid-column:span 7;min-height:280px;display:flex;flex-direction:column}.guide,.timeline,.history,.glossary{grid-column:1/-1}.row{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid #29313a}.row:last-child{border:0}.row[hidden]{display:none}.row span:first-child{color:var(--muted)}.row strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status{display:inline-flex;padding:4px 8px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.04em;background:#242b34}.accepted{color:var(--green);background:#18271f}.rejected{color:var(--red);background:#301d1f}.warning{color:var(--yellow);background:#2d2819}.learning{color:var(--blue);background:#192536}.error{color:var(--red);background:#301d1f}.section-head{display:flex;align-items:center;gap:7px;margin-bottom:8px}.section-title{font-size:14px;font-weight:700}.muted{color:var(--muted)}.info{width:18px;height:18px;border-radius:50%;border:1px solid #596574;background:#11161b;color:#d7dde5;font:700 11px/16px system-ui;padding:0;cursor:pointer}.info:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.chart-note{color:var(--muted);font-size:11px;margin:-2px 0 7px}.mini-legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--muted);font-size:11px;margin:2px 0 5px}.swatch{display:inline-block;width:13px;height:2px;vertical-align:middle;margin:0 5px 3px 0}.glossary details{border-top:1px solid #29313a;padding:9px 0}.glossary details:first-child{border-top:0}.glossary summary{cursor:pointer;font-weight:650}.glossary p{color:var(--muted);margin:6px 0 0;max-width:1050px}.help-pop{position:fixed;z-index:30;display:none;max-width:min(430px,calc(100vw - 28px));padding:11px 12px;border:1px solid #5a6674;border-radius:9px;background:#090c10f2;color:#f4f6f9;box-shadow:0 12px 34px #000b;font-size:12px;line-height:1.5}
-#preview{width:100%;height:100%;min-height:240px;object-fit:contain;border-radius:10px;background:#090b0e;margin-top:10px;border:1px solid #29313a}.chart-wrap{position:relative;width:100%;overflow:hidden}.chart-tip{position:fixed;display:none;z-index:50;pointer-events:none;max-width:min(540px,calc(100vw - 16px));padding:8px 10px;border-radius:8px;background:#080a0df2;border:1px solid #586473;color:#f3f6f9;font-size:11px;line-height:1.5;box-shadow:0 8px 28px #0008;white-space:normal}.timeline canvas{display:block;width:100%;height:365px}.guide canvas{display:block;width:100%;height:310px;margin-top:5px}table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--muted);font-weight:600;text-align:left;padding:8px 7px;border-bottom:1px solid var(--line)}td{padding:8px 7px;border-bottom:1px solid #29313a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
-@media(max-width:1100px){.summary{grid-column:span 3}}@media(max-width:850px){.wrap{padding:12px}.summary{grid-column:span 4}.current,.preview,.guide,.timeline{grid-column:1/-1}.preview{min-height:220px}.history{overflow:auto}.top{align-items:flex-start}.brand h1{font-size:19px}.timeline canvas{height:345px}.guide canvas{height:295px}}
-@media(max-width:520px){.summary{grid-column:span 6}.summary .n{font-size:23px}.card{border-radius:12px;padding:12px}.timeline canvas{height:335px}.guide canvas{height:285px}.chart-note{font-size:10px}.mini-legend{gap:8px}}
-.stellar-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:#aebed1}.stellar-verdict{font-size:18px;font-weight:720;color:#e7eef8}.rescued .stellar-verdict{color:#7ce3bb}.retained .stellar-verdict{color:#ffad96}.stellar-result>p{font-size:13px;line-height:1.6;color:#bac7d8;max-width:70ch}.stellar-proof{margin:20px 0;background:#080d14;border:1px solid #2b3e54;border-radius:12px;padding:16px}.stellar-proof img{display:block;width:405px;max-width:100%;height:auto;image-rendering:pixelated;margin:auto}.stellar-proof figcaption{color:#9cacbf;font-size:11px;line-height:1.5;margin-top:12px;max-width:65ch}.stellar-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stellar-metrics>div{padding:12px;border:1px solid #29394d;border-radius:9px;background:#0e1824}.stellar-metrics span,.stellar-metrics small{display:block;color:#acbace;font-size:11px;line-height:1.5}.stellar-metrics strong{display:block;font-size:23px;color:#eef4fc;margin:5px 0;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stellar-record{margin-top:15px;font-size:12px;color:#adbdd0}.stellar-record summary{cursor:pointer;padding:6px 0;color:#a8caff}.stellar-record p{overflow-wrap:anywhere}.evidence-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.evidence-head h2{margin:4px 0;font-size:22px;letter-spacing:-.03em}.evidence-select{width:100%;padding:11px 12px;border:1px solid #415875;border-radius:9px;background:#0b1522;color:#e5edf8;margin:0 0 18px;font:inherit}.evidence-empty{padding:22px;border:1px dashed #435368;border-radius:12px;color:#b2c1d3;line-height:1.7}.evidence-empty strong{display:block;color:#e5ecf6}.evidence-note{font-size:12px;color:#aabbce;line-height:1.6}.review-count{border:1px solid #405875;border-radius:99px;padding:5px 9px;color:#aacdfb;font-size:11px;white-space:nowrap}@media(max-width:540px){.stellar-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stellar-proof{padding:10px}.stellar-heading{align-items:flex-start}.stellar-verdict{font-size:16px}}
-
-.stellar-panel{grid-column:1/-1}.stellar-layout{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr);gap:28px}.stellar-layout>div{min-width:0}.evidence-select{min-width:0;max-width:100%}.stellar-metrics>div:first-child strong{font-size:16px;letter-spacing:0}.current #quality{font-size:27px;letter-spacing:-.04em}.current #decision{font-size:15px;line-height:1.65;color:#e3edf9}#preview{max-height:420px}.summary{border:0;border-bottom:1px solid #384a60;border-radius:0;background:transparent}.grid{gap:16px}.card{padding:20px;border-color:#2c3d51;background:#131b26}.brand h1{font-size:27px}.top{padding:10px 0 18px}.stellar-panel .evidence-head{margin-bottom:10px}@media(max-width:760px){.stellar-layout{grid-template-columns:minmax(0,1fr);gap:12px}.card{padding:15px}}
+:root{color-scheme:dark;--bg:#14181c;--card:#1c2227;--line:#3d474f;--text:#eceff1;--soft:#b6c0c7;--ok:#2e9e5b;--review:#b7791f;--bad:#e05252;--none:#7d858c;--ra:#7fb2ff;--dec:#ffb36b}
+:root.night{--bg:#000;--card:#0d0000;--line:#5a1a16;--text:#ff6b5e;--soft:#e0564b;--ok:#7a2620;--review:#b03a30;--bad:#ff6b5e;--none:#5a1a16;--ra:#ff6b5e;--dec:#b03a30}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:1180px;margin:auto;padding:12px;display:grid;gap:12px}
+@media(min-width:900px){main{grid-template-columns:3fr 2fr;padding:20px}.wide{grid-column:1/-1}}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+h1{font-size:18px;margin:0;font-weight:600}
+h2{font-size:15px;margin:0 0 6px;font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+p{margin:0}.soft{color:var(--soft);font-size:13px}.wrap{overflow-wrap:anywhere}
+button,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--none);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover,select:hover{border-color:var(--text)}
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.push{margin-left:auto}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:2px;flex:none;background:var(--none)}
+.ACCEPTED,.Passed{background:var(--ok)}.WARNING,.Review{background:var(--review)}.REJECTED,.Rejected{background:var(--bad)}
+.verdict{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;margin:2px 0}
+.verdict .swatch{width:18px;height:18px}
+.head{display:flex;gap:16px;justify-content:space-between;align-items:flex-start}
+.score{text-align:right;flex:none}.score b{display:block;font-size:28px;line-height:1.1}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:0 16px;margin:14px 0 0}
+.checks>div{border-top:1px solid var(--line);padding:8px 0}
+.checks dt{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.checks dt span{display:flex;align-items:center;gap:6px;font-weight:400}
+.checks dd{margin:2px 0 0;font-size:17px}.checks dd.soft{font-size:13px}
+.counts{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0}.counts span{display:flex;align-items:center;gap:7px}
+svg{display:block;width:100%}svg text{fill:var(--text);font-size:12px}
+#strip rect.bar{cursor:pointer}
+.proof{width:min(405px,100%);image-rendering:pixelated;display:block;margin-top:10px}
+#preview{width:100%;border-radius:4px;margin-top:8px}
+.night #preview,.night .proof{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-50deg) brightness(.7)}
+#list{list-style:none;margin:10px 0 0;padding:0}
+#list button{width:100%;display:grid;grid-template-columns:44px 14px minmax(0,1fr) 40px;gap:10px;align-items:center;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:8px 6px}
+#list button:hover,#list button[aria-pressed=true]{background:var(--bg)}
+#list .q{text-align:right}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top"><div class="brand"><h1>QualitySessionMeter</h1><div id="sub">Waiting for N.I.N.A. session data…</div></div><div class="live waiting" id="live"><span class="dot"></span><span id="liveText">Connecting…</span></div></div>
-  <div class="grid">
-    <div class="card summary"><div class="label">Captured</div><div class="n" id="captured">N/A</div></div>
-    <div class="card summary"><div class="label">Accepted</div><div class="n" id="accepted">N/A</div></div>
-    <div class="card summary"><div class="label">To review</div><div class="n" id="toReview">N/A</div></div>
-    <div class="card summary"><div class="label">Rejected</div><div class="n" id="rejected">N/A</div></div>
-    <div class="card summary"><div class="label">Frames kept</div><div class="n" id="acceptance">N/A</div><small>accepted or to review</small></div>
-    <div class="card summary"><div class="label">Mean quality</div><div class="n" id="sessionQ">N/A</div><small>of the frames kept</small></div>
-
-    <div class="card current">
-      <div class="section-head"><div class="section-title">Last frame <span id="status" class="status">WAITING</span></div><button class="info" data-help="Quality scores the finished exposure from 0 to 100. Guide RMS uses only the guide samples taken during this exposure. Stars and sky background are compared with the reference frames of the same target and setup. Star width and halo are compared with the sharpest and cleanest frames of this session. ACCEPTED (REVIEW) means the frame is kept and worth a look." aria-label="Explain the last frame figures">i</button></div>
-      <div class="row"><span>Frame #</span><strong id="frameIndex">N/A</strong></div>
-      <div class="row"><span>Quality</span><strong id="quality">N/A</strong></div>
-      <div class="row"><span>Target and filter</span><strong id="target">N/A</strong></div>
-      <div class="row"><span>Guide RMS in this exposure</span><strong id="rms">N/A</strong></div>
-      <div class="row"><span>Stars vs reference</span><strong id="stars">N/A</strong></div>
-      <div class="row"><span>Sky background vs reference</span><strong id="background">N/A</strong></div>
-      <div class="row"><span>Star width</span><strong id="starWidth">N/A</strong></div>
-      <div class="row"><span>Halo around bright stars</span><strong id="halo">N/A</strong></div>
-      <div class="row"><span>Signal weight</span><strong id="snr">N/A</strong></div>
-      <div class="row"><span>Star brightness</span><strong id="stellarSignal">N/A</strong></div>
-      <div class="row"><span>Regions measured</span><strong id="signalCoverage">N/A</strong></div>
-      <div class="row"><span>Why</span><strong id="cause"></strong></div>
-      <div class="row"><span>File</span><strong id="file"></strong></div>
-      <p id="decision"></p><p class="muted" id="shapeDetail"></p><div id="shapeProof"></div>
-
-    </div>
-
-    <div class="card preview">
-      <div class="section-head"><div class="section-title">Latest LIGHT preview</div><button class="info" data-help="A small copy of the latest saved LIGHT frame, made in memory for viewing only. The image file is not touched and the preview plays no part in the verdict. A new copy is downloaded only when a new frame arrives; the last one stays visible while the page reconnects." aria-label="Explain preview">i</button></div><div class="muted" id="previewState">Waiting for an image…</div><img id="preview" alt="Latest saved LIGHT preview">
-    </div>
-
-    <section class="card stellar-panel"><div class="evidence-head"><div><h2>Star analysis</h2></div><span id="stellarCount" class="review-count">Waiting</span></div><div class="stellar-layout"><div><label for="stellarSelect" class="label">Frame</label><select id="stellarSelect" class="evidence-select"></select></div><div id="stellarEvidence"></div></div></section>
-
-    <div class="card guide">
-      <div class="section-head"><div class="section-title">Live guiding, rolling 20 s</div><button class="info" data-help="Upper plot: RA and DEC guide error around zero. Lower plot: the total error. The long-excursion and large-jump limits apply to the total error, so they are drawn on the lower plot only. The 20 s figures are a live view; a frame is judged on the Guide RMS of its own exposure, shown under Last frame." aria-label="Explain live guiding">i</button></div>
-      <div class="row"><span>Total RMS, last 20 s</span><strong id="grms">N/A</strong></div>
-      <div class="row"><span>RA and DEC RMS, last 20 s</span><strong id="axes">N/A</strong></div>
-      <div class="row"><span>Largest excursion, last 20 s</span><strong id="gmax">N/A</strong></div>
-      <div class="mini-legend"><span><i class="swatch" style="background:#8ab4f8"></i>RA error</span><span><i class="swatch" style="background:#f28b82"></i>DEC error</span><span><i class="swatch" style="background:#81c995"></i>Total error magnitude</span><span><i class="swatch" style="background:#fdd663"></i>Long excursion limit</span><span><i class="swatch" style="background:#ff7770"></i>Large jump limit</span></div>
-      <div class="chart-wrap"><canvas id="guideCanvas"></canvas><div class="chart-tip" id="guideTip"></div></div>
-    </div>
-
-    <div class="card timeline">
-      <div class="section-head"><div class="section-title">Session timeline</div><button class="info" data-help="One point per frame: Quality, Guide RMS of the exposure, and the change in stars and sky background. Dashed lines are the limits in use and 0% is the level of the reference frames. A change in sky background alone never rejects a frame." aria-label="Explain the timeline">i</button></div>
-      <div class="chart-note">Hover or touch the plot for the details of a frame.</div>
-      <div class="chart-wrap"><canvas id="timelineCanvas"></canvas><div class="chart-tip" id="timelineTip"></div></div>
-    </div>
-
-    <div class="card history"><div class="section-head"><div class="section-title">Recent frames</div><button class="info" data-help="The 30 newest frames of this session, newest first. ACCEPTED (REVIEW) frames are kept and worth a look. PROVISIONAL frames wait until enough frames exist to compare them with. NOT ASSESSED frames could not be measured and are kept." aria-label="Explain recent frames">i</button></div><div style="overflow:auto"><table><thead><tr><th>#</th><th>Verdict</th><th>Quality</th><th>Evidence</th><th>Guide RMS</th><th>Stars</th><th>Sky</th><th>Star width</th><th>Halo</th><th>Signal weight</th><th>Filter</th><th>File</th><th>In words</th></tr></thead><tbody id="frames"></tbody></table></div></div>
-
-    <div class="card glossary">
-      <div class="section-title">Metric definitions</div>
-      <details><summary>Captured, Accepted, To review, Rejected, Frames kept</summary><p><strong>Captured</strong> counts every frame of this session, provisional and not assessed ones included. <strong>Accepted</strong> frames passed every check. <strong>To review</strong> frames are kept, with a finding worth a look. <strong>Rejected</strong> frames failed at least one check that is set to reject. <strong>Frames kept</strong> is accepted plus to review, as a share of those plus the rejected; provisional and not assessed frames are left out.</p></details>
-      <details><summary>Quality and Evidence</summary><p><strong>Quality</strong> scores a frame from 0 to 100 from guiding, star shapes, star brightness and sky. <strong>Mean quality</strong> is the average over the frames kept. <strong>Evidence</strong> says how firmly the measurements support the verdict, from 0 to 100. It is not the chance that the frame is good.</p></details>
-      <details><summary>Frame #</summary><p>The position of the frame in this session, counted from 1 in the order the frames were taken. The timeline, the last-frame card and the table all use the same number.</p></details>
-      <details><summary>Stars and sky background</summary><p>Both are changes against the reference frames of the same target, setup and pier side. Fewer stars shows as a negative percentage. A positive sky value means a brighter sky, a negative one a darker sky. A change in sky background alone never rejects a frame.</p></details>
-      <details><summary>Star width and halo</summary><p><strong>Star width</strong> is the FWHM of the stars in pixels, and how many times wider they are than in the sharpest frames of this session. Stars widen with poor seeing, a focus drift or a low target. <strong>Halo</strong> compares the glow around the brightest star with its clean level earlier in the session. Thin cloud, fog and dew raise it. It needs a saturated star in the frame.</p></details>
-      <details><summary>Star brightness and regions measured</summary><p><strong>Star brightness</strong> compares the same stars with earlier clean frames; 100% is the expected level. <strong>Regions measured</strong> counts the central and outer samples that could be compared, out of five. They do not cover every pixel. Uneven dimming and stars that are no longer detected are reported separately.</p></details>
-
-    </div>
-  </div>
-</div>
-<div class="help-pop" id="helpPop" role="status"></div>
+<main>
+<header class="wide"><h1>QualitySessionMeter</h1><span class="soft" id="live" role="status">Connecting</span><button type="button" class="push" id="night" aria-pressed="false">Red light</button></header>
+<section id="frameCard">
+  <div class="head"><div><p class="soft" id="which">Last frame</p><p class="verdict"><span class="swatch" id="swatch"></span><span id="verdict">No frame yet</span></p></div><div class="score" id="scoreBox" hidden><span class="soft">Quality</span><b id="score"></b></div></div>
+  <p id="why">The first LIGHT frame saved by N.I.N.A. will appear here.</p>
+  <p class="soft wrap" id="file"></p>
+  <dl class="checks" id="checks"></dl>
+  <img class="proof" id="proof" alt="Typical star of this frame, enlarged, and six of its stars" hidden>
+  <p style="margin-top:12px" id="backBox" hidden><button type="button" id="back">Show the last frame</button></p>
+</section>
+<section>
+  <h2>Last image</h2><p class="soft" id="previewText">No image yet.</p>
+  <img id="preview" alt="The last LIGHT frame saved, stretched for viewing" hidden>
+</section>
+<section>
+  <h2>This session</h2><p id="summary">No frame yet.</p>
+  <div class="counts" id="counts"></div>
+  <svg id="strip" viewBox="0 0 700 130" role="img" aria-label="One bar per frame, as tall as its quality"></svg>
+  <p class="soft">One bar per frame, as tall as its quality. Letters: G guiding, S star shape, W star width, C clouds and sky, H halo, L low signal weight, ? to review.</p>
+</section>
+<section>
+  <h2>Guiding now</h2><p id="guideText">No guiding data.</p>
+  <svg id="guide" viewBox="0 0 700 170" role="img" aria-label="Guiding error of the last minutes" hidden></svg>
+  <p class="counts soft" id="guideKey" hidden><span><i class="swatch" style="background:var(--ra)"></i>Right ascension</span><span><i class="swatch" style="background:var(--dec)"></i>Declination</span></p>
+</section>
+<section class="wide">
+  <div class="head"><h2>Frames</h2><select id="filter" aria-label="Frames to list"><option value="">All frames</option><option value="REJECTED">Rejected</option><option value="WARNING">To review</option><option value="ACCEPTED">Accepted</option></select></div>
+  <ul id="list"></ul><p class="soft" id="empty">No frame yet.</p>
+</section>
+</main>
 <script>
-const $=id=>document.getElementById(id);
-const finite=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v));
-const num=(v,d=1)=>finite(v)?Number(v).toFixed(d):'N/A';
-const pct=v=>finite(v)?num(v,1)+'%':'N/A';
-const arc=v=>finite(v)?num(v,2)+'″':'N/A';
-const times=v=>finite(v)&&Number(v)>0?num(v,2)+' ×':'';
-const starWidth=f=>finite(f.starFwhmPixels)&&Number(f.starFwhmPixels)>0?num(f.starFwhmPixels,1)+' px'+(times(f.starSizeRatio)?', '+times(f.starSizeRatio)+' sharpest':''):'N/A';
-const snr=f=>finite(f.signalWeightRatio)&&Number(f.signalWeightRatio)>0?num(Number(f.signalWeightRatio)*100,0)+'% of best':'N/A';
-const halo=f=>f.haloMeasured&&finite(f.haloRatio)?num(f.haloRatio,1)+' × normal':f.haloMeasured?'learning the normal glow':'no bright star in frame';
-const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-function photometryLabel(state,it=false){const labels={Reliable:['Misurato','Measured'],SpatiallyVariable:['Segnale disomogeneo','Uneven signal'],ReferenceLearning:['Riferimento in apprendimento','Reference learning'],InsufficientMatches:['Confronto non disponibile','Comparison unavailable'],NotMeasured:['Non misurato','Not measured']};return(labels[state]||labels.NotMeasured)[it?0:1]}
-function photometryCoverage(f){return finite(f.photometryRegionsExpected)&&Number(f.photometryRegionsExpected)>0?`${num(f.photometryRegionsMeasured,0)} of ${num(f.photometryRegionsExpected,0)}`:'N/A'}
-function renderPhotometry(f){$('stellarSignal').textContent=f.stellarPhotometryAvailable&&finite(f.relativeStellarFlux)?`${num(Number(f.relativeStellarFlux)*100,0)}% · ${photometryLabel(f.stellarPhotometryState)}`:photometryLabel(f.stellarPhotometryState);$('signalCoverage').textContent=photometryCoverage(f)}
-let lastSnapshot=null,lastTimelineGeom=null,lastGuideGeom=null,lastPreviewGeneration=null,lastPreviewObjectUrl=null,previewFetchInFlight=false;
-function statusClass(v){return 'status '+String(v||'').toLowerCase().replace(/[^a-z0-9_-]+/g,'-')}
-function setupCanvas(canvas){const dpr=window.devicePixelRatio||1,w=Math.max(260,canvas.clientWidth||300),h=Math.max(120,canvas.clientHeight||180);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);return{c,w,h}}
-function line(c,x1,y1,x2,y2,color,width=1,dash=[]){c.save();c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore()}
-function text(c,value,x,y,color='#b2bbc7',size=10,weight='400',align='left'){c.save();c.fillStyle=color;c.font=`${weight} ${size}px system-ui`;c.textAlign=align;c.textBaseline='top';c.fillText(value,x,y);c.restore()}
-function valueY(v,min,max,top,height){return top+height*(1-(Math.min(max,Math.max(min,Number(v)))-min)/Math.max(.000001,max-min))}
-function drawPath(c,frames,getter,min,max,left,top,width,height,color,lineWidth,xGetter=null){let started=false;c.save();c.strokeStyle=color;c.lineWidth=lineWidth;c.beginPath();frames.forEach((f,i)=>{const v=getter(f);if(!finite(v)){started=false;return}const x=xGetter?xGetter(f,i):(frames.length===1?left+width/2:left+i*width/(frames.length-1)),y=valueY(v,min,max,top,height);if(!started){c.moveTo(x,y);started=true}else c.lineTo(x,y)});c.stroke();c.restore()}
-function deriveCodes(f){if(typeof f?.markerCodes==='string')return f.markerCodes;const status=String(f?.status||'').toUpperCase();if(status==='ERROR')return'!';let t=((f?.probableCause||'')+' '+(f?.reason||'')).toUpperCase(),r='';if(/GUIDE|TRACK|WIND|RMS|EXCURSION/.test(t))r+='G';if(/STAR|CLOUD|TRANSPARENCY/.test(t))r+='S';if(/BACKGROUND|HAZE|BRIGHT SKY/.test(t))r+='B';if(status==='REJECTED'&&!r)r='?';return r}
-function legend(c,x,y,maxWidth,color,name,detail){c.save();c.beginPath();c.rect(x,y-1,maxWidth,23);c.clip();c.fillStyle=color;c.beginPath();c.arc(x+5,y+6,3.2,0,Math.PI*2);c.fill();text(c,name,x+13,y,color,9,'650');text(c,detail,x+13,y+11,'#b2bbc7',8,'400');c.restore()}
-function reference(c,left,width,y,color,label,bg='#11161c'){line(c,left,y,left+width,y,color,1,[5,4]);if(!label)return;c.save();c.font='600 8px system-ui';const tw=c.measureText(label).width,tx=left+width-tw-7,ty=Math.max(1,y-12);c.fillStyle=bg;c.fillRect(tx-3,ty-1,tw+6,12);text(c,label,tx,ty,color,8,'600');c.restore()}
-function frameTickIndexes(count,ticks){if(count<=0||ticks<=0)return[];if(count===1||ticks===1)return[0];const set=new Set([0,count-1]);for(let i=1;i<ticks-1;i++)set.add(Math.max(0,Math.min(count-1,Math.round(i*(count-1)/(ticks-1)))));return[...set].sort((a,b)=>a-b)}
-function drawFrameAxis(c,frames,left,plotW,marker){text(c,'FRAME #',3,27,'#b2bbc7',7.5,'650');line(c,left,marker-.5,left+plotW,marker-.5,'#59636f',.8);if(!frames.length)return;const ticks=Math.min(frames.length,Math.max(2,Math.min(12,Math.floor(plotW/70)+1)));frameTickIndexes(frames.length,ticks).forEach(i=>{const x=frames.length===1?left+plotW/2:left+i*plotW/(frames.length-1),latest=i===frames.length-1,label='#'+String(frames[i]?.frameIndex??i+1),align=i===0?'left':i===frames.length-1?'right':'center';line(c,x,31,x,marker,'#59636f',.8);text(c,label,x+(i===0?2:i===frames.length-1?-2:0),21,latest?'#8ab4f8':'#eef2f6',latest?8.4:8,latest?'650':'400',align)})}
-function drawTimeline(canvas,frames,settings){const {c,w,h}=setupCanvas(canvas);const left=Math.min(215,Math.max(w<620?112:150,w*.24)),marker=36,gap=6,plotW=Math.max(1,w-left-1),bandH=Math.max(52,(h-marker-gap*2-1)/3),top=marker,rmsTop=marker+bandH+gap,imgTop=marker+2*(bandH+gap);lastTimelineGeom={left,plotW,marker,bandH,gap,w,h,frames};
- text(c,'EVENTS',3,2,'#eef2f6',9,'650');text(c,'G guiding · S shape · T transparency · B background',3,16,'#b2bbc7',8);legend(c,3,top+3,left-8,'#8ab4f8','Quality','0–100');legend(c,3,top+25,left-8,'#c58af9','Evidence','0–100');legend(c,3,rmsTop+5,left-8,'#81c995','Guide RMS','arcsec · lower is better');legend(c,3,imgTop+3,left-8,'#fdd663','Stars Δ',settings?.enableStarCount?`% vs reference · limit -${num(settings.maxStarLossPercent,1)}%`:'% vs reference · check off');legend(c,3,imgTop+27,left-8,'#f28b82','Background Δ',settings?.enableBackground?`% vs reference · review > +${num(settings.maxBackgroundIncreasePercent,1)}%`:'% vs reference · check off');
- c.save();c.beginPath();c.rect(left,0,plotW,h);c.clip();[top,rmsTop,imgTop].forEach(y=>{c.fillStyle='#11161c';c.fillRect(left,y,plotW,bandH);c.strokeStyle='#38414c';c.lineWidth=1;c.strokeRect(left+.5,y+.5,plotW-1,bandH-1);line(c,left,y+bandH/2,left+plotW,y+bandH/2,'#2c343e',1)});text(c,'100',left+plotW-29,top+2,'#b2bbc7',8);text(c,'0',left+plotW-18,top+bandH-13,'#b2bbc7',8);drawFrameAxis(c,frames,left,plotW,marker);
- if(!frames.length){text(c,'Waiting for assessed LIGHT frames',left+plotW/2,marker+(h-marker)/2,'#b2bbc7',10,'400','center');c.restore();return}
- drawPath(c,frames,x=>x.quality,0,100,left,top,plotW,bandH,'#8ab4f8',1.8);drawPath(c,frames,x=>x.confidence,0,100,left,top,plotW,bandH,'#c58af9',1.5);
- const obsRms=Math.max(0,...frames.map(x=>finite(x.guideRmsArcsec)?Number(x.guideRmsArcsec):0));let maxRms=Math.max(2,obsRms*1.15);if(settings?.enableGuideRms&&finite(settings.maxGuideRms)&&Number(settings.maxGuideRms)>0)maxRms=Math.max(maxRms,Number(settings.maxGuideRms)*1.30);drawPath(c,frames,x=>x.guideRmsArcsec,0,maxRms,left,rmsTop,plotW,bandH,'#81c995',1.7);if(settings?.enableGuideRms&&finite(settings.maxGuideRms)){const y=valueY(settings.maxGuideRms,0,maxRms,rmsTop,bandH);reference(c,left,plotW,y,'#81c995',`RMS limit ${num(settings.maxGuideRms,2)}″`)}text(c,`0–${num(maxRms,1)}″`,left+4,rmsTop+2,'#b2bbc7',8);
- const observed=Math.max(0,...frames.flatMap(x=>[finite(x.starDeltaPercent)?Math.abs(Number(x.starDeltaPercent)):0,finite(x.backgroundDeltaPercent)?Math.abs(Number(x.backgroundDeltaPercent)):0]));const threshold=Math.max(Number(settings?.maxStarLossPercent)||0,Number(settings?.maxBackgroundIncreasePercent)||0);const imgMax=Math.min(500,Math.max(50,observed*1.15,threshold*1.25));drawPath(c,frames,x=>x.starDeltaPercent,-imgMax,imgMax,left,imgTop,plotW,bandH,'#fdd663',1.6);drawPath(c,frames,x=>x.backgroundDeltaPercent,-imgMax,imgMax,left,imgTop,plotW,bandH,'#f28b82',1.6);reference(c,left,plotW,valueY(0,-imgMax,imgMax,imgTop,bandH),'#98a2ad','0% reference');if(settings?.enableStarCount&&finite(settings.maxStarLossPercent))reference(c,left,plotW,valueY(-Number(settings.maxStarLossPercent),-imgMax,imgMax,imgTop,bandH),'#fdd663',null);if(settings?.enableBackground&&finite(settings.maxBackgroundIncreasePercent))reference(c,left,plotW,valueY(Number(settings.maxBackgroundIncreasePercent),-imgMax,imgMax,imgTop,bandH),'#f28b82','Background review');text(c,`±${num(imgMax,0)}%`,left+4,imgTop+2,'#b2bbc7',8);
- let badgeRight=-1e9;frames.forEach((f,i)=>{const x=frames.length===1?left+plotW/2:left+i*plotW/(frames.length-1),st=String(f.status||'').toUpperCase();if(st==='REJECTED'){c.fillStyle='#ff6e691f';c.fillRect(x-2.5,marker,5,h-marker);line(c,x,marker,x,h-1,'#ff6e69',1.5);const code=deriveCodes(f);if(code){c.font='650 9px system-ui';const bw=Math.max(17,c.measureText(code).width+8),bx=x-bw/2;if(bx>badgeRight+3){c.fillStyle='#5b2429eb';c.strokeStyle='#ff827d';c.lineWidth=.8;c.beginPath();c.roundRect(bx,3,bw,15,4);c.fill();c.stroke();text(c,code,x,5,'#fff',9,'650','center');badgeRight=bx+bw}}}else if(st==='WARNING')line(c,x,marker,x,h-1,'#fdd663',1);else if(st==='ERROR'){line(c,x,marker,x,h-1,'#ff7878',1.4);if(x-8>badgeRight+3){c.fillStyle='#5b2429eb';c.beginPath();c.roundRect(x-8,3,16,15,4);c.fill();text(c,'!',x,5,'#fff',9,'650','center');badgeRight=x+8}}});c.restore()
+const $=id=>document.getElementById(id),SVG='http://www.w3.org/2000/svg';
+const finite=v=>typeof v==='number'&&Number.isFinite(v);
+const base=f=>String(f?.status||'').split(' ')[0].replace('WOULD','REJECTED');
+let data=null,picked=null,previewKey=null,previewUrl=null,loading=false;
+function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function draw(tag,attributes,text){const e=document.createElementNS(SVG,tag);for(const k in attributes)e.setAttribute(k,attributes[k]);if(text!=null)e.textContent=text;return e}
+function count(n,one,many){return n+' '+(n===1?one:many)}
+function shown(){const frames=data?.frames||[];return frames.find(f=>f.frameIndex===picked)||data?.currentFrame||frames[frames.length-1]||null}
+function pick(index){picked=index===data?.currentFrame?.frameIndex?null:index;render();$('frameCard').scrollIntoView({block:'nearest'})}
+function renderFrame(){
+  const f=shown();if(!f)return;
+  const last=f.frameIndex===data.currentFrame?.frameIndex;
+  $('which').textContent=last?'Last frame':'Frame '+f.frameIndex;$('backBox').hidden=last;
+  $('swatch').className='swatch '+base(f);$('verdict').textContent=f.statusLabel||base(f);
+  $('why').textContent=f.why||f.decisionSummary||'';
+  $('file').textContent=[f.target,f.filter,f.fileName].filter(Boolean).join(', ');
+  $('scoreBox').hidden=!finite(f.quality);$('score').textContent=finite(f.quality)?Math.round(f.quality):'';
+  $('checks').replaceChildren(...(f.checks||[]).map(c=>{const box=make('div'),name=make('dt',null,c.name),state=make('span');
+    state.append(make('i','swatch '+c.state),c.stateText);name.append(state);box.append(name,make('dd',null,c.value),make('dd','soft',c.note));return box}));
+  const png=f.starProofPng;$('proof').hidden=!png||!/^[A-Za-z0-9+/=]+$/.test(png);if(!$('proof').hidden)$('proof').src='data:image/png;base64,'+png;
 }
-function guideTimes(items,left,width){const parsed=items.map(x=>Date.parse(x.timestampUtc)).map((v,i)=>Number.isFinite(v)?v:i);let t0=parsed[0]??0,t1=parsed[parsed.length-1]??t0;if(t1<=t0){t0=0;t1=Math.max(1,items.length-1);return{xs:items.map((_,i)=>left+(items.length===1?width/2:i*width/Math.max(1,items.length-1))),t0,t1,real:false}}return{xs:parsed.map(t=>left+(t-t0)*width/(t1-t0)),t0,t1,real:true}}
-function drawGuide(canvas,g,settings){const {c,w,h}=setupCanvas(canvas),items=g?.series||[],left=54,right=12,top=24,upperH=Math.max(105,(h-88)*.60),gap=28,lowerTop=top+upperH+gap,lowerH=Math.max(54,h-lowerTop-28),plotW=Math.max(1,w-left-right);c.fillStyle='#11161c';c.fillRect(left,top,plotW,upperH);c.fillRect(left,lowerTop,plotW,lowerH);c.strokeStyle='#38414c';c.strokeRect(left+.5,top+.5,plotW-1,upperH-1);c.strokeRect(left+.5,lowerTop+.5,plotW-1,lowerH-1);text(c,'SIGNED AXIS ERROR',left,4,'#dfe5ec',9,'650');text(c,'TOTAL ERROR MAGNITUDE',left,lowerTop-18,'#dfe5ec',9,'650');
- if(!items.length){text(c,'Waiting for guide samples',left+plotW/2,top+upperH/2-6,'#b2bbc7',10,'400','center');lastGuideGeom=null;return}
- const timing=guideTimes(items,left,plotW),axisMax=Math.max(.5,...items.flatMap(x=>[Math.abs(Number(x.raArcsec)||0),Math.abs(Number(x.decArcsec)||0)]))*1.18;[-1,-.5,0,.5,1].forEach(k=>{const v=k*axisMax,y=valueY(v,-axisMax,axisMax,top,upperH);line(c,left,y,left+plotW,y,k===0?'#6e7884':'#2c343e',k===0?1.2:1);text(c,(v===0?'0':(v>0?'+':'')+num(v,1))+'″',left-6,y-6,'#b2bbc7',8,'400','right')});
- const tickCount=w<600?3:5;for(let i=0;i<tickCount;i++){const p=i/(tickCount-1),x=left+p*plotW;line(c,x,top,x,top+upperH,'#252d35',.8);line(c,x,lowerTop,x,lowerTop+lowerH,'#252d35',.8);const sec=timing.real?((timing.t0+p*(timing.t1-timing.t0)-timing.t1)/1000):(-(1-p)*(items.length-1));text(c,i===tickCount-1?'0 s':`${Math.round(sec)} s`,x,h-17,'#b2bbc7',8,'400',i===0?'left':i===tickCount-1?'right':'center')}
- drawPath(c,items,x=>x.raArcsec,-axisMax,axisMax,left,top,plotW,upperH,'#8ab4f8',1.7,(x,i)=>timing.xs[i]);drawPath(c,items,x=>x.decArcsec,-axisMax,axisMax,left,top,plotW,upperH,'#f28b82',1.7,(x,i)=>timing.xs[i]);
- const excursion=settings?.enableSustainedExcursion&&finite(settings.excursionThreshold)?Number(settings.excursionThreshold):null,hard=settings?.enableHardExcursion&&finite(settings.hardExcursionThreshold)?Number(settings.hardExcursionThreshold):null,totalMax=Math.max(1,...items.map(x=>finite(x.totalArcsec)?Number(x.totalArcsec):0),excursion||0,hard||0)*1.18;[0,.5,1].forEach(k=>{const v=k*totalMax,y=valueY(v,0,totalMax,lowerTop,lowerH);line(c,left,y,left+plotW,y,'#2c343e',1);text(c,num(v,1)+'″',left-6,y-6,'#b2bbc7',8,'400','right')});
- if(excursion!==null)reference(c,left,plotW,valueY(excursion,0,totalMax,lowerTop,lowerH),'#fdd663',`long excursion ${num(excursion,2)}″`);if(hard!==null){const hy=valueY(hard,0,totalMax,lowerTop,lowerH);c.fillStyle='#f28b8214';c.fillRect(left,lowerTop,plotW,Math.max(0,hy-lowerTop));reference(c,left,plotW,hy,'#ff7770',`large jump ${num(hard,2)}″`)}drawPath(c,items,x=>x.totalArcsec,0,totalMax,left,lowerTop,plotW,lowerH,'#81c995',1.8,(x,i)=>timing.xs[i]);
- lastGuideGeom={left,plotW,top,upperH,lowerTop,lowerH,w,h,items,xs:timing.xs,excursion,hard}
+function renderSession(){
+  const s=data.summary||{},frames=data.frames||[];
+  $('summary').textContent=s.captured?count(s.captured,'frame','frames')+(s.usable+s.rejected?', '+Math.round(s.acceptanceRate)+'% of the judged ones kept.':'.'):data.mode?.enabled===false?'QSM is turned off in N.I.N.A.':'No frame yet.';
+  const parts=[['ACCEPTED',s.accepted,'accepted',1],['WARNING',s.warning,'to review',1],['REJECTED',s.rejected,'rejected',1],['',s.learning,'provisional',0],['',s.errors,'not assessed',0]];
+  $('counts').replaceChildren(...parts.filter(p=>p[3]||p[1]>0).map(p=>{const e=make('span');e.append(make('i','swatch '+p[0]),(p[1]||0)+' '+p[2]);return e}));
+  const strip=$('strip'),step=700/Math.max(frames.length,24),current=shown()?.frameIndex;strip.replaceChildren(draw('line',{x1:0,x2:700,y1:112,y2:112,stroke:'var(--line)'}));
+  let lastText=-20;
+  frames.forEach((f,i)=>{const tall=finite(f.quality)?Math.max(4,f.quality*.9):20,x=i*step,kind=base(f);
+    const bar=draw('rect',{class:'bar',x:x+step*.08,width:step*.84,y:112-tall,height:tall,fill:'var(--'+({ACCEPTED:'ok',WARNING:'review',REJECTED:'bad'}[kind]||'none')+')'});
+    if(f.frameIndex===current){bar.setAttribute('stroke','var(--text)');bar.setAttribute('stroke-width','2')}
+    bar.append(draw('title',{},'Frame '+f.frameIndex+', '+(f.statusLabel||kind)+'. '+(f.why||'')));bar.addEventListener('click',()=>pick(f.frameIndex));strip.append(bar);
+    const letters=kind==='REJECTED'?f.markerCodes:kind==='WARNING'?'?':'';
+    if(letters&&x-lastText>=9*letters.length){strip.append(draw('text',{x:x+step/2,y:12,'text-anchor':'middle'},letters));lastText=x}
+    if(i===0||i===frames.length-1&&step*i>40)strip.append(draw('text',{x:x+step/2,y:127,'text-anchor':i?'end':'start'},f.frameIndex))});
 }
-function nearestIndex(xs,x){let best=0,dist=Infinity;xs.forEach((v,i)=>{const d=Math.abs(v-x);if(d<dist){dist=d;best=i}});return best}
-function timelineTip(e){const tip=$('timelineTip'),g=lastTimelineGeom;if(!g||!g.frames.length){tip.style.display='none';return}const rect=$('timelineCanvas').getBoundingClientRect(),x=e.clientX-rect.left;if(x<g.left||x>g.left+g.plotW){tip.style.display='none';return}const i=g.frames.length===1?0:Math.max(0,Math.min(g.frames.length-1,Math.round((x-g.left)/g.plotW*(g.frames.length-1)))),f=g.frames[i],cause=f.reasonText||f.probableCause||'',file=f.finalFileName||f.fileName||'';tip.innerHTML=`<strong>Frame #${esc(f.frameIndex)} · ${esc(f.statusLabel||f.status)}</strong><br>Quality ${esc(num(f.quality,0))} / 100 · Evidence ${esc(num(f.confidence,0))} / 100<br>Guide RMS ${esc(arc(f.guideRmsArcsec))}<br>Stars ${esc(pct(f.starDeltaPercent))} · Sky ${esc(pct(f.backgroundDeltaPercent))}<br>Star width ${esc(starWidth(f))} · Halo ${esc(halo(f))}${file?'<br>'+esc(file):''}${cause?'<br>'+esc(cause):''}<br>${esc(f.decisionSummary||'')}<br>${esc(f.imageEvidenceDetail||'')}${starProof(f)}`;positionTip(tip,rect,x,e.clientY-rect.top)}
-function guideTip(e){const tip=$('guideTip'),g=lastGuideGeom;if(!g||!g.items.length){tip.style.display='none';return}const rect=$('guideCanvas').getBoundingClientRect(),x=e.clientX-rect.left;if(x<g.left||x>g.left+g.plotW){tip.style.display='none';return}const i=nearestIndex(g.xs,x),s=g.items[i],total=finite(s.totalArcsec)?Number(s.totalArcsec):null,flags=[];if(g.excursion!==null&&total!==null&&total>g.excursion)flags.push('above the long-excursion limit');if(g.hard!==null&&total!==null&&total>=g.hard)flags.push('at or above the large-jump limit');const ts=s.timestampUtc?new Date(s.timestampUtc).toLocaleTimeString():'';tip.innerHTML=`<strong>${esc(ts||'Guide sample')}</strong><br>RA ${esc(arc(s.raArcsec))} · DEC ${esc(arc(s.decArcsec))}<br>Total ${esc(arc(s.totalArcsec))}${flags.length?'<br><span style="color:#fdd663">'+esc(flags.join(' · '))+'</span>':''}`;positionTip(tip,rect,x,e.clientY-rect.top)}
-function positionTip(tip,rect,x,y){tip.style.display='block';const size=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-size.width-8,rect.left+x+12))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-size.height-8,rect.top+y-20))+'px'}
-async function updatePreview(meta){const img=$('preview'),state=$('previewState');if(!meta?.available){if(!lastPreviewObjectUrl){state.textContent=meta?.generationError?'The preview could not be made. The frame itself is not affected.':'No preview yet.'}return}const generation=meta.generation??meta.imageId??meta.capturedUtc;if(generation===lastPreviewGeneration||previewFetchInFlight)return;previewFetchInFlight=true;try{const r=await fetch('/dashboard/api/preview.jpg',{cache:'no-store'});if(r.status===401){location.reload();return}if(!r.ok)throw new Error('preview');const blob=await r.blob();if(!blob.type.startsWith('image/'))throw new Error('preview type');const next=URL.createObjectURL(blob),old=lastPreviewObjectUrl;await new Promise((resolve,reject)=>{const probe=new Image();probe.onload=()=>resolve();probe.onerror=reject;probe.src=next});img.src=next;lastPreviewObjectUrl=next;lastPreviewGeneration=generation;if(old)URL.revokeObjectURL(old);const when=meta.capturedUtc?new Date(meta.capturedUtc).toLocaleTimeString():'';state.textContent=when?'Latest saved LIGHT · '+when:'Latest saved LIGHT'}catch{state.textContent=lastPreviewObjectUrl?'Waiting for the next preview. Showing the last LIGHT.':'No preview yet.'}finally{previewFetchInFlight=false}}
-function evidenceMarkup(f, lang = 'en') {
-  const it = lang === 'it', t = (a,b) => it ? a : b;
-  const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const number = (v,d=2) => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 'N/A' : Number(v).toFixed(d);
-  const tidy = v => String(v).replace(/N\/A ?(%\/h|%|px|min|\/5)/g, 'N/A').replace('N/A / N/A', 'N/A');
-  const percent = v => v === null || v === undefined ? null : Number(v)*100;
-  const checked = f.imageEvidenceAvailable === true;
-  const attempted = f.imageEvidenceAttempted === true || checked;
-  const rejected = String(f.status).toUpperCase().includes('REJECT');
-  const rescued = (f.guideFalsePositive === true || f.starCountFalsePositive === true) && !rejected;
-  const compromised = f.imageEvidenceCompromised === true || /Distorted stars|SHAPE LIMIT EXCEEDED|STAR_SHAPE_CONFIRMED/.test(`${f.secondPassText} ${f.reason}`);
-  const title = rescued ? t('Segnalazione annullata','Flag cleared') : rejected ? t('Scartato','Rejected') : f.spatialSignalInconsistent ? t('Segnale disomogeneo','Uneven signal') : checked ? t('Misure stellari','Stellar measurements') : attempted ? t('Prova insufficiente','Insufficient evidence') : t('Controllo non eseguito','Check not run');
-  const note = rescued ? (f.starCountFalsePositive ? t('Segnale delle stelle abbinate entro i limiti di recupero.','Matched stellar signal within recovery limits.') : t('Forma stellare entro i limiti di recupero.','Star shapes within rescue limits.')) + (String(f.status).toUpperCase()==='LEARNING' ? t(' Riferimento in validazione.',' Reference not validated yet.') : t(' Frame accettato.',' Accepted frame.')) : rejected ? (/LOW_SESSION_SIGNAL/.test(f.reason||'') ? t('Segnale stellare sotto il minimo di sessione.','Stellar signal below the session minimum.') : /SKY_SIGNAL_LOSS/.test(f.reason||'') ? t('Calo improvviso del segnale e del numero di stelle.','Sudden loss of stellar signal and star detections.') : /STELLAR_FLUX_LOSS/.test(f.reason||'') ? t('Perdita di segnale stellare oltre il limite.','Measured stellar signal loss exceeds the limit.') : !checked ? t('Analisi stellare non conclusiva; scarto originale mantenuto.','Stellar check inconclusive; original rejection retained.') : compromised ? t('Limite di forma stellare superato.','Star-shape limit exceeded.') : f.imageEvidenceHasRescueMargin === false || /BORDERLINE/i.test(f.secondPassText||'') ? t('Eccentricità troppo vicina al limite: margine di recupero insufficiente.','Eccentricity too close to the limit: insufficient rescue margin.') : t('Limite di guida o segnale ancora superato. Vedi esito registrato.','Guiding or signal limit still exceeded. See recorded result.')) : attempted && !checked ? (f.stellarPhotometryAvailable === true ? t('Forma non verificata. Il segnale stellare è misurato separatamente.','Shape not verified. Stellar signal is measured independently.') : t('Analisi stellare non conclusiva.','Stellar check inconclusive.')) : checked ? ((f.reviewReasons||[]).includes('TRANSPARENCY_CHANGE') ? t('Cielo o segnale cambiati. Frame accettato con riserva.','Sky or stellar signal changed. Frame accepted for review.') : t('Misure disponibili.','Measurements available.')) : t('Nessuna analisi stellare per questo frame.','No stellar analysis for this frame.');
-  const png = String(f.starProofPng || '');
-  const image = checked && png.length > 0 && png.length < 50000 && /^[A-Za-z0-9+/=]+$/.test(png) ? `<figure class="stellar-proof"><img width="405" height="162" src="data:image/png;base64,${png}" alt="${t('Profilo mediano e sei stelle misurate','Median profile and six measured stars')}"><figcaption>${t('Profilo mediano · 6 stelle campione · contrasto aumentato','Median profile · 6 sample stars · enhanced contrast')}</figcaption></figure>` : '';
-  const widePng=String(f.extendedStarProofPng||'');
-  const wide=checked && widePng.length>0 && widePng.length<100000 && /^[A-Za-z0-9+/=]+$/.test(widePng) ? `<figure class="stellar-proof"><img style="width:290px;height:auto" src="data:image/png;base64,${widePng}" alt="${t('Profilo stellare esteso','Extended stellar profile')}"><figcaption>${t('Profilo esteso · contrasto aumentato','Extended profile · enhanced contrast')}</figcaption></figure>` : '';
-  const limitsNote=checked && f.starRescueEccentricityLimit == null ? `<p class="evidence-note">${t('Limiti applicati non disponibili. Richiedono QSM 1.4.0.2.','Applied limits unavailable. Requires QSM 1.4.0.2.')}</p>` : '';
-  const metrics = attempted ? `<div class="stellar-metrics">${[
-    [t('Confronto del segnale','Signal comparison'),photometryLabel(f.stellarPhotometryState,it),t('stelle di riferimento','reference stars')],
-    [t('Copertura del segnale','Signal coverage'),number(f.photometryRegionsMeasured,0)+' / '+number(f.photometryRegionsExpected,0),f.photometryCoverageReliable?t('campioni misurati','measured samples'):t('copertura incompleta','incomplete coverage')],
-    [t('Stelle di riferimento','Reference stars'),number(f.expectedReferenceStars,0),number(f.missingReferenceStars,0)+' '+t('non più rilevate','no longer detected')],
-    [t('Eccentricità','Eccentricity'),number(f.starEccentricity),t('limite forma','shape limit')+' '+number(f.starEccentricityLimit)],
-    [t('Recupero sotto','Rescue below'),number(f.starRescueEccentricityLimit),t('margine di sicurezza','safety margin')],
-    [t('Coda','Tail'),number(percent(f.starTailStrength))+'%',t('limite','limit')+' '+number(f.starTailLimitPercent)+'%'],
-    [t('Doppio picco','Double peak'),number(percent(f.starDoublePeak))+'%',t('limite','limit')+' '+number(f.starDoublePeakLimitPercent)+'%'],
-    [t('Stelle affidabili','Reliable stars'),number(f.imageStarsMeasured,0),t('campione centrale','central sample')],
-    [t('Età riferimenti','Reference age'),number(f.stellarReferenceAgeMinutes,0)+' min',number(f.stellarReferenceFrames,0)+' '+t('riferimenti puliti','clean references')],
-    [t('Segnale / atteso','Signal vs expected'),number(percent(f.relativeStellarFlux),0)+'%',t('100% = livello recente atteso','100% = recent expected level')],
-    [t('Regione più debole','Lowest regional signal'),number(percent(f.regionalSignalMinimum),0)+'%',t('limite superiore','upper bound')+' '+number(percent(f.regionalSignalUpperMinimum),0)+'%'],
-    [t('Stelle attenuate','Attenuated stars'),number(percent(f.affectedStarFraction),0)+'%',t('segnale del quartile inferiore','lower quartile signal')+' '+number(percent(f.lowerQuartileRelativeStellarFlux),0)+'%'],
-    [t('Segnale di sessione','Session signal'),number(percent(f.sessionRelativeStellarFlux),0)+'%',t('minimo','minimum')+' '+number(f.minimumSessionSignalPercent,0)+'%'],
-    [t('Andamento del segnale','Signal trend'),f.stellarSignalTrendUsed ? number(f.stellarSignalTrendPercentPerHour,1)+'%/h' : 'N/A',number(f.matchedStars,0)+' '+t('stelle abbinate','matched stars')],
-    [t('FWHM','FWHM'),number(f.starFwhmPixels)+' px',t('pixel originali','original pixels')],
-    [t('Zone di forma verificate','Shape regions checked'),number(f.verifiedStarRegions,0)+'/5',t('campioni centrali ed esterni','central and outer samples')],
-    [t('Impronta distante','Distant image'),number(percent(f.starRemotePeak))+'%',t('limite','limit')+' '+number(f.starRemotePeakLimitPercent)+'%']
-  ].map(([label,value,caption])=>`<div><span>${label}</span><strong>${escape(tidy(value))}</strong><small>${escape(tidy(caption))}</small></div>`).join('')}</div>` : '';
-  const regions=Array.isArray(f.stellarRegions)?f.stellarRegions:[];
-  const opticsNote=f.shapeReferenceVerified?`<p class="evidence-note">${t('Allungamento periferico stabile','Stable peripheral elongation')} · ${number(f.stableOpticalRegions,0)} ${t('regioni','regions')}.</p>`:'';
-  const regionTable=regions.length?`<div style="overflow:auto;margin-top:14px"><table><thead><tr><th>${t('Regione','Region')}</th><th>${t('Segnale','Signal')}</th><th>${t('Eccentricità / riferimento','Eccentricity / reference')}</th><th>${t('Stelle / riferimento','Stars / reference')}</th><th>${t('Non rilevate','Not detected')}</th><th>${t('Fondo ADU','Sky ADU')}</th><th>${t('Rumore ADU','Noise ADU')}</th></tr></thead><tbody>${regions.map(r=>`<tr><td title="${escape(photometryLabel(r.photometryState,it))}">${Number(r.regionId)===0?t('Centro','Center'):t('Esterno','Outer')+' '+number(r.regionId,0)}</td><td>${['Reliable','SpatiallyVariable'].includes(r.photometryState)?number(percent(r.relativeFlux),0)+'%':escape(photometryLabel(r.photometryState,it))}</td><td>${number(r.eccentricity)} / ${number(r.shapeReferenceEccentricity)}${Number(r.shapeReferenceFrames)>0?'<br><small>'+number(r.shapeReferenceFrames,0)+' '+t('frame precedenti','prior frames')+'</small>':''}</td><td>${number(r.matchedStars,0)} / ${number(r.expectedReferenceStars,0)}</td><td>${number(r.missingReferenceStars,0)}</td><td>${number(r.background,0)}</td><td>${number(r.noise,1)}</td></tr>`).join('')}</tbody></table><p class="evidence-note">${t('Campioni di cinque zone, non misura di ogni pixel.','Five sampled regions; not a measurement of every pixel.')}</p></div>`:'';
-  const context=[f.cameraOffset>=0?'Offset '+number(f.cameraOffset,0):'',f.readoutModeIndex>=0?'Readout '+number(f.readoutModeIndex,0):'',f.imageWidth>0&&f.imageHeight>0?number(f.imageWidth,0)+' × '+number(f.imageHeight,0):'',f.pierSide||''].filter(Boolean).join(' · ');
-  return `<div class="stellar-result ${rescued?'rescued':rejected?'retained':'neutral'}"><div class="stellar-heading"><span class="stellar-verdict">${title}</span><span>${t('Frame','Frame')} #${escape(f.frameIndex??'')}</span></div><p>${note}</p>${opticsNote}${image}${wide}${metrics}${regionTable}${limitsNote}<details class="stellar-record"><summary>${t('Esito registrato','Recorded result')}</summary><p>${escape(f.decisionSummary||'')}</p><p>${escape(f.imageEvidenceDetail||t('Nessuna misura registrata.','No measurement recorded.'))}</p><p>${t('Guida RMS / picco','Guide RMS / peak')}: ${number(f.guideRmsArcsec)}″ / ${number(f.maxGuideExcursionArcsec)}″</p>${context?'<p>'+escape(context)+'</p>':''}<p>${escape(f.finalFileName||f.fileName||'')}</p></details></div>`;
+function renderGuide(){
+  const g=data.guidingLive||{},series=g.series||[],has=series.length>1;for(const id of ['guide','guideKey'])$(id).toggleAttribute('hidden',!has);
+  if(!has){$('guideText').textContent='No guiding data.';return}
+  $('guideText').textContent='Average error '+(finite(g.rmsTotalArcsec)?g.rmsTotalArcsec.toFixed(2)+'"':'N/A')+', largest '+(finite(g.maxExcursionArcsec)?g.maxExcursionArcsec.toFixed(1)+'"':'N/A')+' in the last '+count(Math.round((g.windowSeconds||120)/60),'minute','minutes')+'.';
+  const top=Math.max(1.5,...series.flatMap(p=>[Math.abs(p.raArcsec||0),Math.abs(p.decArcsec||0)]))*1.1,y=v=>85-v/top*75,plot=$('guide');
+  plot.replaceChildren(draw('line',{x1:0,x2:700,y1:85,y2:85,stroke:'var(--line)'}));
+  for(const v of [Math.floor(top),-Math.floor(top)])plot.append(draw('line',{x1:30,x2:700,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-dasharray':'4 5'}),draw('text',{x:0,y:y(v)+4},v+'"'));
+  for(const [key,color] of [['raArcsec','ra'],['decArcsec','dec']])plot.append(draw('polyline',{fill:'none',stroke:'var(--'+color+')','stroke-width':2,points:series.map((p,i)=>[p[key],i]).filter(p=>finite(p[0])).map(([v,i])=>(30+i*670/(series.length-1)).toFixed(1)+','+y(v).toFixed(1)).join(' ')}));
 }
-
-let selectedEvidenceKey=null,evidenceSignature='',historySignature='';
-function renderStellar(s){renderPhotometry(s.currentFrame||{});const list=(s.frames||[]).filter(f=>f.imageEvidenceAvailable||f.imageEvidenceAttempted).slice().reverse(),key=f=>`${f.timestampUtc||''}|${f.frameIndex}`,select=$('stellarSelect');if(!list.some(f=>key(f)===selectedEvidenceKey))selectedEvidenceKey=list.length?key(list[0]):null;const opts=list.map(f=>`<option value="${esc(key(f))}">#${esc(f.frameIndex)} · ${(f.guideFalsePositive||f.starCountFalsePositive)&&!String(f.status).toUpperCase().includes('REJECT')?'Flag cleared':esc(f.statusLabel||f.status)} · ${esc(f.fileName||'')}</option>`).join('');if(select.innerHTML!==opts)select.innerHTML=opts;select.hidden=!list.length;select.value=selectedEvidenceKey||'';$('stellarCount').textContent=`${list.length} checked · ${list.filter(f=>(f.guideFalsePositive||f.starCountFalsePositive)&&!String(f.status).toUpperCase().includes('REJECT')).length} flags cleared`;const f=list.find(f=>key(f)===selectedEvidenceKey),off=s.settings?.imageEvidenceEnabled===false;const html=f?evidenceMarkup(f):`<div class="evidence-empty"><strong>${off?'Star analysis is off':'No frame measured yet'}</strong>${off?'Turn it on under Star analysis in Plugin Options.':'Each LIGHT frame that QSM checks is measured here.'}</div>`;if(html!==evidenceSignature){$('stellarEvidence').innerHTML=html;evidenceSignature=html;}}
-$('stellarSelect').addEventListener('change',e=>{selectedEvidenceKey=e.target.value;renderStellar(lastSnapshot||{});});
-function starProof(f){const p=f.starProofPng||'',signal=f.imageEvidenceAttempted?`<p>Stellar signal: ${esc(photometryLabel(f.stellarPhotometryState))} · ${esc(photometryCoverage(f))}${finite(f.missingReferenceStars)?'<br>'+esc(num(f.missingReferenceStars,0))+' reference stars no longer detected':''}</p>`:'';return signal+(p.length>0&&p.length<50000&&/^[A-Za-z0-9+/=]+$/.test(p)?`<img style="display:block;width:405px;max-width:100%;image-rendering:pixelated" src="data:image/png;base64,${p}" alt="Measured median stellar profile and six individual stars"><div class="muted">${esc(f.starProofCaption||'')}</div>`:'')}
-function render(s){lastSnapshot=s;renderStellar(s);const q=s.summary||{},f=s.currentFrame||{},g=s.guidingLive||{},frames=s.frames||[];$('captured').textContent=q.captured??0;$('accepted').textContent=q.accepted??0;$('toReview').textContent=q.warning??0;$('rejected').textContent=q.rejected??0;$('acceptance').textContent=finite(q.acceptanceRate)?num(q.acceptanceRate,0)+'%':'N/A';$('sessionQ').textContent=q.usable>0?num(q.sessionQuality,0):'N/A';$('status').textContent=f.statusLabel||f.status||'WAITING';$('status').className=statusClass(f.status);$('frameIndex').textContent=f.frameIndex??'N/A';$('quality').textContent=finite(f.quality)?num(f.quality,0)+' out of 100':'N/A';$('target').textContent=[f.target,f.filter].filter(Boolean).join(' · ')||'N/A';$('rms').textContent=arc(f.guideRmsArcsec);$('stars').textContent=pct(f.starDeltaPercent);$('background').textContent=pct(f.backgroundDeltaPercent);$('starWidth').textContent=starWidth(f);$('halo').textContent=f.frameIndex?halo(f):'N/A';$('snr').textContent=f.frameIndex?snr(f):'N/A';$('cause').textContent=f.reasonText||f.probableCause||'';$('cause').parentElement.hidden=!(f.reasonText||f.probableCause);$('file').textContent=f.finalFileName||f.fileName||'';$('decision').textContent=f.decisionSummary||'';$('shapeDetail').textContent=f.imageEvidenceAvailable?'Star measurements are listed under Star analysis.':f.imageEvidenceDetail||'';$('shapeProof').innerHTML='';$('grms').textContent=arc(g.rmsTotalArcsec);$('axes').textContent=arc(g.rmsRaArcsec)+' / '+arc(g.rmsDecArcsec);$('gmax').textContent=arc(g.maxExcursionArcsec);$('sub').textContent=!s.mode?.enabled?'QSM is off. No frame is checked.':s.mode?.monitorOnly?'QSM is on. Monitor only: no file is renamed or moved.':'QSM is on. A rejected file is renamed or moved as set in Plugin Options.';const hs=JSON.stringify(frames);if(hs!==historySignature){historySignature=hs;$('frames').innerHTML=frames.slice().reverse().slice(0,30).map(x=>{const file=x.finalFileName||x.fileName||'',cause=x.reasonText||x.probableCause||'';return`<tr><td>${esc(x.frameIndex)}</td><td><span class="${statusClass(x.status)}">${esc(x.statusLabel||x.status)}</span></td><td>${finite(x.quality)?esc(num(x.quality,0)):''}</td><td>${finite(x.confidence)?esc(num(x.confidence,0)):''}</td><td>${esc(arc(x.guideRmsArcsec))}</td><td>${esc(pct(x.starDeltaPercent))}</td><td>${esc(pct(x.backgroundDeltaPercent))}</td><td>${esc(times(x.starSizeRatio))}</td><td>${x.haloMeasured&&finite(x.haloRatio)?esc(num(x.haloRatio,1))+' ×':''}</td><td>${finite(x.signalWeightRatio)&&Number(x.signalWeightRatio)>0?esc(num(Number(x.signalWeightRatio)*100,0))+'%':''}</td><td>${esc(x.filter)}</td><td title="${esc(file)}">${esc(file)}</td><td style="white-space:normal;min-width:240px">${esc(x.decisionSummary||cause)}${x.imageEvidenceAvailable?`<details><summary>${esc(x.secondPassText||'Stellar evidence')}</summary>${esc(x.imageEvidenceDetail||'')}${starProof(x)}</details>`:''}</td></tr>`}).join('');}drawGuide($('guideCanvas'),g,s.settings||{});drawTimeline($('timelineCanvas'),frames,s.settings||{});void updatePreview(s.preview||{})}
-async function refresh(){try{const r=await fetch('/dashboard/api/snapshot',{cache:'no-store'});if(r.status===401){location.reload();return}if(!r.ok)throw new Error('snapshot');render(await r.json());$('liveText').textContent='Live';$('live').className='live'}catch{$('liveText').textContent='Reconnecting…';$('live').className='live waiting'}}
-function showHelp(button){const pop=$('helpPop');pop.textContent=button.dataset.help||'';const r=button.getBoundingClientRect();pop.style.display='block';const pw=Math.min(430,innerWidth-28);pop.style.width=pw+'px';pop.style.left=Math.max(14,Math.min(innerWidth-pw-14,r.left-pw/2+r.width/2))+'px';pop.style.top=Math.min(innerHeight-pop.offsetHeight-14,r.bottom+8)+'px'}
-document.querySelectorAll('.info').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();showHelp(b)}));document.addEventListener('click',()=>{$('helpPop').style.display='none'});$('timelineCanvas').addEventListener('pointermove',timelineTip);$('timelineCanvas').addEventListener('pointerleave',()=>{$('timelineTip').style.display='none'});$('guideCanvas').addEventListener('pointermove',guideTip);$('guideCanvas').addEventListener('pointerleave',()=>{$('guideTip').style.display='none'});refresh();setInterval(refresh,2000);addEventListener('resize',()=>{if(lastSnapshot)render(lastSnapshot)});addEventListener('beforeunload',()=>{if(lastPreviewObjectUrl)URL.revokeObjectURL(lastPreviewObjectUrl)});
+function renderList(){
+  const wanted=$('filter').value,rows=(data.frames||[]).filter(f=>!wanted||base(f)===wanted).reverse(),current=shown()?.frameIndex;
+  const focused=document.activeElement?.dataset?.frame;
+  $('list').replaceChildren(...rows.map(f=>{const row=make('li'),b=make('button');b.type='button';b.dataset.frame=f.frameIndex;b.setAttribute('aria-pressed',f.frameIndex===current);
+    const text=make('span');text.append(make('span',null,f.statusLabel||base(f)));if(base(f)!=='ACCEPTED'&&f.why)text.append(make('span','soft wrap',' '+f.why));
+    b.append(make('span',null,f.frameIndex),make('i','swatch '+base(f)),text,make('span','q',finite(f.quality)?Math.round(f.quality):''));b.addEventListener('click',()=>pick(f.frameIndex));row.append(b);return row}));
+  $('empty').hidden=rows.length>0;$('empty').textContent=data.frames?.length?'No frame with this verdict.':'No frame yet.';
+  if(focused)$('list').querySelector('[data-frame="'+focused+'"]')?.focus({preventScroll:true});
+}
+function render(){if(!data)return;renderFrame();renderSession();renderGuide();renderList()}
+async function renderPreview(){
+  const p=data.preview||{};if(!p.available){if(!previewUrl)$('previewText').textContent=p.generationError?'This image could not be prepared for viewing. The file is not affected.':'No image yet.';return}
+  const key=p.generation??p.imageId;if(key===previewKey||loading)return;loading=true;
+  try{const r=await fetch('/dashboard/api/preview.jpg',{cache:'no-store'});if(!r.ok)return;const url=URL.createObjectURL(await r.blob());$('preview').src=url;$('preview').hidden=false;
+    if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=url;previewKey=key;$('previewText').textContent=p.capturedUtc?'Saved at '+new Date(p.capturedUtc).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.':''}
+  catch{}finally{loading=false}
+}
+async function refresh(){
+  try{const r=await fetch('/dashboard/api/snapshot',{cache:'no-store'});if(r.status===401){location.reload();return}if(!r.ok)throw 0;
+    data=await r.json();render();renderPreview();$('live').textContent=data.available===false?'N.I.N.A. is still starting':'Live'}
+  catch{$('live').textContent='N.I.N.A. does not answer. Trying again.'}
+  finally{setTimeout(refresh,3000)}
+}
+function night(on){document.documentElement.classList.toggle('night',on);$('night').setAttribute('aria-pressed',on);$('night').textContent=on?'Normal colours':'Red light';try{localStorage.setItem('qsmNight',on?'1':'')}catch{}}
+let stored='';try{stored=localStorage.getItem('qsmNight')}catch{}night(!!stored);
+$('night').addEventListener('click',()=>night(!document.documentElement.classList.contains('night')));
+$('back').addEventListener('click',()=>{picked=null;render()});$('filter').addEventListener('change',renderList);
+refresh();
 </script>
 </body>
 </html>
